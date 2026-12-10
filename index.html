@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     body {
@@ -63,6 +64,9 @@
         </div>
         <div id="sidebar-cash-total" class="text-lg font-extrabold text-emerald-400 tabular-nums">L 0.00</div>
       </div>
+      <button onclick="openCashCountModal()" class="w-full flex items-center justify-center gap-2 text-xs font-semibold text-emerald-300 hover:text-emerald-200 bg-slate-800 hover:bg-slate-700 py-2 px-3 rounded-xl transition">
+        <i data-lucide="calculator" class="w-4 h-4"></i> Corte de Caja
+      </button>
       <button onclick="openCapitalModal()" class="w-full flex items-center justify-center gap-2 text-xs font-semibold text-amber-300 hover:text-amber-200 bg-slate-800 hover:bg-slate-700 py-2 px-3 rounded-xl transition">
         <i data-lucide="landmark" class="w-4 h-4"></i> Saldos Iniciales
       </button>
@@ -83,6 +87,9 @@
     </div>
     <div class="flex items-center gap-1.5">
       <span id="mobile-cash-badge" class="text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full tabular-nums">L 0.00</span>
+      <button onclick="openCashCountModal()" title="Corte de Caja" class="p-2 text-emerald-300 hover:text-emerald-200 rounded-lg bg-slate-800">
+        <i data-lucide="calculator" class="w-4 h-4"></i>
+      </button>
       <button onclick="openCapitalModal()" title="Saldos Iniciales" class="p-2 text-amber-300 hover:text-amber-200 rounded-lg bg-slate-800">
         <i data-lucide="landmark" class="w-4 h-4"></i>
       </button>
@@ -100,15 +107,18 @@
       <section id="view-dashboard" class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Resumen del Negocio</h2>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Resumen del Negocio</h2>
+              <span id="dashboard-period-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Período Activo</span>
+            </div>
             <p class="text-sm text-slate-500">Estado financiero, caja, fiados, deudas e inventario en tiempo real</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="switchView('pos')" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="shopping-cart" class="w-4 h-4"></i> Nueva Venta
             </button>
-            <button onclick="openCapitalModal()" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition">
-              <i data-lucide="landmark" class="w-4 h-4 text-amber-600"></i> Saldo Inicial
+            <button onclick="openCashCountModal()" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition">
+              <i data-lucide="calculator" class="w-4 h-4 text-emerald-600"></i> Corte de Caja
             </button>
             <button onclick="openMovementModal('Gasto')" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="minus-circle" class="w-4 h-4"></i> Gasto
@@ -178,10 +188,16 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-7 xl:col-span-8 space-y-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
-              <div class="flex flex-col sm:flex-row gap-3">
-                <div class="relative flex-1">
-                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                  <input type="text" id="pos-search" oninput="renderPOSCatalog()" placeholder="Buscar producto por nombre o código SKU..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1 flex gap-2">
+                  <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="pos-search" oninput="renderPOSCatalog()" onkeydown="handlePOSSearchKeydown(event)" placeholder="Buscar nombre, SKU o escanear código de barras + Enter..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                  </div>
+                  <button type="button" onclick="openBarcodeScanner('pos')" title="Escanear código con cámara" class="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-xl flex items-center gap-1.5 text-xs font-bold shrink-0 transition">
+                    <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Escanear</span>
+                  </button>
                 </div>
                 <select id="pos-category-filter" onchange="renderPOSCatalog()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
                   <option value="">Todas las categorías</option>
@@ -199,7 +215,12 @@
                 <h3 class="font-extrabold text-slate-900 flex items-center gap-2">
                   <i data-lucide="shopping-bag" class="w-5 h-5 text-amber-500"></i> Carrito de Venta
                 </h3>
-                <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Vaciar</button>
+                <div class="flex items-center gap-3">
+                  <button onclick="openTicketsHistoryModal()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
+                    <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Tickets
+                  </button>
+                  <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Vaciar</button>
+                </div>
               </div>
 
               <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2.5 min-h-[150px]"></div>
@@ -267,9 +288,12 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Inventario y Compras</h2>
-            <p class="text-sm text-slate-500">Productos, costos, precios, compras al contado/crédito y ajustes</p>
+            <p class="text-sm text-slate-500">Productos, códigos de barras, costos, precios, compras y ajustes</p>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button onclick="openBarcodeScanner('inventory')" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="scan-barcode" class="w-4 h-4"></i> Escanear Código
+            </button>
             <button onclick="openStockRestockModal()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="package-plus" class="w-4 h-4"></i> Entrada / Compra / Ajuste
             </button>
@@ -282,7 +306,7 @@
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="inv-search" oninput="renderInventory()" placeholder="Buscar por código SKU o nombre..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <input type="text" id="inv-search" oninput="renderInventory()" placeholder="Buscar por código de barras, SKU o nombre..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
           <select id="inv-category" onchange="renderInventory()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700">
             <option value="">Todas las categorías</option>
@@ -299,7 +323,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                  <th class="py-3.5 px-4">SKU / Producto</th>
+                  <th class="py-3.5 px-4">SKU / Código / Producto</th>
                   <th class="py-3.5 px-3">Categoría</th>
                   <th class="py-3.5 px-3 text-right">Costo</th>
                   <th class="py-3.5 px-3 text-right">Precio Venta</th>
@@ -320,9 +344,15 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Movimientos de Caja y Bancos</h2>
-            <p class="text-sm text-slate-500">Historial de ventas, abonos de fiados, compras y gastos operativos</p>
+            <p class="text-sm text-slate-500">Historial de ventas, abonos de fiados, compras, gastos y cortes de caja</p>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openCashCountModal()" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition">
+              <i data-lucide="calculator" class="w-4 h-4 text-emerald-600"></i> Corte de Caja
+            </button>
+            <button onclick="openTicketsHistoryModal()" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition">
+              <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i> Tickets
+            </button>
             <button onclick="openMovementModal('Ingreso')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="plus-circle" class="w-4 h-4"></i> Registrar Ingreso
             </button>
@@ -368,6 +398,18 @@
               <tbody id="movements-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Historial de Cortes de Caja Diarios -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900">Historial de Cortes de Caja Diarios</h3>
+              <p class="text-xs text-slate-500">Comparación entre efectivo esperado y conteo físico</p>
+            </div>
+            <button onclick="openCashCountModal()" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl">+ Nuevo Corte</button>
+          </div>
+          <div id="cash-counts-list" class="space-y-2 text-xs"></div>
         </div>
       </section>
 
@@ -415,14 +457,17 @@
         <div id="suppliers-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
 
-      <!-- VISTA 7: REPORTES FINANCIEROS -->
+      <!-- VISTA 7: REPORTES FINANCIEROS Y CIERRES MENSUALES -->
       <section id="view-reports" class="hidden space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Reportes Financieros</h2>
-            <p class="text-sm text-slate-500">Estado de Resultados, Balance General, exportación y respaldos</p>
+            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Reportes y Cierre Mensual</h2>
+            <p class="text-sm text-slate-500">Estado de Resultados, Balance General, cierres por mes y arrastre de saldos</p>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button onclick="openMonthlyClosingModal()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="calendar-check" class="w-4 h-4"></i> Cerrar Mes y Pasar Saldos
+            </button>
             <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition">
               <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
             </button>
@@ -437,7 +482,7 @@
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 class="font-extrabold text-lg text-slate-900">Estado de Resultados</h3>
-                <p class="text-xs text-slate-500">Rentabilidad operativa (sin mezclar saldo inicial)</p>
+                <p class="text-xs text-slate-500">Rentabilidad operativa del período actual</p>
               </div>
               <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">P&L</span>
             </div>
@@ -455,6 +500,18 @@
             <div id="balance-sheet-body" class="space-y-3 text-sm"></div>
           </div>
         </div>
+
+        <!-- Historial de Cierres Mensuales -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="font-extrabold text-lg text-slate-900">Historial de Cierres Mensuales</h3>
+              <p class="text-xs text-slate-500">Períodos cerrados y saldos arrastrados como iniciales al mes siguiente</p>
+            </div>
+            <span id="current-period-label" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold"></span>
+          </div>
+          <div id="closed-periods-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs"></div>
+        </div>
       </section>
 
     </div>
@@ -465,9 +522,9 @@
 
   <!-- ==================== MODALES ==================== -->
 
-  <!-- Modal Producto (Crear / Editar) -->
+  <!-- Modal Producto (Crear / Editar + Código de Barras) -->
   <div id="modal-product" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 id="modal-product-title" class="font-extrabold text-lg text-slate-900">Nuevo Producto</h3>
         <button onclick="closeModal('modal-product')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -480,18 +537,27 @@
             <input type="text" id="prod-sku" required placeholder="Ej. BEB-001" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Categoría</label>
-            <input type="text" id="prod-category" list="category-suggestions" required placeholder="Ej. Bebidas" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
-            <datalist id="category-suggestions">
-              <option value="Bebidas y Refrescos">
-              <option value="Abarrotes y Granos">
-              <option value="Lácteos y Embutidos">
-              <option value="Panadería y Snacks">
-              <option value="Limpieza y Hogar">
-              <option value="Cuidado Personal">
-              <option value="Otros">
-            </datalist>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Código de Barras</label>
+            <div class="flex gap-1.5">
+              <input type="text" id="prod-barcode" placeholder="EAN / Escáner" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+              <button type="button" onclick="openBarcodeScanner('product')" title="Escanear código" class="px-2.5 bg-slate-900 text-amber-400 rounded-xl shrink-0">
+                <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Categoría</label>
+          <input type="text" id="prod-category" list="category-suggestions" required placeholder="Ej. Bebidas" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          <datalist id="category-suggestions">
+            <option value="Bebidas y Refrescos">
+            <option value="Abarrotes y Granos">
+            <option value="Lácteos y Embutidos">
+            <option value="Panadería y Snacks">
+            <option value="Limpieza y Hogar">
+            <option value="Cuidado Personal">
+            <option value="Otros">
+          </datalist>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Producto</label>
@@ -522,6 +588,152 @@
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">Guardar Producto</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Escáner de Códigos de Barras -->
+  <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base text-slate-900">Escáner de Código de Barras</h3>
+          <p id="scanner-context-label" class="text-xs text-slate-500">Apunta la cámara al código de barras o QR</p>
+        </div>
+        <button onclick="closeBarcodeScanner()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px]"></div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="flashlight" class="w-4 h-4"></i> Linterna
+        </button>
+        <button type="button" onclick="closeBarcodeScanner()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
+          Cerrar Escáner
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Corte de Caja Diario -->
+  <div id="modal-cash-count" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Corte de Caja Diario</h3>
+          <p class="text-xs text-slate-500">Compara efectivo esperado contra conteo físico en Lempiras</p>
+        </div>
+        <button onclick="closeModal('modal-cash-count')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="saveCashCount(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha del Corte</label>
+            <input type="date" id="cashcount-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Modo de Conteo</label>
+            <select id="cashcount-mode" onchange="toggleCashCountMode()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+              <option value="quick">Monto total rápido</option>
+              <option value="denom">Por billetes y monedas (L)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-600">Efectivo inicial (caja base):</span>
+            <span id="cc-init-cash" class="font-bold tabular-nums">L 0.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-emerald-700">(+) Entradas en efectivo (ventas + abonos):</span>
+            <span id="cc-cash-in" class="font-bold text-emerald-700 tabular-nums">L 0.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-rose-700">(-) Salidas en efectivo (gastos + compras + pagos):</span>
+            <span id="cc-cash-out" class="font-bold text-rose-700 tabular-nums">L 0.00</span>
+          </div>
+          <div class="flex justify-between pt-1.5 border-t border-slate-200 text-sm font-extrabold text-slate-900">
+            <span>Efectivo Esperado en Caja:</span>
+            <span id="cc-expected" class="tabular-nums text-emerald-700">L 0.00</span>
+          </div>
+        </div>
+
+        <div id="cc-quick-box">
+          <label class="block text-xs font-bold text-slate-600 mb-1">Efectivo Contado Físicamente (L)</label>
+          <input type="number" id="cc-counted-quick" step="0.01" min="0" oninput="recalcCashCountDiff()" required class="w-full px-3 py-2.5 bg-amber-50/70 border border-amber-300 rounded-xl text-base font-extrabold tabular-nums" />
+        </div>
+
+        <div id="cc-denom-box" class="hidden space-y-2">
+          <div class="text-xs font-bold text-slate-600">Conteo por denominación de Lempiras</div>
+          <div id="cc-denom-grid" class="grid grid-cols-3 gap-2 text-xs"></div>
+        </div>
+
+        <div id="cc-diff-banner" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center text-xs font-bold">
+          <span>Diferencia (Contado - Esperado):</span>
+          <span id="cc-diff-val" class="text-sm font-extrabold tabular-nums">L 0.00</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Observaciones / Nota del Cierre</label>
+          <input type="text" id="cc-notes" placeholder="Ej. Cuadre exacto / Cambio pendiente..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        </div>
+
+        <div class="pt-1 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-cash-count')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Guardar Corte de Caja</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cierre Mensual y Arrastre de Saldos -->
+  <div id="modal-monthly-close" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Cierre Mensual de Período</h3>
+          <p class="text-xs text-slate-500">Congela resultados del mes y arrastra saldos finales como iniciales</p>
+        </div>
+        <button onclick="closeModal('modal-monthly-close')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="executeMonthlyClosing(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nombre / Etiqueta del Mes a Cerrar</label>
+          <input type="text" id="close-period-label" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold" />
+        </div>
+
+        <div id="close-preview-box" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs"></div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+          <p class="font-bold">Recomendación antes de cerrar:</p>
+          <p>Descarga tu respaldo <strong>.JSON</strong> desde "Respaldo y Datos" antes o después del cierre para conservar una copia externa del período cerrado.</p>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+          <input type="checkbox" id="close-confirm-check" required class="rounded border-slate-300 text-amber-500 focus:ring-amber-500" />
+          <span>Confirmo cerrar este mes, pasar saldos finales como iniciales y reiniciar resultados en cero.</span>
+        </label>
+
+        <div class="pt-1 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-monthly-close')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">Confirmar Cierre Mensual</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Historial de Tickets -->
+  <div id="modal-tickets-history" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Historial de Tickets Emitidos</h3>
+          <p class="text-xs text-slate-500">Reabre, reimprime o comparte comprobantes anteriores</p>
+        </div>
+        <button onclick="closeModal('modal-tickets-history')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="tickets-history-list" class="flex-1 overflow-y-auto space-y-2 text-xs"></div>
     </div>
   </div>
 
@@ -613,7 +825,7 @@
     </div>
   </div>
 
-  <!-- Modal Crear / Editar Cliente (incluye Fiado Inicial, dirección, notas, límite) -->
+  <!-- Modal Crear / Editar Cliente -->
   <div id="modal-client" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -708,7 +920,7 @@
     </div>
   </div>
 
-  <!-- Modal Crear / Editar Proveedor (incluye Deuda Inicial, dirección, notas) -->
+  <!-- Modal Crear / Editar Proveedor -->
   <div id="modal-supplier" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -815,12 +1027,17 @@
   <div id="modal-receipt" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
       <div id="receipt-printable" class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-xs font-mono space-y-2 text-slate-800"></div>
-      <div class="grid grid-cols-3 gap-2">
+      <div class="grid grid-cols-2 gap-2">
         <button onclick="window.print()" class="py-2 px-3 bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
           <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir
         </button>
+        <button onclick="shareReceiptWhatsApp()" class="py-2 px-3 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
         <button onclick="copyReceiptText()" class="py-2 px-3 bg-amber-500 text-slate-950 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Texto
         </button>
         <button onclick="closeModal('modal-receipt')" class="py-2 px-3 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">
           Cerrar
@@ -829,7 +1046,7 @@
     </div>
   </div>
 
-  <!-- Modal Saldos Iniciales (Caja, Banco, Capital / Inventario Inicial) -->
+  <!-- Modal Saldos Iniciales -->
   <div id="modal-capital" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -888,7 +1105,7 @@
     </div>
   </div>
 
-  <!-- Modal Confirmación Personalizado (sin confirm() nativo) -->
+  <!-- Modal Confirmación Personalizado -->
   <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
       <h3 id="confirm-title" class="font-extrabold text-lg text-slate-900">Confirmar acción</h3>
@@ -905,17 +1122,21 @@
     // ESTADO Y PERSISTENCIA
     // =========================================================================
     const STORAGE_KEY = 'control_negocio_hn_v4_3';
+    const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
     const DEFAULT_STATE = {
+      businessName: 'Control de Negocio HN',
+      periodLabel: 'Diciembre 2026',
+      ticketCounter: 1,
       capital: { cash: 1710.00, bank: 0.00, extraCapital: 0.00 },
       products: [
-        { id: 'p1', sku: 'BEB-01', name: 'Coca-Cola 2 Litros', category: 'Bebidas y Refrescos', cost: 51.00, price: 60.00, stock: 7, minStock: 10 },
-        { id: 'p2', sku: 'BEB-02', name: 'Coca-Cola 1.5 Litros', category: 'Bebidas y Refrescos', cost: 42.00, price: 50.00, stock: 3, minStock: 8 },
-        { id: 'p3', sku: 'BEB-03', name: 'Jugo de Lata', category: 'Bebidas y Refrescos', cost: 11.50, price: 15.00, stock: 18, minStock: 6 },
-        { id: 'p4', sku: 'BEB-04', name: 'Energizante Bolt', category: 'Bebidas y Refrescos', cost: 10.50, price: 14.00, stock: 11, minStock: 12 },
-        { id: 'p5', sku: 'SNK-01', name: 'Galleta Coctel', category: 'Panadería y Snacks', cost: 1.60, price: 2.00, stock: 66, minStock: 24 },
-        { id: 'p6', sku: 'SNK-02', name: 'Bue Nacho', category: 'Panadería y Snacks', cost: 3.10, price: 4.00, stock: 25, minStock: 12 },
-        { id: 'p7', sku: 'ABA-01', name: 'Chile de Pana', category: 'Abarrotes y Granos', cost: 24.00, price: 30.00, stock: 2, minStock: 5 }
+        { id: 'p1', sku: 'BEB-01', barcode: '', name: 'Coca-Cola 2 Litros', category: 'Bebidas y Refrescos', cost: 51.00, price: 60.00, stock: 7, minStock: 10 },
+        { id: 'p2', sku: 'BEB-02', barcode: '', name: 'Coca-Cola 1.5 Litros', category: 'Bebidas y Refrescos', cost: 42.00, price: 50.00, stock: 3, minStock: 8 },
+        { id: 'p3', sku: 'BEB-03', barcode: '', name: 'Jugo de Lata', category: 'Bebidas y Refrescos', cost: 11.50, price: 15.00, stock: 18, minStock: 6 },
+        { id: 'p4', sku: 'BEB-04', barcode: '', name: 'Energizante Bolt', category: 'Bebidas y Refrescos', cost: 10.50, price: 14.00, stock: 11, minStock: 12 },
+        { id: 'p5', sku: 'SNK-01', barcode: '', name: 'Galleta Coctel', category: 'Panadería y Snacks', cost: 1.60, price: 2.00, stock: 66, minStock: 24 },
+        { id: 'p6', sku: 'SNK-02', barcode: '', name: 'Bue Nacho', category: 'Panadería y Snacks', cost: 3.10, price: 4.00, stock: 25, minStock: 12 },
+        { id: 'p7', sku: 'ABA-01', barcode: '', name: 'Chile de Pana', category: 'Abarrotes y Granos', cost: 24.00, price: 30.00, stock: 2, minStock: 5 }
       ],
       clients: [
         {
@@ -952,7 +1173,10 @@
         { id: 'm2', date: '2026-12-03', type: 'Ingreso', subtype: 'Venta Fiado', concept: 'Venta Fiado - Nahun Domínguez', category: 'Ventas', method: 'Fiado', amount: 45.00, cost: 35.00 },
         { id: 'm3', date: '2026-12-04', type: 'Ingreso', subtype: 'Venta Fiado', concept: 'Venta Fiado - Nahun Domínguez', category: 'Ventas', method: 'Fiado', amount: 204.00, cost: 167.70 },
         { id: 'm4', date: '2026-12-04', type: 'Gasto', subtype: 'Compra Mercadería', concept: 'Pago a Proveedor: Distribuidora Don Viejito', category: 'Compra de Mercadería', method: 'Efectivo', amount: 650.20, cost: 0 }
-      ]
+      ],
+      cashCounts: [],
+      tickets: [],
+      closedPeriods: []
     };
 
     let state = loadState();
@@ -960,22 +1184,35 @@
     let currentView = 'dashboard';
     let cashflowChart = null;
     let lastReceiptText = '';
+    let html5QrCode = null;
+    let scannerTarget = 'pos';
+    let torchOn = false;
+
+    function normalizeState(parsed) {
+      return {
+        businessName: parsed.businessName || 'Control de Negocio HN',
+        periodLabel: parsed.periodLabel || 'Mes Actual',
+        ticketCounter: Number(parsed.ticketCounter) || ((parsed.tickets || []).length + 1),
+        capital: { cash: 0, bank: 0, extraCapital: 0, ...(parsed.capital || {}) },
+        products: (parsed.products || []).map(p => ({ barcode: '', ...p })),
+        clients: (parsed.clients || []).map(c => ({
+          address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c
+        })),
+        suppliers: (parsed.suppliers || []).map(s => ({
+          address: '', notes: '', initialDebt: 0, history: [], ...s
+        })),
+        movements: parsed.movements || [],
+        cashCounts: parsed.cashCounts || [],
+        tickets: parsed.tickets || [],
+        closedPeriods: parsed.closedPeriods || []
+      };
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        const parsed = JSON.parse(raw);
-        parsed.capital = { cash: 0, bank: 0, extraCapital: 0, ...(parsed.capital || {}) };
-        parsed.products = parsed.products || [];
-        parsed.clients = (parsed.clients || []).map(c => ({
-          address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c
-        }));
-        parsed.suppliers = (parsed.suppliers || []).map(s => ({
-          address: '', notes: '', initialDebt: 0, history: [], ...s
-        }));
-        parsed.movements = parsed.movements || [];
-        return parsed;
+        return normalizeState(JSON.parse(raw));
       } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
@@ -1069,6 +1306,8 @@
 
       let cashBalance = initCash;
       let bankBalance = initBank;
+      let cashInMovs = 0;
+      let cashOutMovs = 0;
 
       let totalSales = 0;
       let totalCOGS = 0;
@@ -1107,8 +1346,13 @@
 
         if (m.method !== 'Fiado' && m.method !== 'Credito') {
           const delta = m.type === 'Ingreso' ? amt : -amt;
-          if (m.method === 'Efectivo') cashBalance += delta;
-          else bankBalance += delta;
+          if (m.method === 'Efectivo') {
+            cashBalance += delta;
+            if (m.type === 'Ingreso') cashInMovs += amt;
+            else cashOutMovs += amt;
+          } else {
+            bankBalance += delta;
+          }
         }
       });
 
@@ -1131,8 +1375,6 @@
 
       const totalAssets = cashBalance + bankBalance + totalReceivable + invCostValue;
 
-      // Capital Inicial Base: foto inicial de Activos (Caja + Banco + Inventario Inicial + Fiados Iniciales) menos Pasivos Iniciales + Capital Extra
-      // Inventario Inicial implícito = Inventario Actual + Costo Vendido - Compras de Mercadería (contado/banco y crédito)
       const initialClientDebt = state.clients.reduce((acc, c) => acc + (Number(c.initialDebt) || 0), 0);
       const initialSupplierDebt = state.suppliers.reduce((acc, s) => acc + (Number(s.initialDebt) || 0), 0);
       const impliedInitialInventory = Math.max(0, invCostValue + totalCOGS - merchPurchasesCashOrBank - creditPurchases);
@@ -1148,6 +1390,9 @@
         impliedInitialInventory,
         cashBalance,
         bankBalance,
+        cashInMovs,
+        cashOutMovs,
+        expectedCash: initCash + cashInMovs - cashOutMovs,
         totalLiquidity: cashBalance + bankBalance,
         totalSales,
         totalCOGS,
@@ -1228,6 +1473,8 @@
       const f = computeFinancials();
       document.getElementById('sidebar-cash-total').textContent = formatL(f.totalLiquidity);
       document.getElementById('mobile-cash-badge').textContent = formatL(f.totalLiquidity);
+      const badge = document.getElementById('dashboard-period-badge');
+      if (badge) badge.textContent = state.periodLabel || 'Período Activo';
     }
 
     // =========================================================================
@@ -1306,7 +1553,7 @@
           <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
             <div>
               <span class="text-xs font-bold text-slate-800 block">${p.name}</span>
-              <span class="text-[11px] text-slate-400">SKU: ${p.sku} • Mínimo: ${p.minStock}</span>
+              <span class="text-[11px] text-slate-400">SKU: ${p.sku}${p.barcode ? ` • Cod: ${p.barcode}` : ''} • Mínimo: ${p.minStock}</span>
             </div>
             <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums ${p.stock === 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">
               ${p.stock === 0 ? 'Agotado (0)' : `${p.stock} uds`}
@@ -1414,7 +1661,7 @@
     }
 
     // =========================================================================
-    // POS
+    // POS + CÓDIGOS DE BARRAS + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -1439,14 +1686,17 @@
       const cat = document.getElementById('pos-category-filter').value;
 
       const filtered = state.products.filter(p => {
-        const matchQ = p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+        const matchQ =
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          (p.barcode || '').toLowerCase().includes(q);
         const matchCat = !cat || p.category === cat;
         return matchQ && matchCat;
       });
 
       const grid = document.getElementById('pos-catalog-grid');
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay productos registrados. Ve a Inventario para crearlos.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay productos coincidentes. Ve a Inventario para crearlos.</div>`;
         return;
       }
 
@@ -1459,7 +1709,7 @@
             ${inCart ? `<span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow">${inCart.qty}</span>` : ''}
             <div>
               <div class="flex items-center justify-between gap-1 mb-1">
-                <span class="text-[10px] font-bold uppercase text-slate-400">${p.sku}</span>
+                <span class="text-[10px] font-bold uppercase text-slate-400">${p.barcode || p.sku}</span>
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.stock <= p.minStock ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
                   ${outOfStock ? 'Agotado' : `${p.stock} disp.`}
                 </span>
@@ -1473,6 +1723,114 @@
           </button>
         `;
       }).join('');
+    }
+
+    function handlePOSSearchKeydown(e) {
+      if (e.key === 'Enter') {
+        const code = e.target.value.trim();
+        if (!code) return;
+        const found = state.products.find(p =>
+          (p.barcode && p.barcode.toLowerCase() === code.toLowerCase()) ||
+          p.sku.toLowerCase() === code.toLowerCase()
+        );
+        if (found) {
+          e.preventDefault();
+          addToCart(found.id);
+          e.target.value = '';
+          renderPOSCatalog();
+          showToast(`Agregado: ${found.name}`);
+        }
+      }
+    }
+
+    function handleScannedBarcode(decodedText) {
+      const code = (decodedText || '').trim();
+      if (!code) return;
+      closeBarcodeScanner();
+
+      if (scannerTarget === 'product') {
+        document.getElementById('prod-barcode').value = code;
+        showToast(`Código capturado: ${code}`);
+        return;
+      }
+
+      const found = state.products.find(p =>
+        (p.barcode && p.barcode.toLowerCase() === code.toLowerCase()) ||
+        p.sku.toLowerCase() === code.toLowerCase()
+      );
+
+      if (scannerTarget === 'pos') {
+        if (found) {
+          addToCart(found.id);
+          showToast(`Escaneado: ${found.name}`);
+        } else {
+          askConfirm(
+            'Código no registrado',
+            `El código "${code}" no existe en tu inventario. ¿Deseas crear el producto ahora?`,
+            () => {
+              openProductModal();
+              document.getElementById('prod-barcode').value = code;
+            }
+          );
+        }
+      } else if (scannerTarget === 'inventory') {
+        if (found) {
+          openProductModal(found.id);
+        } else {
+          openProductModal();
+          document.getElementById('prod-barcode').value = code;
+          showToast(`Nuevo código listo: ${code}`);
+        }
+      }
+    }
+
+    async function openBarcodeScanner(target = 'pos') {
+      scannerTarget = target;
+      torchOn = false;
+      const labels = {
+        pos: 'Escanea para agregar directo al carrito (+1 si ya está)',
+        inventory: 'Escanea para editar producto o crear uno nuevo',
+        product: 'Escanea para asignar el código al producto'
+      };
+      document.getElementById('scanner-context-label').textContent = labels[target] || labels.pos;
+      openModal('modal-scanner');
+
+      if (!window.Html5Qrcode) {
+        showToast('Librería de cámara no disponible', 'error');
+        return;
+      }
+
+      try {
+        if (html5QrCode) {
+          await html5QrCode.stop().catch(() => {});
+        }
+        html5QrCode = new Html5Qrcode('qr-reader');
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 150 } },
+          (decodedText) => handleScannedBarcode(decodedText),
+          () => {}
+        );
+      } catch (err) {
+        showToast('No se pudo abrir la cámara. Revisa permisos en el navegador.', 'error');
+      }
+    }
+
+    async function toggleScannerTorch() {
+      if (!html5QrCode) return;
+      try {
+        torchOn = !torchOn;
+        await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+      } catch (e) {
+        showToast('Linterna no compatible en esta cámara', 'warning');
+      }
+    }
+
+    async function closeBarcodeScanner() {
+      if (html5QrCode) {
+        await html5QrCode.stop().catch(() => {});
+      }
+      closeModal('modal-scanner');
     }
 
     function addToCart(productId) {
@@ -1525,7 +1883,7 @@
         container.innerHTML = `
           <div class="h-full flex flex-col items-center justify-center text-center py-8 text-slate-400">
             <i data-lucide="shopping-basket" class="w-8 h-8 mb-2 opacity-40"></i>
-            <p class="text-xs font-medium">Toca productos del catálogo para agregarlos</p>
+            <p class="text-xs font-medium">Toca productos o escanea códigos para agregarlos</p>
           </div>
         `;
         lucide.createIcons();
@@ -1617,7 +1975,9 @@
 
       const dateStr = todayISO();
       const itemsSummary = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
-      const saleNum = 1000 + state.movements.length + 1;
+      const ticketNum = state.ticketCounter || 1;
+      const folio = 'T-' + String(ticketNum).padStart(4, '0');
+      state.ticketCounter = ticketNum + 1;
 
       state.movements.push({
         id: 'm_' + Date.now(),
@@ -1625,8 +1985,8 @@
         type: 'Ingreso',
         subtype: method === 'Fiado' ? 'Venta Fiado' : 'Venta Contado',
         concept: method === 'Fiado'
-          ? `Venta Fiado #${saleNum} - ${client.name}`
-          : `Venta POS #${saleNum} (${client ? client.name : 'Consumidor Final'})`,
+          ? `Venta Fiado ${folio} - ${client.name}`
+          : `Venta POS ${folio} (${client ? client.name : 'Consumidor Final'})`,
         category: 'Ventas',
         method,
         amount: total,
@@ -1634,46 +1994,54 @@
         items: JSON.parse(JSON.stringify(cart))
       });
 
+      let clientPendingAfter = null;
       if (method === 'Fiado' && client) {
         client.history = client.history || [];
         client.history.push({
           id: 'h_' + Date.now(),
           date: dateStr,
           type: 'Fiado',
-          detail: itemsSummary,
+          detail: `${folio}: ${itemsSummary}`,
           amount: total
         });
+        clientPendingAfter = getClientStats(client).pending;
       }
 
-      saveState();
-      generateReceipt({
-        saleNum,
+      const ticketObj = {
+        id: 'tk_' + Date.now(),
+        folio,
         date: dateStr,
         clientName: client ? client.name : 'Consumidor Final',
         method,
-        items: [...cart],
+        items: JSON.parse(JSON.stringify(cart)),
         subtotal,
         discount,
         total,
-        received: Number(document.getElementById('pos-cash-received').value) || total
-      });
+        received: Number(document.getElementById('pos-cash-received').value) || total,
+        clientPendingAfter
+      };
+
+      state.tickets = state.tickets || [];
+      state.tickets.push(ticketObj);
+
+      saveState();
+      showTicketModal(ticketObj);
 
       clearCart();
       renderAll();
-      showToast(`Venta #${saleNum} registrada por ${formatL(total)}`);
+      showToast(`Ticket ${folio} emitido por ${formatL(total)}`);
     }
 
-    function generateReceipt(data) {
-      const change = data.method === 'Efectivo' ? Math.max(0, data.received - data.total) : 0;
-      const lines = data.items.map(i =>
+    function showTicketModal(data) {
+      const change = data.method === 'Efectivo' ? Math.max(0, (data.received ?? data.total) - data.total) : 0;
+      const lines = (data.items || []).map(i =>
         `<div class="flex justify-between"><span>${i.qty}x ${i.name}</span><span>${formatL(i.price * i.qty)}</span></div>`
       ).join('');
 
       document.getElementById('receipt-printable').innerHTML = `
         <div class="text-center border-b border-dashed border-slate-300 pb-2">
-          <div class="font-extrabold text-sm">CONTROL DE NEGOCIO HN</div>
-          <div class="text-[10px] text-slate-500">Comprobante de Venta #${data.saleNum}</div>
-          <div class="text-[10px] text-slate-500">Fecha: ${data.date}</div>
+          <div class="font-extrabold text-sm">${state.businessName || 'CONTROL DE NEGOCIO HN'}</div>
+          <div class="text-[10px] text-slate-500">Ticket ${data.folio} • Fecha: ${data.date}</div>
         </div>
         <div class="py-1 text-[11px]">
           <div><strong>Cliente:</strong> ${data.clientName}</div>
@@ -1687,8 +2055,11 @@
           ${data.discount > 0 ? `<div class="flex justify-between"><span>Descuento:</span><span>-${formatL(data.discount)}</span></div>` : ''}
           <div class="flex justify-between font-extrabold text-sm pt-1"><span>TOTAL:</span><span>${formatL(data.total)}</span></div>
           ${data.method === 'Efectivo' ? `
-            <div class="flex justify-between text-[11px]"><span>Recibido:</span><span>${formatL(data.received)}</span></div>
+            <div class="flex justify-between text-[11px]"><span>Recibido:</span><span>${formatL(data.received ?? data.total)}</span></div>
             <div class="flex justify-between text-[11px]"><span>Cambio:</span><span>${formatL(change)}</span></div>
+          ` : ''}
+          ${data.method === 'Fiado' && data.clientPendingAfter !== null ? `
+            <div class="flex justify-between text-[11px] pt-1 border-t border-dashed border-slate-200"><span>Saldo Fiado Actual:</span><span>${formatL(data.clientPendingAfter)}</span></div>
           ` : ''}
         </div>
         <div class="text-center text-[10px] text-slate-500 pt-2 border-t border-dashed border-slate-300">
@@ -1696,9 +2067,10 @@
         </div>
       `;
 
-      lastReceiptText = `*COMPROBANTE DE VENTA #${data.saleNum}*\nFecha: ${data.date}\nCliente: ${data.clientName}\nMétodo: ${data.method}\n------------------\n` +
-        data.items.map(i => `${i.qty}x ${i.name}: ${formatL(i.price * i.qty)}`).join('\n') +
-        `\n------------------\n*TOTAL: ${formatL(data.total)}*`;
+      lastReceiptText = `*${state.businessName || 'CONTROL DE NEGOCIO HN'}*\nTicket: ${data.folio} (${data.date})\nCliente: ${data.clientName}\nPago: ${data.method}\n------------------\n` +
+        (data.items || []).map(i => `${i.qty}x ${i.name}: ${formatL(i.price * i.qty)}`).join('\n') +
+        `\n------------------\n*TOTAL: ${formatL(data.total)}*` +
+        (data.method === 'Fiado' && data.clientPendingAfter !== null ? `\nSaldo pendiente: ${formatL(data.clientPendingAfter)}` : '');
 
       openModal('modal-receipt');
     }
@@ -1710,6 +2082,36 @@
       showToast('Ticket copiado al portapapeles');
     }
 
+    function shareReceiptWhatsApp() {
+      const url = `https://wa.me/?text=${encodeURIComponent(lastReceiptText)}`;
+      window.open(url, '_blank', 'noopener');
+    }
+
+    function openTicketsHistoryModal() {
+      const list = document.getElementById('tickets-history-list');
+      const items = [...(state.tickets || [])].reverse();
+      if (items.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-400 py-6">Aún no hay tickets emitidos en este período.</div>`;
+      } else {
+        list.innerHTML = items.map((t, idx) => {
+          const realIdx = state.tickets.length - 1 - idx;
+          return `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold text-slate-900">${t.folio} <span class="text-slate-400 font-normal">• ${t.date}</span></div>
+                <div class="text-slate-600 truncate">${t.clientName} (${t.method})</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-extrabold tabular-nums text-slate-900">${formatL(t.total)}</span>
+                <button onclick="closeModal('modal-tickets-history'); showTicketModal(state.tickets[${realIdx}])" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Ver</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      openModal('modal-tickets-history');
+    }
+
     // =========================================================================
     // INVENTARIO
     // =========================================================================
@@ -1719,7 +2121,10 @@
       const stockFilter = document.getElementById('inv-stock-filter').value;
 
       const filtered = state.products.filter(p => {
-        const matchQ = p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+        const matchQ =
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          (p.barcode || '').toLowerCase().includes(q);
         const matchCat = !cat || p.category === cat;
         const matchStock = stockFilter === 'all' ? true : stockFilter === 'low' ? p.stock <= p.minStock : p.stock === 0;
         return matchQ && matchCat && matchStock;
@@ -1738,7 +2143,7 @@
           <tr class="hover:bg-slate-50/80 transition">
             <td class="py-3 px-4">
               <div class="font-bold text-slate-900">${p.name}</div>
-              <div class="text-[11px] font-semibold text-slate-400">${p.sku}</div>
+              <div class="text-[11px] font-semibold text-slate-400">${p.sku}${p.barcode ? ` • Cod: ${p.barcode}` : ''}</div>
             </td>
             <td class="py-3 px-3">
               <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-medium">${p.category}</span>
@@ -1778,6 +2183,7 @@
         if (p) {
           document.getElementById('modal-product-title').textContent = 'Editar Producto';
           document.getElementById('prod-sku').value = p.sku;
+          document.getElementById('prod-barcode').value = p.barcode || '';
           document.getElementById('prod-name').value = p.name;
           document.getElementById('prod-category').value = p.category;
           document.getElementById('prod-cost').value = p.cost;
@@ -1795,8 +2201,19 @@
     function saveProduct(e) {
       e.preventDefault();
       const id = document.getElementById('prod-id').value;
+      const barcode = document.getElementById('prod-barcode').value.trim();
+
+      if (barcode) {
+        const dup = state.products.find(p => p.barcode && p.barcode.toLowerCase() === barcode.toLowerCase() && p.id !== id);
+        if (dup) {
+          showToast(`Ese código ya pertenece a "${dup.name}"`, 'error');
+          return;
+        }
+      }
+
       const data = {
         sku: document.getElementById('prod-sku').value.trim(),
+        barcode,
         name: document.getElementById('prod-name').value.trim(),
         category: document.getElementById('prod-category').value.trim(),
         cost: Number(document.getElementById('prod-cost').value) || 0,
@@ -1909,7 +2326,7 @@
     }
 
     // =========================================================================
-    // MOVIMIENTOS
+    // MOVIMIENTOS + CORTE DE CAJA DIARIO
     // =========================================================================
     function renderMovements() {
       const q = document.getElementById('mov-search').value.toLowerCase().trim();
@@ -1926,32 +2343,150 @@
       const tbody = document.getElementById('movements-table-body');
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No hay movimientos registrados.</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = filtered.map(m => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">${m.date}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold ${m.type === 'Ingreso' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                ${m.subtype || m.type}
+              </span>
+            </td>
+            <td class="py-3 px-3 font-semibold text-slate-800">${m.concept}</td>
+            <td class="py-3 px-3 text-xs text-slate-500">${m.category}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">${m.method}</span>
+            </td>
+            <td class="py-3 px-3 text-right font-extrabold tabular-nums whitespace-nowrap ${m.type === 'Ingreso' ? 'text-emerald-600' : 'text-rose-600'}">
+              ${m.type === 'Ingreso' ? '+' : '-'}${formatL(m.amount)}
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="confirmDeleteMovement('${m.id}')" title="Eliminar movimiento" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
       }
 
-      tbody.innerHTML = filtered.map(m => `
-        <tr class="hover:bg-slate-50/80 transition">
-          <td class="py-3 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">${m.date}</td>
-          <td class="py-3 px-3">
-            <span class="px-2 py-0.5 rounded-md text-xs font-bold ${m.type === 'Ingreso' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
-              ${m.subtype || m.type}
-            </span>
-          </td>
-          <td class="py-3 px-3 font-semibold text-slate-800">${m.concept}</td>
-          <td class="py-3 px-3 text-xs text-slate-500">${m.category}</td>
-          <td class="py-3 px-3">
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">${m.method}</span>
-          </td>
-          <td class="py-3 px-3 text-right font-extrabold tabular-nums whitespace-nowrap ${m.type === 'Ingreso' ? 'text-emerald-600' : 'text-rose-600'}">
-            ${m.type === 'Ingreso' ? '+' : '-'}${formatL(m.amount)}
-          </td>
-          <td class="py-3 px-4 text-right">
-            <button onclick="confirmDeleteMovement('${m.id}')" title="Eliminar movimiento" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </td>
-        </tr>
+      const ccList = document.getElementById('cash-counts-list');
+      const counts = [...(state.cashCounts || [])].reverse();
+      if (counts.length === 0) {
+        ccList.innerHTML = `<div class="text-slate-400 py-4 text-center">Aún no has guardado cortes de caja diarios.</div>`;
+      } else {
+        ccList.innerHTML = counts.map(c => {
+          const diff = Number(c.diff) || 0;
+          const badgeCls = Math.abs(diff) < 0.01
+            ? 'bg-emerald-100 text-emerald-800'
+            : diff > 0
+            ? 'bg-blue-100 text-blue-800'
+            : 'bg-rose-100 text-rose-800';
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div>
+                <span class="font-extrabold text-slate-900">${c.date}</span>
+                <span class="text-slate-500 ml-2">Esperado: <strong>${formatL(c.expected)}</strong> • Contado: <strong>${formatL(c.counted)}</strong></span>
+                ${c.notes ? `<p class="text-slate-500 mt-0.5">${c.notes}</p>` : ''}
+              </div>
+              <span class="px-2.5 py-1 rounded-lg font-extrabold tabular-nums ${badgeCls}">
+                ${diff === 0 ? 'Cuadra (L 0.00)' : `Dif: ${diff > 0 ? '+' : ''}${formatL(diff)}`}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function openCashCountModal() {
+      const f = computeFinancials();
+      document.getElementById('cashcount-date').value = todayISO();
+      document.getElementById('cashcount-mode').value = 'quick';
+      document.getElementById('cc-init-cash').textContent = formatL(f.initCash);
+      document.getElementById('cc-cash-in').textContent = formatL(f.cashInMovs);
+      document.getElementById('cc-cash-out').textContent = formatL(f.cashOutMovs);
+      document.getElementById('cc-expected').textContent = formatL(f.expectedCash);
+      document.getElementById('cc-counted-quick').value = f.expectedCash.toFixed(2);
+      document.getElementById('cc-notes').value = '';
+
+      document.getElementById('cc-denom-grid').innerHTML = DENOMINATIONS.map(d => `
+        <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+          <label class="block font-bold text-slate-700 mb-1">L ${d}</label>
+          <input type="number" min="0" step="1" value="0" data-denom="${d}" oninput="recalcDenomTotal()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded text-right font-bold tabular-nums" />
+        </div>
       `).join('');
+
+      toggleCashCountMode();
+      recalcCashCountDiff();
+      openModal('modal-cash-count');
+    }
+
+    function toggleCashCountMode() {
+      const mode = document.getElementById('cashcount-mode').value;
+      const quickBox = document.getElementById('cc-quick-box');
+      const denomBox = document.getElementById('cc-denom-box');
+      const quickInput = document.getElementById('cc-counted-quick');
+
+      if (mode === 'denom') {
+        quickBox.classList.add('hidden');
+        denomBox.classList.remove('hidden');
+        quickInput.required = false;
+        recalcDenomTotal();
+      } else {
+        quickBox.classList.remove('hidden');
+        denomBox.classList.add('hidden');
+        quickInput.required = true;
+        recalcCashCountDiff();
+      }
+    }
+
+    function recalcDenomTotal() {
+      let sum = 0;
+      document.querySelectorAll('#cc-denom-grid input[data-denom]').forEach(inp => {
+        const denom = Number(inp.dataset.denom) || 0;
+        const qty = Math.max(0, parseInt(inp.value, 10) || 0);
+        sum += denom * qty;
+      });
+      document.getElementById('cc-counted-quick').value = sum.toFixed(2);
+      recalcCashCountDiff();
+    }
+
+    function recalcCashCountDiff() {
+      const f = computeFinancials();
+      const counted = Number(document.getElementById('cc-counted-quick').value) || 0;
+      const diff = counted - f.expectedCash;
+      const banner = document.getElementById('cc-diff-banner');
+      const valEl = document.getElementById('cc-diff-val');
+
+      valEl.textContent = (diff > 0 ? '+' : '') + formatL(diff);
+      if (Math.abs(diff) < 0.01) {
+        banner.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center text-xs font-bold text-emerald-900';
+      } else if (diff > 0) {
+        banner.className = 'p-3 rounded-xl bg-blue-50 border border-blue-200 flex justify-between items-center text-xs font-bold text-blue-900';
+      } else {
+        banner.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 flex justify-between items-center text-xs font-bold text-rose-900';
+      }
+    }
+
+    function saveCashCount(e) {
+      e.preventDefault();
+      const f = computeFinancials();
+      const counted = Number(document.getElementById('cc-counted-quick').value) || 0;
+      const diff = counted - f.expectedCash;
+
+      state.cashCounts = state.cashCounts || [];
+      state.cashCounts.push({
+        id: 'cc_' + Date.now(),
+        date: document.getElementById('cashcount-date').value,
+        expected: f.expectedCash,
+        counted,
+        diff,
+        notes: document.getElementById('cc-notes').value.trim()
+      });
+
+      saveState();
+      closeModal('modal-cash-count');
+      renderAll();
+      showToast('Corte de caja guardado');
     }
 
     function confirmDeleteMovement(id) {
@@ -2017,7 +2552,7 @@
     }
 
     // =========================================================================
-    // CLIENTES Y FIADOS (CREAR, EDITAR, ELIMINAR, FIADO INICIAL, ABONOS)
+    // CLIENTES Y FIADOS
     // =========================================================================
     function renderFiados() {
       const f = computeFinancials();
@@ -2270,7 +2805,7 @@
     }
 
     // =========================================================================
-    // PROVEEDORES (CREAR, EDITAR, ELIMINAR, DEUDA INICIAL, FACTURAS, ABONOS)
+    // PROVEEDORES
     // =========================================================================
     function renderSuppliers() {
       const f = computeFinancials();
@@ -2507,7 +3042,7 @@
     }
 
     // =========================================================================
-    // REPORTES Y SALDOS INICIALES
+    // REPORTES, SALDOS INICIALES Y CIERRES MENSUALES
     // =========================================================================
     function renderReports() {
       const f = computeFinancials();
@@ -2590,6 +3125,94 @@
           </div>
         </div>
       `;
+
+      document.getElementById('current-period-label').textContent = `Período actual: ${state.periodLabel || 'Mes Actual'}`;
+      const closedList = document.getElementById('closed-periods-list');
+      const periods = [...(state.closedPeriods || [])].reverse();
+      if (periods.length === 0) {
+        closedList.innerHTML = `<div class="col-span-full text-slate-400 py-4 text-center">Aún no has ejecutado cierres mensuales.</div>`;
+      } else {
+        closedList.innerHTML = periods.map(p => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-extrabold text-sm text-slate-900">${p.label}</span>
+              <span class="text-[11px] text-slate-400">${p.closedAt}</span>
+            </div>
+            <div class="flex justify-between text-slate-600"><span>Ventas:</span><span class="font-bold tabular-nums">${formatL(p.sales)}</span></div>
+            <div class="flex justify-between text-slate-600"><span>Gastos Op.:</span><span class="font-bold tabular-nums">${formatL(p.expenses)}</span></div>
+            <div class="flex justify-between text-slate-800 font-bold border-t border-slate-200 pt-1"><span>Utilidad Neta:</span><span class="tabular-nums ${p.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(p.netProfit)}</span></div>
+            <div class="text-[11px] text-slate-500 pt-1">Pasó como inicial: Caja ${formatL(p.carryCash)} • Banco ${formatL(p.carryBank)} • Stock ${formatL(p.carryStockCost)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openMonthlyClosingModal() {
+      const f = computeFinancials();
+      document.getElementById('close-period-label').value = state.periodLabel || todayISO().slice(0, 7);
+      document.getElementById('close-confirm-check').checked = false;
+
+      document.getElementById('close-preview-box').innerHTML = `
+        <div class="font-extrabold text-slate-900 mb-1">Saldos finales que pasarán como INICIALES:</div>
+        <div class="flex justify-between"><span>Efectivo inicial próximo mes:</span><strong class="tabular-nums">${formatL(f.cashBalance)}</strong></div>
+        <div class="flex justify-between"><span>Banco inicial próximo mes:</span><strong class="tabular-nums">${formatL(f.bankBalance)}</strong></div>
+        <div class="flex justify-between"><span>Fiados por cobrar pendientes:</span><strong class="tabular-nums">${formatL(f.totalReceivable)}</strong></div>
+        <div class="flex justify-between"><span>Deudas con proveedores pendientes:</span><strong class="tabular-nums">${formatL(f.totalPayable)}</strong></div>
+        <div class="flex justify-between"><span>Stock final de inventario (costo):</span><strong class="tabular-nums">${formatL(f.invCostValue)}</strong></div>
+        <div class="border-t border-slate-200 pt-2 mt-2 font-extrabold text-slate-900">Resultados del mes a congelar (inician en L 0.00):</div>
+        <div class="flex justify-between"><span>Ventas / Gastos / Utilidad Neta:</span><strong class="tabular-nums">${formatL(f.totalSales)} / ${formatL(f.operatingExpenses)} / ${formatL(f.netProfit)}</strong></div>
+      `;
+      openModal('modal-monthly-close');
+    }
+
+    function executeMonthlyClosing(e) {
+      e.preventDefault();
+      const f = computeFinancials();
+      const label = document.getElementById('close-period-label').value.trim() || 'Mes Cerrado';
+
+      state.closedPeriods = state.closedPeriods || [];
+      state.closedPeriods.push({
+        id: 'per_' + Date.now(),
+        label,
+        closedAt: todayISO(),
+        sales: f.totalSales,
+        cogs: f.totalCOGS,
+        expenses: f.operatingExpenses,
+        netProfit: f.netProfit,
+        carryCash: f.cashBalance,
+        carryBank: f.bankBalance,
+        carryReceivable: f.totalReceivable,
+        carryPayable: f.totalPayable,
+        carryStockCost: f.invCostValue
+      });
+
+      // Arrastrar saldos finales de fiados y proveedores como iniciales, limpiando historiales del mes cerrado
+      state.clients.forEach(c => {
+        c.initialDebt = getClientStats(c).pending;
+        c.history = [];
+      });
+
+      state.suppliers.forEach(s => {
+        s.initialDebt = getSupplierStats(s).pending;
+        s.history = [];
+      });
+
+      // Arrastrar efectivo y banco como saldos iniciales y reiniciar movimientos y resultados del mes
+      state.capital = {
+        cash: f.cashBalance,
+        bank: f.bankBalance,
+        extraCapital: 0
+      };
+      state.movements = [];
+      state.tickets = [];
+
+      const parts = label.split(' ');
+      state.periodLabel = parts.length > 1 ? `Nuevo Período (${parts.slice(1).join(' ')})` : 'Nuevo Período';
+
+      saveState();
+      closeModal('modal-monthly-close');
+      renderAll();
+      showToast(`Cierre "${label}" completado. Saldos arrastrados como iniciales.`);
     }
 
     function openCapitalModal() {
@@ -2643,13 +3266,7 @@
         try {
           const parsed = JSON.parse(evt.target.result);
           if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.movements)) {
-            state = {
-              capital: { cash: 0, bank: 0, extraCapital: 0, ...(parsed.capital || {}) },
-              products: parsed.products,
-              clients: parsed.clients || [],
-              suppliers: parsed.suppliers || [],
-              movements: parsed.movements
-            };
+            state = normalizeState(parsed);
             cart = [];
             saveState();
             closeModal('modal-backup');
@@ -2695,11 +3312,17 @@
         'Se borrarán productos, clientes, proveedores y movimientos para dejar la app en blanco. Luego podrás configurar tus saldos iniciales, fiados y deudas iniciales.',
         () => {
           state = {
+            businessName: state.businessName || 'Control de Negocio HN',
+            periodLabel: 'Nuevo Período',
+            ticketCounter: 1,
             capital: { cash: 0, bank: 0, extraCapital: 0 },
             products: [],
             clients: [],
             suppliers: [],
-            movements: []
+            movements: [],
+            cashCounts: [],
+            tickets: [],
+            closedPeriods: []
           };
           cart = [];
           saveState();
@@ -2750,3 +3373,4 @@
   </script>
 </body>
 </html>
+Agregar corte de caja
