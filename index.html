@@ -1187,6 +1187,7 @@
     let html5QrCode = null;
     let scannerTarget = 'pos';
     let torchOn = false;
+    let isScanningBusy = false;
 
     function normalizeState(parsed) {
       return {
@@ -1746,7 +1747,6 @@
     function handleScannedBarcode(decodedText) {
       const code = (decodedText || '').trim();
       if (!code) return;
-      closeBarcodeScanner();
 
       if (scannerTarget === 'product') {
         document.getElementById('prod-barcode').value = code;
@@ -1787,12 +1787,15 @@
     async function openBarcodeScanner(target = 'pos') {
       scannerTarget = target;
       torchOn = false;
+      isScanningBusy = false;
+
       const labels = {
         pos: 'Escanea para agregar directo al carrito (+1 si ya está)',
         inventory: 'Escanea para editar producto o crear uno nuevo',
         product: 'Escanea para asignar el código al producto'
       };
       document.getElementById('scanner-context-label').textContent = labels[target] || labels.pos;
+      document.getElementById('qr-reader').innerHTML = '';
       openModal('modal-scanner');
 
       if (!window.Html5Qrcode) {
@@ -1802,17 +1805,43 @@
 
       try {
         if (html5QrCode) {
-          await html5QrCode.stop().catch(() => {});
+          try { await html5QrCode.stop(); } catch (e) {}
+          try { await html5QrCode.clear(); } catch (e) {}
+          html5QrCode = null;
         }
-        html5QrCode = new Html5Qrcode('qr-reader');
+
+        const formats = window.Html5QrcodeSupportedFormats ? [
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.QR_CODE
+        ] : undefined;
+
+        html5QrCode = new Html5Qrcode(
+          'qr-reader',
+          formats ? { formatsToSupport: formats, verbose: false } : { verbose: false }
+        );
+
         await html5QrCode.start(
           { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 240, height: 150 } },
-          (decodedText) => handleScannedBarcode(decodedText),
+          {
+            fps: 12,
+            qrbox: { width: 250, height: 140 },
+            aspectRatio: 1.333
+          },
+          async (decodedText) => {
+            if (isScanningBusy) return;
+            isScanningBusy = true;
+            const cleanCode = (decodedText || '').trim();
+            await closeBarcodeScanner();
+            handleScannedBarcode(cleanCode);
+          },
           () => {}
         );
       } catch (err) {
-        showToast('No se pudo abrir la cámara. Revisa permisos en el navegador.', 'error');
+        showToast('Cámara ocupada o sin permiso. Revisa permisos en el navegador.', 'error');
       }
     }
 
@@ -1827,9 +1856,24 @@
     }
 
     async function closeBarcodeScanner() {
-      if (html5QrCode) {
-        await html5QrCode.stop().catch(() => {});
+      const currentScanner = html5QrCode;
+      html5QrCode = null;
+      torchOn = false;
+
+      if (currentScanner) {
+        try {
+          if (currentScanner.isScanning) {
+            await currentScanner.stop();
+          }
+        } catch (e) {}
+        try {
+          await currentScanner.clear();
+        } catch (e) {}
       }
+
+      const readerEl = document.getElementById('qr-reader');
+      if (readerEl) readerEl.innerHTML = '';
+      isScanningBusy = false;
       closeModal('modal-scanner');
     }
 
@@ -3186,7 +3230,6 @@
         carryStockCost: f.invCostValue
       });
 
-      // Arrastrar saldos finales de fiados y proveedores como iniciales, limpiando historiales del mes cerrado
       state.clients.forEach(c => {
         c.initialDebt = getClientStats(c).pending;
         c.history = [];
@@ -3197,7 +3240,6 @@
         s.history = [];
       });
 
-      // Arrastrar efectivo y banco como saldos iniciales y reiniciar movimientos y resultados del mes
       state.capital = {
         cash: f.cashBalance,
         bank: f.bankBalance,
@@ -3373,4 +3415,3 @@
   </script>
 </body>
 </html>
-Agregar corte de caja
