@@ -656,15 +656,18 @@
 
       <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px]"></div>
 
-      <p id="scanner-torch-hint" class="text-[11px] text-slate-500">Si la linterna no responde, algunos navegadores o lentes secundarios bloquean el flash desde la web.</p>
+      <p id="scanner-torch-hint" class="text-[11px] text-slate-500">Usa "Lente" para evitar la gran angular y pasar a la cámara principal si la linterna no enciende.</p>
 
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <div class="flex items-center gap-2">
+      <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
             <i data-lucide="flashlight" class="w-4 h-4"></i> Linterna
           </button>
           <button type="button" onclick="toggleScannerZoom()" id="btn-scanner-zoom" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
             <i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x
+          </button>
+          <button type="button" onclick="switchScannerCamera()" id="btn-scanner-camera" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="switch-camera" class="w-4 h-4"></i> Lente
           </button>
         </div>
         <button type="button" onclick="closeBarcodeScanner()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
@@ -1348,6 +1351,8 @@
     let torchOn = false;
     let zoom2xOn = false;
     let isScanningBusy = false;
+    let rearCameraIds = [];
+    let currentRearCamIndex = 0;
 
     function normalizeState(parsed) {
       return {
@@ -1900,7 +1905,7 @@
     }
 
     // =========================================================================
-    // POS + ESCÁNER CONTINUO (ZOOM 2X + LINTERNA REFORZADA + BEEP) + TICKETS
+    // POS + ESCÁNER CONTINUO (LENTE + ZOOM 2X + LINTERNA + BEEP) + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -2059,14 +2064,6 @@
           if (liveTrack) return liveTrack;
         }
       }
-      if (html5QrCode && typeof html5QrCode.getRunningTrackCameraCapabilities === 'function') {
-        try {
-          const mediaStream = document.querySelector('#qr-reader video')?.srcObject;
-          if (mediaStream && typeof mediaStream.getVideoTracks === 'function') {
-            return mediaStream.getVideoTracks()[0] || null;
-          }
-        } catch (e) {}
-      }
       return null;
     }
 
@@ -2122,6 +2119,93 @@
 
     async function toggleScannerZoom() {
       await applyScannerZoom(!zoom2xOn);
+    }
+
+    async function getRearCamerasList() {
+      if (!window.Html5Qrcode || typeof Html5Qrcode.getCameras !== 'function') return [];
+      const devices = await Html5Qrcode.getCameras();
+      const rear = devices.filter(d => /back|rear|environment|trasera|principal|wide|0|1|2/i.test(d.label || ''));
+      const pool = rear.length > 0 ? rear : devices;
+
+      // Prioriza lentes que no digan ultra/gran angular
+      return pool.sort((a, b) => {
+        const aUltra = /ultra|0\.5|gran angular/i.test(a.label || '') ? 1 : 0;
+        const bUltra = /ultra|0\.5|gran angular/i.test(b.label || '') ? 1 : 0;
+        return aUltra - bUltra;
+      });
+    }
+
+    async function startScannerStream(preferredCameraId = null) {
+      if (!html5QrCode) return;
+
+      const formats = window.Html5QrcodeSupportedFormats ? [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ] : undefined;
+
+      const cameraSource = preferredCameraId || { facingMode: 'environment' };
+
+      await html5QrCode.start(
+        cameraSource,
+        {
+          fps: 12,
+          qrbox: { width: 250, height: 140 },
+          aspectRatio: 1.333
+        },
+        async (decodedText) => {
+          if (isScanningBusy) return;
+          isScanningBusy = true;
+          const cleanCode = (decodedText || '').trim();
+
+          if (scannerTarget === 'pos') {
+            await handleScannedBarcode(cleanCode);
+            setTimeout(() => {
+              isScanningBusy = false;
+            }, 1500);
+          } else {
+            await handleScannedBarcode(cleanCode);
+          }
+        },
+        () => {}
+      );
+
+      if (!preferredCameraId && rearCameraIds.length === 0) {
+        try {
+          rearCameraIds = await getRearCamerasList();
+          currentRearCamIndex = 0;
+        } catch (e) {}
+      }
+    }
+
+    async function switchScannerCamera() {
+      if (!html5QrCode) return;
+      try {
+        if (rearCameraIds.length === 0) {
+          rearCameraIds = await getRearCamerasList();
+        }
+        if (rearCameraIds.length <= 1) {
+          showToast('Solo se detectó una cámara trasera en este navegador', 'warning');
+          return;
+        }
+        currentRearCamIndex = (currentRearCamIndex + 1) % rearCameraIds.length;
+        const nextCam = rearCameraIds[currentRearCamIndex];
+        torchOn = false;
+        zoom2xOn = false;
+        updateTorchButtonUI();
+        updateZoomButtonUI();
+
+        if (html5QrCode.isScanning) {
+          await html5QrCode.stop();
+        }
+        await startScannerStream(nextCam.id);
+        showToast(`Lente: ${nextCam.label || `Cámara ${currentRearCamIndex + 1}`}`);
+      } catch (err) {
+        showToast('No se pudo cambiar de lente', 'error');
+      }
     }
 
     async function openBarcodeScanner(target = 'pos') {
@@ -2183,29 +2267,18 @@
           formats ? { formatsToSupport: formats, verbose: false } : { verbose: false }
         );
 
-        await html5QrCode.start(
-          { facingMode: 'environment' },
-          {
-            fps: 12,
-            qrbox: { width: 250, height: 140 },
-            aspectRatio: 1.333
-          },
-          async (decodedText) => {
-            if (isScanningBusy) return;
-            isScanningBusy = true;
-            const cleanCode = (decodedText || '').trim();
+        let initialCamId = null;
+        try {
+          if (rearCameraIds.length === 0) {
+            rearCameraIds = await getRearCamerasList();
+          }
+          if (rearCameraIds.length > 0 && rearCameraIds[0].label) {
+            initialCamId = rearCameraIds[0].id;
+            currentRearCamIndex = 0;
+          }
+        } catch (e) {}
 
-            if (scannerTarget === 'pos') {
-              await handleScannedBarcode(cleanCode);
-              setTimeout(() => {
-                isScanningBusy = false;
-              }, 1500);
-            } else {
-              await handleScannedBarcode(cleanCode);
-            }
-          },
-          () => {}
-        );
+        await startScannerStream(initialCamId);
       } catch (err) {
         showToast('Cámara ocupada o sin permiso. Revisa permisos en el navegador.', 'error');
       }
@@ -2254,7 +2327,7 @@
         updateTorchButtonUI();
         showToast(torchOn ? 'Linterna encendida' : 'Linterna apagada');
       } else {
-        showToast('Este teléfono o navegador bloquea la linterna desde la web', 'warning');
+        showToast('Prueba cambiar de lente con "Lente" o revisa si el navegador bloquea el flash', 'warning');
       }
     }
 
