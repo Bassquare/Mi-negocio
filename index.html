@@ -332,7 +332,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Inventario y Compras</h2>
-            <p class="text-sm text-slate-500">Productos, fotos, códigos de barras, costos, precios y compras</p>
+            <p class="text-sm text-slate-500">Productos, modificadores ligados, fotos, códigos de barras, costos y precios</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="openBarcodeScanner('inventory')" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition">
@@ -566,7 +566,7 @@
 
   <!-- ==================== MODALES ==================== -->
 
-  <!-- Modal Modificador / Extra del Producto en Carrito (Bajo demanda) -->
+  <!-- Modal Modificador / Extra del Producto en Carrito (Bajo demanda o extra puntual) -->
   <div id="modal-item-modifier" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -580,19 +580,14 @@
       <form onsubmit="saveItemModifier(event)" class="space-y-3">
         <input type="hidden" id="mod-cart-item-id" />
 
-        <div>
-          <span class="block text-[11px] font-bold uppercase text-slate-500 mb-1.5">Atajos Rápidos (opcional)</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="applyModifierPreset('Extra Queso', 15)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Queso (L 15)</button>
-            <button type="button" onclick="applyModifierPreset('Salsa / Aderezo Extra', 10)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Salsa (L 10)</button>
-            <button type="button" onclick="applyModifierPreset('Tamaño Grande / Extra', 20)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Grande (L 20)</button>
-            <button type="button" onclick="applyModifierPreset('Empaque / Bolsa Extra', 5)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Empaque (L 5)</button>
-          </div>
+        <div id="mod-linked-shortcut-wrap" class="hidden">
+          <span class="block text-[11px] font-bold uppercase text-slate-500 mb-1.5">Modificador Ligado al Producto</span>
+          <div id="mod-linked-shortcut-btn" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Extra / Modificador</label>
-          <input type="text" id="mod-name" required placeholder="Ej. Extra Queso / Chile / Preparado" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          <input type="text" id="mod-name" required placeholder="Ej. Preparado / Extra Queso / Chile" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -625,7 +620,7 @@
     </div>
   </div>
 
-  <!-- Modal Producto (Crear / Editar + Código de Barras + Imagen) -->
+  <!-- Modal Producto (Crear / Editar + Modificador Ligado + Código de Barras + Imagen) -->
   <div id="modal-product" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -694,7 +689,7 @@
             <input type="number" id="prod-cost" step="0.01" min="0" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Precio Venta (L)</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Precio Venta Base (L)</label>
             <input type="number" id="prod-price" step="0.01" min="0" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
           </div>
         </div>
@@ -708,6 +703,25 @@
             <input type="number" id="prod-min-stock" step="1" min="0" value="5" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
           </div>
         </div>
+
+        <!-- Modificador ligado opcional al producto -->
+        <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-950">Modificador Ligado (Opcional)</span>
+            <span class="text-[10px] font-semibold text-amber-800">Aparece como botón en el carrito</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-amber-950 mb-1">Nombre del Botón / Extra</label>
+              <input type="text" id="prod-mod-name" placeholder="Ej. Preparado / Extra Queso" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-950 mb-1">Costo Extra (L)</label>
+              <input type="number" id="prod-mod-price" step="0.01" min="0" placeholder="0.00" class="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-bold tabular-nums" />
+            </div>
+          </div>
+        </div>
+
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('modal-product')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">Guardar Producto</button>
@@ -1366,7 +1380,7 @@
     // =========================================================================
     // ESTADO Y PERSISTENCIA
     // =========================================================================
-    const STORAGE_KEY = 'control_negocio_hn_v4_5';
+    const STORAGE_KEY = 'control_negocio_hn_v4_6';
     const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
     const DEFAULT_STATE = {
@@ -1375,13 +1389,13 @@
       ticketCounter: 1,
       capital: { cash: 1710.00, bank: 0.00, extraCapital: 0.00 },
       products: [
-        { id: 'p1', sku: 'BEB-01', barcode: '', image: '', name: 'Coca-Cola 2 Litros', category: 'Bebidas y Refrescos', cost: 51.00, price: 60.00, stock: 7, minStock: 10 },
-        { id: 'p2', sku: 'BEB-02', barcode: '', image: '', name: 'Coca-Cola 1.5 Litros', category: 'Bebidas y Refrescos', cost: 42.00, price: 50.00, stock: 3, minStock: 8 },
-        { id: 'p3', sku: 'BEB-03', barcode: '', image: '', name: 'Jugo de Lata', category: 'Bebidas y Refrescos', cost: 11.50, price: 15.00, stock: 18, minStock: 6 },
-        { id: 'p4', sku: 'BEB-04', barcode: '', image: '', name: 'Energizante Bolt', category: 'Bebidas y Refrescos', cost: 10.50, price: 14.00, stock: 11, minStock: 12 },
-        { id: 'p5', sku: 'SNK-01', barcode: '', image: '', name: 'Galleta Coctel', category: 'Panadería y Snacks', cost: 1.60, price: 2.00, stock: 66, minStock: 24 },
-        { id: 'p6', sku: 'SNK-02', barcode: '', image: '', name: 'Bue Nacho', category: 'Panadería y Snacks', cost: 3.10, price: 4.00, stock: 25, minStock: 12 },
-        { id: 'p7', sku: 'ABA-01', barcode: '', image: '', name: 'Chile de Pana', category: 'Abarrotes y Granos', cost: 24.00, price: 30.00, stock: 2, minStock: 5 }
+        { id: 'p1', sku: 'BEB-01', barcode: '', image: '', name: 'Coca-Cola 2 Litros', category: 'Bebidas y Refrescos', cost: 51.00, price: 60.00, stock: 7, minStock: 10, linkedModName: '', linkedModPrice: 0 },
+        { id: 'p2', sku: 'BEB-02', barcode: '', image: '', name: 'Coca-Cola 1.5 Litros', category: 'Bebidas y Refrescos', cost: 42.00, price: 50.00, stock: 3, minStock: 8, linkedModName: '', linkedModPrice: 0 },
+        { id: 'p3', sku: 'BEB-03', barcode: '', image: '', name: 'Jugo de Lata', category: 'Bebidas y Refrescos', cost: 11.50, price: 15.00, stock: 18, minStock: 6, linkedModName: 'Preparado', linkedModPrice: 10 },
+        { id: 'p4', sku: 'BEB-04', barcode: '', image: '', name: 'Energizante Bolt', category: 'Bebidas y Refrescos', cost: 10.50, price: 14.00, stock: 11, minStock: 12, linkedModName: '', linkedModPrice: 0 },
+        { id: 'p5', sku: 'SNK-01', barcode: '', image: '', name: 'Galleta Coctel', category: 'Panadería y Snacks', cost: 1.60, price: 2.00, stock: 66, minStock: 24, linkedModName: '', linkedModPrice: 0 },
+        { id: 'p6', sku: 'SNK-02', barcode: '', image: '', name: 'Bue Nacho', category: 'Panadería y Snacks', cost: 3.10, price: 4.00, stock: 25, minStock: 12, linkedModName: 'Con Chile', linkedModPrice: 2 },
+        { id: 'p7', sku: 'ABA-01', barcode: '', image: '', name: 'Chile de Pana', category: 'Abarrotes y Granos', cost: 24.00, price: 30.00, stock: 2, minStock: 5, linkedModName: '', linkedModPrice: 0 }
       ],
       clients: [
         {
@@ -1445,7 +1459,13 @@
         periodLabel: parsed.periodLabel || 'Mes Actual',
         ticketCounter: Number(parsed.ticketCounter) || ((parsed.tickets || []).length + 1),
         capital: { cash: 0, bank: 0, extraCapital: 0, ...(parsed.capital || {}) },
-        products: (parsed.products || []).map(p => ({ barcode: '', image: '', ...p })),
+        products: (parsed.products || []).map(p => ({
+          barcode: '',
+          image: '',
+          linkedModName: p.linkedModName || '',
+          linkedModPrice: Number(p.linkedModPrice) || 0,
+          ...p
+        })),
         clients: (parsed.clients || []).map(c => ({
           address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c
         })),
@@ -1462,6 +1482,7 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('control_negocio_hn_v4_5')
           || localStorage.getItem('control_negocio_hn_v4_4')
           || localStorage.getItem('control_negocio_hn_v4_3');
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1529,7 +1550,15 @@
       openModal('modal-confirm');
     }
 
-    // Cálculo de modificador por ítem en carrito
+    function getProductLinkedModifier(productId) {
+      const p = state.products.find(x => x.id === productId);
+      if (!p) return null;
+      const name = (p.linkedModName || '').trim();
+      const price = Number(p.linkedModPrice) || 0;
+      if (!name || price <= 0) return null;
+      return { name, price, perUnit: true };
+    }
+
     function getItemModifierTotal(item) {
       const mod = item && item.modifier;
       if (!mod || !mod.name || !(Number(mod.price) > 0)) return 0;
@@ -2008,7 +2037,7 @@
     }
 
     // =========================================================================
-    // POS + MODIFICADORES BAJO DEMANDA + ESCÁNER CONTINUO + TICKETS
+    // POS + MODIFICADORES LIGADOS Y BAJO DEMANDA + ESCÁNER CONTINUO + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -2053,6 +2082,7 @@
       grid.innerHTML = filtered.map(p => {
         const outOfStock = p.stock <= 0;
         const inCart = cart.find(c => c.id === p.id);
+        const linked = getProductLinkedModifier(p.id);
         return `
           <button onclick="addToCart('${p.id}')" ${outOfStock ? 'disabled' : ''}
             class="text-left bg-white rounded-xl border ${inCart ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80'} p-2 shadow-xs hover:shadow-md transition flex flex-col justify-between relative ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.97]'}">
@@ -2066,6 +2096,7 @@
                 </span>
               </div>
               <h4 class="font-bold text-[11px] sm:text-xs text-slate-800 line-clamp-2 leading-tight">${p.name}</h4>
+              ${linked ? `<span class="mt-1 inline-block text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 truncate max-w-full">+ ${linked.name} (${formatL(linked.price)})</span>` : ''}
             </div>
             <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
               <span class="font-extrabold text-xs text-slate-900 tabular-nums truncate">${formatL(p.price)}</span>
@@ -2455,6 +2486,7 @@
       closeModal('modal-scanner');
     }
 
+    // Siempre entra con su precio base (modifier: null)
     function addToCart(productId, withScanSound = false) {
       const prod = state.products.find(p => p.id === productId);
       if (!prod || prod.stock <= 0) {
@@ -2498,13 +2530,52 @@
       renderPOSCatalog();
     }
 
-    // Modificador bajo demanda solo para el ítem seleccionado
+    // Activa o desactiva directamente el modificador ligado a ese producto en el carrito
+    function toggleLinkedModifierOnCartItem(productId) {
+      const item = cart.find(i => i.id === productId);
+      const linked = getProductLinkedModifier(productId);
+      if (!item || !linked) return;
+
+      const isSameLinkedActive = Boolean(
+        item.modifier &&
+        item.modifier.name === linked.name &&
+        Number(item.modifier.price) === Number(linked.price) &&
+        item.modifier.perUnit !== false
+      );
+
+      if (isSameLinkedActive) {
+        item.modifier = null;
+        showToast(`Quitado "${linked.name}" de ${item.name}`);
+      } else {
+        item.modifier = { name: linked.name, price: linked.price, perUnit: true };
+        showToast(`Aplicado "${linked.name}" (+${formatL(linked.price)}) a ${item.name}`);
+      }
+      renderCart();
+    }
+
+    // Modal para extra puntual o editar el extra del ítem
     function openItemModifierModal(productId) {
       const item = cart.find(i => i.id === productId);
       if (!item) return;
 
       document.getElementById('mod-cart-item-id').value = item.id;
       document.getElementById('mod-product-subtitle').textContent = `${item.name} • Base: ${formatL(item.price)} (${item.qty} ud${item.qty === 1 ? '' : 's'})`;
+
+      const linked = getProductLinkedModifier(productId);
+      const linkedWrap = document.getElementById('mod-linked-shortcut-wrap');
+      const linkedBtnBox = document.getElementById('mod-linked-shortcut-btn');
+      if (linked) {
+        linkedWrap.classList.remove('hidden');
+        linkedBtnBox.innerHTML = `
+          <button type="button" onclick="applyModifierPreset('${linked.name.replace(/'/g, "\\'")}', ${linked.price})"
+            class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold">
+            ${linked.name} (+${formatL(linked.price)})
+          </button>
+        `;
+      } else {
+        linkedWrap.classList.add('hidden');
+        linkedBtnBox.innerHTML = '';
+      }
 
       if (item.modifier) {
         document.getElementById('mod-name').value = item.modifier.name || '';
@@ -2524,6 +2595,7 @@
     function applyModifierPreset(name, price) {
       document.getElementById('mod-name').value = name;
       document.getElementById('mod-price').value = Number(price).toFixed(2);
+      document.getElementById('mod-per-unit').value = 'true';
       updateModifierPreview();
     }
 
@@ -2594,6 +2666,14 @@
         const modTotal = getItemModifierTotal(item);
         const lineTotal = getCartItemLineTotal(item);
         const hasMod = Boolean(item.modifier && item.modifier.name && modTotal > 0);
+        const linked = getProductLinkedModifier(item.id);
+        const isLinkedActive = Boolean(
+          linked &&
+          item.modifier &&
+          item.modifier.name === linked.name &&
+          Number(item.modifier.price) === Number(linked.price) &&
+          item.modifier.perUnit !== false
+        );
 
         return `
           <div class="bg-slate-50 p-2 rounded-xl border ${hasMod ? 'border-amber-300/80' : 'border-slate-100'} space-y-1.5">
@@ -2603,10 +2683,6 @@
                 <div class="text-[11px] text-slate-500 tabular-nums">${formatL(item.price)} c/u</div>
               </div>
               <div class="flex items-center gap-1">
-                <button type="button" onclick="openItemModifierModal('${item.id}')" title="Agregar o editar extra solo a este producto"
-                  class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${hasMod ? 'bg-amber-500 text-slate-950' : 'bg-white hover:bg-amber-50 text-amber-800 border border-amber-200'}">
-                  ${hasMod ? 'Extra ✓' : '+ Extra'}
-                </button>
                 <button type="button" onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center hover:bg-slate-100">-</button>
                 <span class="w-5 text-center text-xs font-extrabold tabular-nums">${item.qty}</span>
                 <button type="button" onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center hover:bg-slate-100">+</button>
@@ -2615,6 +2691,20 @@
                 ${formatL(lineTotal)}
               </div>
             </div>
+
+            <div class="flex items-center flex-wrap gap-1.5">
+              ${linked ? `
+                <button type="button" onclick="toggleLinkedModifierOnCartItem('${item.id}')"
+                  class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition tabular-nums ${isLinkedActive ? 'bg-amber-500 text-slate-950 shadow-2xs' : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300/80'}">
+                  ${isLinkedActive ? '✓ ' : '+ '}${linked.name} (+${formatL(linked.price)})
+                </button>
+              ` : ''}
+              <button type="button" onclick="openItemModifierModal('${item.id}')" title="Agregar o editar extra en esta línea"
+                class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${hasMod && !isLinkedActive ? 'bg-amber-500 text-slate-950' : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'}">
+                ${hasMod && !isLinkedActive ? 'Extra ✓' : '+ Extra'}
+              </button>
+            </div>
+
             ${hasMod ? `
               <div class="flex items-center justify-between text-[11px] bg-amber-50/90 text-amber-950 px-2 py-1 rounded-lg border border-amber-200/60">
                 <span class="truncate pr-2">+ ${item.modifier.name}${item.modifier.perUnit !== false && item.qty > 1 ? ` (${formatL(item.modifier.price)} x${item.qty})` : ''}</span>
@@ -2930,6 +3020,7 @@
       tbody.innerHTML = filtered.map(p => {
         const margin = p.price > 0 ? (((p.price - p.cost) / p.price) * 100).toFixed(1) : '0.0';
         const isLow = p.stock <= p.minStock;
+        const linked = getProductLinkedModifier(p.id);
         return `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="py-3 px-4">
@@ -2940,6 +3031,7 @@
                 <div class="min-w-0">
                   <div class="font-bold text-slate-900 truncate">${p.name}</div>
                   <div class="text-[11px] font-semibold text-slate-400 truncate">${p.sku}${p.barcode ? ` • Cod: ${p.barcode}` : ''}</div>
+                  ${linked ? `<span class="mt-0.5 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70">Botón: ${linked.name} (+${formatL(linked.price)})</span>` : ''}
                 </div>
               </div>
             </td>
@@ -2978,6 +3070,8 @@
       document.getElementById('prod-id').value = id || '';
       document.getElementById('prod-image-data').value = '';
       document.getElementById('prod-image-url').value = '';
+      document.getElementById('prod-mod-name').value = '';
+      document.getElementById('prod-mod-price').value = '';
       renderProductImagePreview('');
 
       if (id) {
@@ -2992,6 +3086,8 @@
           document.getElementById('prod-price').value = p.price;
           document.getElementById('prod-stock').value = p.stock;
           document.getElementById('prod-min-stock').value = p.minStock;
+          document.getElementById('prod-mod-name').value = p.linkedModName || '';
+          document.getElementById('prod-mod-price').value = p.linkedModPrice ? p.linkedModPrice : '';
           document.getElementById('prod-image-data').value = p.image || '';
           if (p.image && /^https?:\/\//i.test(p.image)) {
             document.getElementById('prod-image-url').value = p.image;
@@ -3019,6 +3115,11 @@
         }
       }
 
+      const rawModName = document.getElementById('prod-mod-name').value.trim();
+      const rawModPrice = Math.max(0, Number(document.getElementById('prod-mod-price').value) || 0);
+      const linkedModName = rawModPrice > 0 ? rawModName : '';
+      const linkedModPrice = rawModName && rawModPrice > 0 ? rawModPrice : 0;
+
       const data = {
         sku: document.getElementById('prod-sku').value.trim(),
         barcode,
@@ -3028,7 +3129,9 @@
         cost: Number(document.getElementById('prod-cost').value) || 0,
         price: Number(document.getElementById('prod-price').value) || 0,
         stock: parseInt(document.getElementById('prod-stock').value, 10) || 0,
-        minStock: parseInt(document.getElementById('prod-min-stock').value, 10) || 0
+        minStock: parseInt(document.getElementById('prod-min-stock').value, 10) || 0,
+        linkedModName,
+        linkedModPrice
       };
 
       if (id) {
@@ -4133,57 +4236,54 @@
     }
 
     function clearAllData() {
-      closeModal('modal-backup');
-      askConfirm(
-        'Vaciar todos los datos',
-        'Se borrarán productos, clientes, proveedores y movimientos para dejar la app en blanco. Luego podrás configurar tus saldos iniciales, fiados y deudas iniciales.',
-        () => {
-          state = {
-            businessName: state.businessName || 'Control de Negocio HN',
-            periodLabel: 'Nuevo Período',
-            ticketCounter: 1,
-            capital: { cash: 0, bank: 0, extraCapital: 0 },
-            products: [],
-            clients: [],
-            suppliers: [],
-            movements: [],
-            cashCounts: [],
-            tickets: [],
-            closedPeriods: []
-          };
-          cart = [];
-          saveState();
-          renderAll();
-          showToast('Sistema vaciado. Ya puedes ingresar tus saldos iniciales.');
-        }
-      );
+      askConfirm('Vaciar todos los datos', 'Esto borrará productos, clientes, proveedores, movimientos y saldos para dejar todo en cero. ¿Continuar?', () => {
+        state = {
+          businessName: state.businessName || 'Control de Negocio HN',
+          periodLabel: 'Mes Actual',
+          ticketCounter: 1,
+          capital: { cash: 0, bank: 0, extraCapital: 0 },
+          products: [],
+          clients: [],
+          suppliers: [],
+          movements: [],
+          cashCounts: [],
+          tickets: [],
+          closedPeriods: []
+        };
+        cart = [];
+        saveState();
+        closeModal('modal-backup');
+        renderAll();
+        showToast('Sistema vaciado. Listo para iniciar desde cero.');
+      });
     }
 
     function resetDemoData() {
-      closeModal('modal-backup');
-      askConfirm(
-        'Cargar datos de referencia',
-        'Esto reemplazará tus registros actuales por los datos de ejemplo de Honduras.',
-        () => {
-          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-          cart = [];
-          saveState();
-          renderAll();
-          showToast('Datos de referencia cargados');
-        }
-      );
+      askConfirm('Cargar datos de referencia', '¿Deseas restaurar los datos de referencia de Honduras?', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        cart = [];
+        saveState();
+        closeModal('modal-backup');
+        renderAll();
+        showToast('Datos de referencia cargados');
+      });
     }
 
     // =========================================================================
-    // INICIALIZACIÓN
+    // RENDER GENERAL E INICIALIZACIÓN
     // =========================================================================
     function renderAll() {
       updateSidebarCash();
+      updateSoundButtonsUI();
       populateCategoryDropdowns();
       populatePOSClients();
+      handlePOSPaymentChange();
 
       if (currentView === 'dashboard') renderDashboard();
-      if (currentView === 'pos') { renderPOSCatalog(); renderCart(); }
+      if (currentView === 'pos') {
+        renderPOSCatalog();
+        renderCart();
+      }
       if (currentView === 'inventory') renderInventory();
       if (currentView === 'movements') renderMovements();
       if (currentView === 'fiados') renderFiados();
@@ -4193,11 +4293,10 @@
       lucide.createIcons();
     }
 
-    window.onload = function() {
+    document.addEventListener('DOMContentLoaded', () => {
       initNavigation();
-      updateSoundButtonsUI();
       switchView('dashboard');
-    };
+    });
   </script>
 </body>
 </html>
