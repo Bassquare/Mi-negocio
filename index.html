@@ -43,6 +43,15 @@
     }
   </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  const SUPABASE_URL = 'https://xskanznjwsenptudrxdy.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_NVmDH3LYodLGoJj3DcBg3A_dmpn0xS0';
+
+  window.supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+</script>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
 
