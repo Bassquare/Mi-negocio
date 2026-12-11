@@ -42,43 +42,45 @@
       }
     }
   </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-  const SUPABASE_URL = 'https://xskanznjwsenptudrxdy.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_NVmDH3LYodLGoJj3DcBg3A_dmpn0xS0';
+    const SUPABASE_URL = 'https://xskanznjwsenptudrxdy.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_NVmDH3LYodLGoJj3DcBg3A_dmpn0xS0';
 
-  window.supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
-</script>
+    window.supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+  </script>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
-<div id="cloud-auth-screen" class="fixed inset-0 z-[9999] bg-slate-950 flex items-center justify-center p-5">
-  <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
-    <h2 class="text-2xl font-extrabold text-slate-900 mb-2">DOMINGUEZ STORE</h2>
-    <p class="text-slate-500 mb-6">Acceso a tu negocio en la nube</p>
+  <!-- Pantalla de acceso a la nube -->
+  <div id="cloud-auth-screen" class="fixed inset-0 z-[9999] bg-slate-950 flex items-center justify-center p-5">
+    <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
+      <h2 class="text-2xl font-extrabold text-slate-900 mb-2">DOMINGUEZ STORE</h2>
+      <p class="text-slate-500 text-sm mb-6">Acceso a tu negocio en la nube</p>
 
-    <form id="cloud-auth-form">
-      <label class="block text-sm font-semibold mb-2">Correo electrónico</label>
-      <input id="cloud-email" type="email" required
-        class="w-full border rounded-xl p-3 mb-4"
-        placeholder="Tu correo de Supabase">
+      <form id="cloud-auth-form" onsubmit="handleCloudLogin(event)">
+        <label class="block text-sm font-semibold mb-2">Correo electrónico</label>
+        <input id="cloud-email" type="email" required
+          class="w-full border border-slate-200 rounded-xl p-3 mb-4 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+          placeholder="Tu correo de Supabase">
 
-      <label class="block text-sm font-semibold mb-2">Contraseña</label>
-      <input id="cloud-password" type="password" required
-        class="w-full border rounded-xl p-3 mb-4"
-        placeholder="Tu contraseña">
+        <label class="block text-sm font-semibold mb-2">Contraseña</label>
+        <input id="cloud-password" type="password" required
+          class="w-full border border-slate-200 rounded-xl p-3 mb-4 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+          placeholder="Tu contraseña">
 
-      <button type="submit"
-        class="w-full bg-slate-900 text-white rounded-xl p-3 font-bold">
-        Iniciar sesión
-      </button>
-    </form>
+        <button type="submit" id="cloud-login-btn"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl p-3 font-bold text-sm transition">
+          Iniciar sesión
+        </button>
+      </form>
 
-    <p id="cloud-auth-message" class="text-sm mt-4 text-center"></p>
+      <p id="cloud-auth-message" class="text-sm mt-4 text-center text-rose-600 font-semibold"></p>
+    </div>
   </div>
-</div>
+
   <!-- Toast / Notificaciones -->
   <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -118,6 +120,9 @@
       <button onclick="openModal('modal-backup')" class="w-full flex items-center justify-center gap-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 py-2 px-3 rounded-xl transition">
         <i data-lucide="database" class="w-4 h-4"></i> Respaldo y Datos
       </button>
+      <button onclick="handleCloudLogout()" class="w-full flex items-center justify-center gap-2 text-xs font-semibold text-rose-300 hover:text-rose-200 bg-slate-800/80 hover:bg-slate-700 py-2 px-3 rounded-xl transition">
+        <i data-lucide="log-out" class="w-4 h-4"></i> Cerrar Sesión
+      </button>
     </div>
   </aside>
 
@@ -143,6 +148,9 @@
       </button>
       <button onclick="openModal('modal-backup')" title="Respaldo" class="p-2 text-slate-300 hover:text-white rounded-lg bg-slate-800">
         <i data-lucide="database" class="w-4 h-4"></i>
+      </button>
+      <button onclick="handleCloudLogout()" title="Cerrar Sesión" class="p-2 text-rose-300 hover:text-rose-200 rounded-lg bg-slate-800">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
@@ -600,7 +608,7 @@
 
   <!-- ==================== MODALES ==================== -->
 
-  <!-- Modal Modificador / Extra del Producto en Carrito (Bajo demanda o extra puntual) -->
+  <!-- Modal Modificador / Extra del Producto en Carrito -->
   <div id="modal-item-modifier" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -654,7 +662,7 @@
     </div>
   </div>
 
-  <!-- Modal Producto (Crear / Editar + Modificador Ligado + Código de Barras + Imagen) -->
+  <!-- Modal Producto -->
   <div id="modal-product" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -665,7 +673,6 @@
         <input type="hidden" id="prod-id" />
         <input type="hidden" id="prod-image-data" />
 
-        <!-- Vista previa y carga de foto/URL del producto -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3">
           <div id="prod-image-preview" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-slate-300">
             <i data-lucide="image" class="w-6 h-6"></i>
@@ -738,7 +745,6 @@
           </div>
         </div>
 
-        <!-- Modificador ligado opcional al producto -->
         <div class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold text-amber-950">Modificador Ligado (Opcional)</span>
@@ -778,7 +784,6 @@
         <button onclick="closeBarcodeScanner()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <!-- Barra de estado en vivo para escaneo continuo -->
       <div id="scanner-live-status" class="hidden bg-slate-900 text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
         <div class="min-w-0">
           <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Último escaneado</span>
@@ -1292,7 +1297,7 @@
         <h3 class="font-extrabold text-lg text-slate-900">Respaldo y Gestión de Datos</h3>
         <button onclick="closeModal('modal-backup')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-slate-500">Tus datos se guardan automáticamente en este navegador. Descarga un archivo JSON como respaldo seguro.</p>
+      <p class="text-xs text-slate-500">Tus datos se guardan en este navegador y se sincronizan con Supabase al iniciar sesión. Descarga un archivo JSON como respaldo seguro.</p>
       <div class="space-y-2.5">
         <button onclick="exportJSON()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2">
           <i data-lucide="download" class="w-4 h-4 text-amber-400"></i> Descargar Respaldo (.JSON)
@@ -1486,6 +1491,8 @@
     let isScanningBusy = false;
     let rearCameraIds = [];
     let currentRearCamIndex = 0;
+    let cloudSaveTimer = null;
+    let activeCloudUserId = null;
 
     function normalizeState(parsed) {
       return {
@@ -1533,6 +1540,111 @@
         showToast('Espacio lleno en el navegador: usa una foto más ligera o URL', 'error');
       }
       updateSidebarCash();
+      scheduleCloudSave();
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN Y AUTENTICACIÓN CON SUPABASE
+    // =========================================================================
+    async function handleCloudLogin(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('cloud-auth-message');
+      const btn = document.getElementById('cloud-login-btn');
+      const email = document.getElementById('cloud-email').value.trim();
+      const password = document.getElementById('cloud-password').value;
+
+      msgEl.textContent = 'Verificando sesión...';
+      btn.disabled = true;
+
+      const { error } = await window.supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      btn.disabled = false;
+
+      if (error) {
+        msgEl.textContent = 'No se pudo iniciar sesión: ' + error.message;
+      } else {
+        msgEl.textContent = '';
+      }
+    }
+
+    async function handleCloudLogout() {
+      clearTimeout(cloudSaveTimer);
+      await pushStateToCloud();
+      await window.supabaseClient.auth.signOut();
+      activeCloudUserId = null;
+      showToast('Sesión cerrada');
+    }
+
+    async function loadStateFromCloud(userId) {
+      const { data, error } = await window.supabaseClient
+        .from('pos_backups')
+        .select('state')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) {
+        showToast('No se pudo cargar desde la nube; usando copia local', 'warning');
+        return;
+      }
+
+      if (data && data.state) {
+        state = normalizeState(data.state);
+        cart = [];
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        showToast('Datos cargados desde Supabase');
+      } else {
+        await pushStateToCloud(userId);
+      }
+    }
+
+    async function pushStateToCloud(explicitUserId = null) {
+      try {
+        const uid = explicitUserId || activeCloudUserId;
+        if (!uid) return;
+
+        const { error } = await window.supabaseClient
+          .from('pos_backups')
+          .upsert(
+            {
+              user_id: uid,
+              state,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: 'user_id' }
+          );
+
+        if (error) {
+          showToast('Error al sincronizar con Supabase', 'warning');
+        }
+      } catch (e) {}
+    }
+
+    function scheduleCloudSave() {
+      if (!activeCloudUserId) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        pushStateToCloud(activeCloudUserId);
+      }, 600);
+    }
+
+    function initSupabaseAuthListener() {
+      window.supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+        const authScreen = document.getElementById('cloud-auth-screen');
+        if (session && session.user) {
+          activeCloudUserId = session.user.id;
+          authScreen?.classList.add('hidden');
+          await loadStateFromCloud(session.user.id);
+          renderAll();
+        } else {
+          activeCloudUserId = null;
+          authScreen?.classList.remove('hidden');
+        }
+      });
     }
 
     // =========================================================================
@@ -2071,7 +2183,7 @@
     }
 
     // =========================================================================
-    // POS + MODIFICADORES LIGADOS Y BAJO DEMANDA + ESCÁNER CONTINUO + TICKETS
+    // POS + MODIFICADORES + ESCÁNER CONTINUO + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -2520,7 +2632,6 @@
       closeModal('modal-scanner');
     }
 
-    // Siempre entra con su precio base (modifier: null)
     function addToCart(productId, withScanSound = false) {
       const prod = state.products.find(p => p.id === productId);
       if (!prod || prod.stock <= 0) {
@@ -2564,7 +2675,6 @@
       renderPOSCatalog();
     }
 
-    // Activa o desactiva directamente el modificador ligado a ese producto en el carrito
     function toggleLinkedModifierOnCartItem(productId) {
       const item = cart.find(i => i.id === productId);
       const linked = getProductLinkedModifier(productId);
@@ -2587,7 +2697,6 @@
       renderCart();
     }
 
-    // Modal para extra puntual o editar el extra del ítem
     function openItemModifierModal(productId) {
       const item = cart.find(i => i.id === productId);
       if (!item) return;
@@ -4135,84 +4244,74 @@
         carryStockCost: f.invCostValue
       });
 
+      state.capital.cash = Number(f.cashBalance.toFixed(2));
+      state.capital.bank = Number(f.bankBalance.toFixed(2));
+      state.capital.extraCapital = Number(f.equity.toFixed(2));
+
       state.clients.forEach(c => {
-        c.initialDebt = getClientStats(c).pending;
+        const pending = getClientStats(c).pending;
+        c.initialDebt = Number(pending.toFixed(2));
         c.history = [];
       });
 
       state.suppliers.forEach(s => {
-        s.initialDebt = getSupplierStats(s).pending;
+        const pending = getSupplierStats(s).pending;
+        s.initialDebt = Number(pending.toFixed(2));
         s.history = [];
       });
 
-      state.capital = {
-        cash: f.cashBalance,
-        bank: f.bankBalance,
-        extraCapital: 0
-      };
       state.movements = [];
+      state.cashCounts = [];
       state.tickets = [];
 
-      const parts = label.split(' ');
-      state.periodLabel = parts.length > 1 ? `Nuevo Período (${parts.slice(1).join(' ')})` : 'Nuevo Período';
+      const now = new Date();
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      state.periodLabel = `${monthNames[nextMonth.getMonth()]} ${nextMonth.getFullYear()}`;
 
       saveState();
       playSound('sale');
       closeModal('modal-monthly-close');
       renderAll();
-      showToast(`Cierre "${label}" completado. Saldos arrastrados como iniciales.`);
+      showToast(`Mes "${label}" cerrado. Saldos arrastrados al nuevo período.`);
     }
 
-    let reopenTicketAfterCapital = false;
-
-    function openCapitalModal(fromTicket = false) {
-      reopenTicketAfterCapital = fromTicket;
+    function openCapitalModal(focusBusinessName = false) {
       document.getElementById('cap-business-name').value = state.businessName || 'Control de Negocio HN';
-      document.getElementById('cap-cash').value = state.capital.cash ?? 0;
-      document.getElementById('cap-bank').value = state.capital.bank ?? 0;
-      document.getElementById('cap-extra').value = state.capital.extraCapital ?? 0;
+      document.getElementById('cap-cash').value = state.capital.cash || 0;
+      document.getElementById('cap-bank').value = state.capital.bank || 0;
+      document.getElementById('cap-extra').value = state.capital.extraCapital || 0;
       openModal('modal-capital');
-      if (fromTicket) {
+      if (focusBusinessName) {
         setTimeout(() => {
           const inp = document.getElementById('cap-business-name');
           inp.focus();
           inp.select();
-        }, 60);
+        }, 50);
       }
     }
 
     function saveCapital(e) {
       e.preventDefault();
-      state.businessName = document.getElementById('cap-business-name').value.trim() || 'Control de Negocio HN';
-      state.capital = {
-        cash: Math.max(0, Number(document.getElementById('cap-cash').value) || 0),
-        bank: Math.max(0, Number(document.getElementById('cap-bank').value) || 0),
-        extraCapital: Math.max(0, Number(document.getElementById('cap-extra').value) || 0)
-      };
+      const newBizName = document.getElementById('cap-business-name').value.trim();
+      if (newBizName) {
+        state.businessName = newBizName;
+      }
+      state.capital.cash = Number(document.getElementById('cap-cash').value) || 0;
+      state.capital.bank = Number(document.getElementById('cap-bank').value) || 0;
+      state.capital.extraCapital = Number(document.getElementById('cap-extra').value) || 0;
       saveState();
       closeModal('modal-capital');
       renderAll();
-      showToast('Datos del negocio y saldos actualizados');
-      if (reopenTicketAfterCapital && currentViewedTicket) {
-        reopenTicketAfterCapital = false;
-        showTicketModal(currentViewedTicket);
-      }
+      showToast('Datos del negocio y saldos iniciales actualizados');
     }
 
     // =========================================================================
-    // RESPALDOS JSON / CSV / VACIAR
+    // EXPORTAR / IMPORTAR / VACIAR / REFERENCIA
     // =========================================================================
-    function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-    }
-
     function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -4229,16 +4328,15 @@
       reader.onload = function(evt) {
         try {
           const parsed = JSON.parse(evt.target.result);
-          if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.movements)) {
-            state = normalizeState(parsed);
-            cart = [];
-            saveState();
-            closeModal('modal-backup');
-            renderAll();
-            showToast('Respaldo restaurado exitosamente');
-          } else {
-            showToast('El archivo JSON no tiene una estructura válida', 'error');
+          if (!parsed || !Array.isArray(parsed.products)) {
+            showToast('Archivo JSON no válido', 'error');
+            return;
           }
+          state = normalizeState(parsed);
+          saveState();
+          closeModal('modal-backup');
+          renderAll();
+          showToast('Datos restaurados desde el archivo');
         } catch (err) {
           showToast('Error al leer el archivo JSON', 'error');
         }
@@ -4248,29 +4346,21 @@
     }
 
     function exportCSV() {
-      const headers = ['Fecha', 'Tipo', 'Subtipo', 'Concepto', 'Categoria', 'Metodo', 'Monto_L'];
-      const rows = state.movements.map(m => [
-        m.date,
-        m.type,
-        m.subtype || '',
-        `"${(m.concept || '').replace(/"/g, '""')}"`,
-        `"${(m.category || '').replace(/"/g, '""')}"`,
-        m.method,
-        Number(m.amount || 0).toFixed(2)
-      ]);
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
+      const rows = [['Fecha', 'Tipo', 'Subtipo', 'Concepto', 'Categoria', 'Metodo', 'Monto (L)', 'Costo (L)']];
+      state.movements.forEach(m => {
+        rows.push([m.date, m.type, m.subtype || '', `"${(m.concept || '').replace(/"/g, '""')}"`, m.category, m.method, m.amount, m.cost || 0]);
+      });
+      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
+      const encodedUri = encodeURI(csvContent);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = encodedUri;
       a.download = `Movimientos_Negocio_HN_${todayISO()}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
-      showToast('Archivo CSV exportado');
+      showToast('Reporte CSV exportado');
     }
 
     function clearAllData() {
-      askConfirm('Vaciar todos los datos', 'Esto borrará productos, clientes, proveedores, movimientos y saldos para dejar todo en cero. ¿Continuar?', () => {
+      askConfirm('Vaciar todos los datos', 'Esto borrará productos, clientes, proveedores, movimientos y cortes para empezar desde cero. ¿Continuar?', () => {
         state = {
           businessName: state.businessName || 'Control de Negocio HN',
           periodLabel: 'Mes Actual',
@@ -4288,12 +4378,12 @@
         saveState();
         closeModal('modal-backup');
         renderAll();
-        showToast('Sistema vaciado. Listo para iniciar desde cero.');
+        showToast('Sistema vaciado y listo para iniciar');
       });
     }
 
     function resetDemoData() {
-      askConfirm('Cargar datos de referencia', '¿Deseas restaurar los datos de referencia de Honduras?', () => {
+      askConfirm('Cargar datos de referencia', 'Esto reemplazará los datos actuales por el ejemplo de Honduras. ¿Deseas continuar?', () => {
         state = JSON.parse(JSON.stringify(DEFAULT_STATE));
         cart = [];
         saveState();
@@ -4304,14 +4394,21 @@
     }
 
     // =========================================================================
-    // RENDER GENERAL E INICIALIZACIÓN
+    // MODALES Y RENDERIZADO GLOBAL
     // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
     function renderAll() {
       updateSidebarCash();
-      updateSoundButtonsUI();
       populateCategoryDropdowns();
       populatePOSClients();
-      handlePOSPaymentChange();
 
       if (currentView === 'dashboard') renderDashboard();
       if (currentView === 'pos') {
@@ -4327,10 +4424,10 @@
       lucide.createIcons();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      initNavigation();
-      switchView('dashboard');
-    });
+    initNavigation();
+    updateSoundButtonsUI();
+    initSupabaseAuthListener();
+    switchView('dashboard');
   </script>
 </body>
 </html>
