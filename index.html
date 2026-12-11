@@ -306,7 +306,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Inventario y Compras</h2>
-            <p class="text-sm text-slate-500">Productos, códigos de barras, costos, precios, compras y ajustes</p>
+            <p class="text-sm text-slate-500">Productos, fotos, códigos de barras, costos, precios y compras</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="openBarcodeScanner('inventory')" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition">
@@ -341,7 +341,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                  <th class="py-3.5 px-4">SKU / Código / Producto</th>
+                  <th class="py-3.5 px-4">Producto / SKU / Código</th>
                   <th class="py-3.5 px-3">Categoría</th>
                   <th class="py-3.5 px-3 text-right">Costo</th>
                   <th class="py-3.5 px-3 text-right">Precio Venta</th>
@@ -540,7 +540,7 @@
 
   <!-- ==================== MODALES ==================== -->
 
-  <!-- Modal Producto (Crear / Editar + Código de Barras) -->
+  <!-- Modal Producto (Crear / Editar + Código de Barras + Imagen) -->
   <div id="modal-product" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -549,6 +549,28 @@
       </div>
       <form id="form-product" onsubmit="saveProduct(event)" class="space-y-3">
         <input type="hidden" id="prod-id" />
+        <input type="hidden" id="prod-image-data" />
+
+        <!-- Vista previa y carga de foto/URL del producto -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+          <div id="prod-image-preview" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-slate-300">
+            <i data-lucide="image" class="w-6 h-6"></i>
+          </div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">Foto del Producto</span>
+              <button type="button" onclick="clearProductImage()" class="text-[11px] font-bold text-rose-600 hover:underline">Quitar</button>
+            </div>
+            <div class="flex gap-1.5">
+              <label class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer shrink-0">
+                Subir / Foto
+                <input type="file" accept="image/*" capture="environment" onchange="handleProductImageFile(event)" class="hidden" />
+              </label>
+              <input type="url" id="prod-image-url" oninput="handleProductImageUrl(this.value)" placeholder="O pega enlace de imagen..." class="w-full px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-[11px]" />
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Código / SKU</label>
@@ -609,7 +631,7 @@
     </div>
   </div>
 
-  <!-- Modal Escáner de Códigos de Barras (Escaneo continuo en POS + Zoom 2x + Linterna Nativa + Beep Supermercado) -->
+  <!-- Modal Escáner de Códigos de Barras -->
   <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
@@ -633,6 +655,8 @@
       </div>
 
       <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px]"></div>
+
+      <p id="scanner-torch-hint" class="text-[11px] text-slate-500">Si la linterna no responde, algunos navegadores o lentes secundarios bloquean el flash desde la web.</p>
 
       <div class="flex items-center justify-between gap-2 pt-1">
         <div class="flex items-center gap-2">
@@ -1209,15 +1233,12 @@
     function playSound(kind) {
       if (!soundEnabled) return;
       if (kind === 'scan') {
-        // Beep agudo, corto y seco de lector láser de supermercado (~2500 Hz)
         playTone(2520, 0.075, 'sine', 0.22, 0);
         playTone(2520, 0.075, 'triangle', 0.08, 0);
       } else if (kind === 'error') {
-        // Doble tono grave de alerta / no encontrado
         playTone(240, 0.11, 'sawtooth', 0.13, 0);
         playTone(195, 0.15, 'sawtooth', 0.13, 0.13);
       } else if (kind === 'sale') {
-        // Timbre corto de caja cobrada
         playTone(1046.5, 0.08, 'triangle', 0.16, 0);
         playTone(1318.5, 0.15, 'triangle', 0.18, 0.085);
       }
@@ -1257,7 +1278,7 @@
     // =========================================================================
     // ESTADO Y PERSISTENCIA
     // =========================================================================
-    const STORAGE_KEY = 'control_negocio_hn_v4_3';
+    const STORAGE_KEY = 'control_negocio_hn_v4_4';
     const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
     const DEFAULT_STATE = {
@@ -1266,13 +1287,13 @@
       ticketCounter: 1,
       capital: { cash: 1710.00, bank: 0.00, extraCapital: 0.00 },
       products: [
-        { id: 'p1', sku: 'BEB-01', barcode: '', name: 'Coca-Cola 2 Litros', category: 'Bebidas y Refrescos', cost: 51.00, price: 60.00, stock: 7, minStock: 10 },
-        { id: 'p2', sku: 'BEB-02', barcode: '', name: 'Coca-Cola 1.5 Litros', category: 'Bebidas y Refrescos', cost: 42.00, price: 50.00, stock: 3, minStock: 8 },
-        { id: 'p3', sku: 'BEB-03', barcode: '', name: 'Jugo de Lata', category: 'Bebidas y Refrescos', cost: 11.50, price: 15.00, stock: 18, minStock: 6 },
-        { id: 'p4', sku: 'BEB-04', barcode: '', name: 'Energizante Bolt', category: 'Bebidas y Refrescos', cost: 10.50, price: 14.00, stock: 11, minStock: 12 },
-        { id: 'p5', sku: 'SNK-01', barcode: '', name: 'Galleta Coctel', category: 'Panadería y Snacks', cost: 1.60, price: 2.00, stock: 66, minStock: 24 },
-        { id: 'p6', sku: 'SNK-02', barcode: '', name: 'Bue Nacho', category: 'Panadería y Snacks', cost: 3.10, price: 4.00, stock: 25, minStock: 12 },
-        { id: 'p7', sku: 'ABA-01', barcode: '', name: 'Chile de Pana', category: 'Abarrotes y Granos', cost: 24.00, price: 30.00, stock: 2, minStock: 5 }
+        { id: 'p1', sku: 'BEB-01', barcode: '', image: '', name: 'Coca-Cola 2 Litros', category: 'Bebidas y Refrescos', cost: 51.00, price: 60.00, stock: 7, minStock: 10 },
+        { id: 'p2', sku: 'BEB-02', barcode: '', image: '', name: 'Coca-Cola 1.5 Litros', category: 'Bebidas y Refrescos', cost: 42.00, price: 50.00, stock: 3, minStock: 8 },
+        { id: 'p3', sku: 'BEB-03', barcode: '', image: '', name: 'Jugo de Lata', category: 'Bebidas y Refrescos', cost: 11.50, price: 15.00, stock: 18, minStock: 6 },
+        { id: 'p4', sku: 'BEB-04', barcode: '', image: '', name: 'Energizante Bolt', category: 'Bebidas y Refrescos', cost: 10.50, price: 14.00, stock: 11, minStock: 12 },
+        { id: 'p5', sku: 'SNK-01', barcode: '', image: '', name: 'Galleta Coctel', category: 'Panadería y Snacks', cost: 1.60, price: 2.00, stock: 66, minStock: 24 },
+        { id: 'p6', sku: 'SNK-02', barcode: '', image: '', name: 'Bue Nacho', category: 'Panadería y Snacks', cost: 3.10, price: 4.00, stock: 25, minStock: 12 },
+        { id: 'p7', sku: 'ABA-01', barcode: '', image: '', name: 'Chile de Pana', category: 'Abarrotes y Granos', cost: 24.00, price: 30.00, stock: 2, minStock: 5 }
       ],
       clients: [
         {
@@ -1334,7 +1355,7 @@
         periodLabel: parsed.periodLabel || 'Mes Actual',
         ticketCounter: Number(parsed.ticketCounter) || ((parsed.tickets || []).length + 1),
         capital: { cash: 0, bank: 0, extraCapital: 0, ...(parsed.capital || {}) },
-        products: (parsed.products || []).map(p => ({ barcode: '', ...p })),
+        products: (parsed.products || []).map(p => ({ barcode: '', image: '', ...p })),
         clients: (parsed.clients || []).map(c => ({
           address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c
         })),
@@ -1350,7 +1371,8 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('control_negocio_hn_v4_3');
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
         return normalizeState(JSON.parse(raw));
       } catch (e) {
@@ -1359,7 +1381,11 @@
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Espacio lleno en el navegador: usa una foto más ligera o URL', 'error');
+      }
       updateSidebarCash();
     }
 
@@ -1378,7 +1404,6 @@
     function formatWhatsAppPhone(rawPhone) {
       const digits = String(rawPhone || '').replace(/\D/g, '');
       if (!digits) return '';
-      // Si en Honduras ingresan 8 dígitos (ej. 99887766), antepone 504 automáticamente
       if (digits.length === 8) return '504' + digits;
       return digits;
     }
@@ -1816,7 +1841,66 @@
     }
 
     // =========================================================================
-    // POS + ESCÁNER CONTINUO (ZOOM 2X + LINTERNA NATIVA + BEEP) + TICKETS
+    // IMÁGENES DE PRODUCTOS
+    // =========================================================================
+    function renderProductImagePreview(src) {
+      const box = document.getElementById('prod-image-preview');
+      if (!box) return;
+      if (src) {
+        box.innerHTML = `<img src="${src}" alt="Vista previa" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-rose-500 font-bold\\'>Error</span>'" />`;
+      } else {
+        box.innerHTML = `<i data-lucide="image" class="w-6 h-6"></i>`;
+        lucide.createIcons();
+      }
+    }
+
+    function handleProductImageUrl(val) {
+      const clean = (val || '').trim();
+      document.getElementById('prod-image-data').value = clean;
+      renderProductImagePreview(clean);
+    }
+
+    function clearProductImage() {
+      document.getElementById('prod-image-data').value = '';
+      document.getElementById('prod-image-url').value = '';
+      renderProductImagePreview('');
+    }
+
+    function handleProductImageFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = function() {
+          const maxSize = 260;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxSize) {
+            h = Math.round((h * maxSize) / w);
+            w = maxSize;
+          } else if (h >= w && h > maxSize) {
+            w = Math.round((w * maxSize) / h);
+            h = maxSize;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('prod-image-data').value = compressed;
+          document.getElementById('prod-image-url').value = '';
+          renderProductImagePreview(compressed);
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    // =========================================================================
+    // POS + ESCÁNER CONTINUO (ZOOM 2X + LINTERNA REFORZADA + BEEP) + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -1863,9 +1947,10 @@
         const inCart = cart.find(c => c.id === p.id);
         return `
           <button onclick="addToCart('${p.id}')" ${outOfStock ? 'disabled' : ''}
-            class="text-left bg-white rounded-xl border ${inCart ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80'} p-2.5 shadow-xs hover:shadow-md transition flex flex-col justify-between relative ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.97]'}">
-            ${inCart ? `<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[11px] flex items-center justify-center shadow">${inCart.qty}</span>` : ''}
+            class="text-left bg-white rounded-xl border ${inCart ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80'} p-2 shadow-xs hover:shadow-md transition flex flex-col justify-between relative ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.97]'}">
+            ${inCart ? `<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[11px] flex items-center justify-center shadow z-10">${inCart.qty}</span>` : ''}
             <div>
+              ${p.image ? `<div class="w-full h-16 rounded-lg overflow-hidden bg-slate-100 mb-1.5"><img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover" /></div>` : ''}
               <div class="flex items-center justify-between gap-1 mb-1">
                 <span class="text-[9px] font-bold uppercase text-slate-400 truncate max-w-[55%]">${p.sku}</span>
                 <span class="text-[9px] font-bold px-1 py-0.5 rounded shrink-0 ${p.stock <= p.minStock ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
@@ -1967,9 +2052,22 @@
 
     function getActiveVideoTrack() {
       const videoEl = document.querySelector('#qr-reader video');
-      if (!videoEl || !videoEl.srcObject) return null;
-      const tracks = videoEl.srcObject.getVideoTracks();
-      return tracks && tracks.length > 0 ? tracks[0] : null;
+      if (videoEl && videoEl.srcObject) {
+        const tracks = videoEl.srcObject.getVideoTracks();
+        if (tracks && tracks.length > 0) {
+          const liveTrack = tracks.find(t => t.readyState === 'live') || tracks[0];
+          if (liveTrack) return liveTrack;
+        }
+      }
+      if (html5QrCode && typeof html5QrCode.getRunningTrackCameraCapabilities === 'function') {
+        try {
+          const mediaStream = document.querySelector('#qr-reader video')?.srcObject;
+          if (mediaStream && typeof mediaStream.getVideoTracks === 'function') {
+            return mediaStream.getVideoTracks()[0] || null;
+          }
+        } catch (e) {}
+      }
+      return null;
     }
 
     function updateTorchButtonUI() {
@@ -2113,37 +2211,57 @@
       }
     }
 
+    async function setTrackTorchState(track, enableTorch) {
+      if (!track) return false;
+
+      if (typeof track.applyConstraints === 'function') {
+        try {
+          await track.applyConstraints({ advanced: [{ torch: enableTorch }] });
+          return true;
+        } catch (e1) {
+          try {
+            await track.applyConstraints({ torch: enableTorch });
+            return true;
+          } catch (e2) {}
+        }
+      }
+
+      if (typeof window.ImageCapture === 'function') {
+        try {
+          const ic = new window.ImageCapture(track);
+          if (typeof ic.setOptions === 'function') {
+            await ic.setOptions({ torch: enableTorch });
+            return true;
+          }
+        } catch (e3) {}
+      }
+
+      return false;
+    }
+
     async function toggleScannerTorch() {
       const track = getActiveVideoTrack();
-      if (!track || !track.applyConstraints) {
-        showToast('Cámara aún no iniciada', 'warning');
+      if (!track) {
+        showToast('Espera a que la cámara abra para usar la linterna', 'warning');
         return;
       }
+
       const nextState = !torchOn;
-      try {
-        const caps = track.getCapabilities ? track.getCapabilities() : null;
-        if (caps && 'torch' in caps && !caps.torch) {
-          showToast('Este lente no reporta flash/linterna', 'warning');
-          return;
-        }
-        await track.applyConstraints({ advanced: [{ torch: nextState }] });
+      const ok = await setTrackTorchState(track, nextState);
+
+      if (ok) {
         torchOn = nextState;
         updateTorchButtonUI();
-      } catch (e) {
-        try {
-          await track.applyConstraints({ torch: nextState });
-          torchOn = nextState;
-          updateTorchButtonUI();
-        } catch (err2) {
-          showToast('No se pudo encender el flash en este navegador', 'warning');
-        }
+        showToast(torchOn ? 'Linterna encendida' : 'Linterna apagada');
+      } else {
+        showToast('Este teléfono o navegador bloquea la linterna desde la web', 'warning');
       }
     }
 
     async function closeBarcodeScanner() {
       const track = getActiveVideoTrack();
-      if (track && torchOn && track.applyConstraints) {
-        try { await track.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {}
+      if (track && torchOn) {
+        try { await setTrackTorchState(track, false); } catch (e) {}
       }
 
       const currentScanner = html5QrCode;
@@ -2523,8 +2641,15 @@
         return `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="py-3 px-4">
-              <div class="font-bold text-slate-900">${p.name}</div>
-              <div class="text-[11px] font-semibold text-slate-400">${p.sku}${p.barcode ? ` • Cod: ${p.barcode}` : ''}</div>
+              <div class="flex items-center gap-3">
+                ${p.image
+                  ? `<img src="${p.image}" alt="${p.name}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0" />`
+                  : `<div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"><i data-lucide="package" class="w-4 h-4"></i></div>`}
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${p.name}</div>
+                  <div class="text-[11px] font-semibold text-slate-400 truncate">${p.sku}${p.barcode ? ` • Cod: ${p.barcode}` : ''}</div>
+                </div>
+              </div>
             </td>
             <td class="py-3 px-3">
               <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-medium">${p.category}</span>
@@ -2559,6 +2684,10 @@
       const form = document.getElementById('form-product');
       form.reset();
       document.getElementById('prod-id').value = id || '';
+      document.getElementById('prod-image-data').value = '';
+      document.getElementById('prod-image-url').value = '';
+      renderProductImagePreview('');
+
       if (id) {
         const p = state.products.find(x => x.id === id);
         if (p) {
@@ -2571,6 +2700,11 @@
           document.getElementById('prod-price').value = p.price;
           document.getElementById('prod-stock').value = p.stock;
           document.getElementById('prod-min-stock').value = p.minStock;
+          document.getElementById('prod-image-data').value = p.image || '';
+          if (p.image && /^https?:\/\//i.test(p.image)) {
+            document.getElementById('prod-image-url').value = p.image;
+          }
+          renderProductImagePreview(p.image || '');
         }
       } else {
         document.getElementById('modal-product-title').textContent = 'Nuevo Producto';
@@ -2596,6 +2730,7 @@
       const data = {
         sku: document.getElementById('prod-sku').value.trim(),
         barcode,
+        image: document.getElementById('prod-image-data').value.trim() || document.getElementById('prod-image-url').value.trim(),
         name: document.getElementById('prod-name').value.trim(),
         category: document.getElementById('prod-category').value.trim(),
         cost: Number(document.getElementById('prod-cost').value) || 0,
