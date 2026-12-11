@@ -50,14 +50,19 @@
 
   <!-- Sidebar Desktop -->
   <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-slate-900 text-white z-30">
-    <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-800">
-      <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-lg shadow-lg shadow-amber-500/20">
-        L
+    <div class="flex items-center justify-between px-6 h-16 border-b border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-lg shadow-lg shadow-amber-500/20">
+          L
+        </div>
+        <div>
+          <h1 class="font-bold text-base tracking-tight leading-none">Control Negocio</h1>
+          <span class="text-[11px] text-slate-400 font-medium">POS & Finanzas HN</span>
+        </div>
       </div>
-      <div>
-        <h1 class="font-bold text-base tracking-tight leading-none">Control Negocio</h1>
-        <span class="text-[11px] text-slate-400 font-medium">POS & Finanzas HN</span>
-      </div>
+      <button onclick="toggleSound()" id="desk-sound-btn" title="Activar / Silenciar sonidos" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
+        <i data-lucide="volume-2" class="w-4 h-4"></i>
+      </button>
     </div>
 
     <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="desktop-nav"></nav>
@@ -93,6 +98,9 @@
     </div>
     <div class="flex items-center gap-1.5">
       <span id="mobile-cash-badge" class="text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full tabular-nums">L 0.00</span>
+      <button onclick="toggleSound()" id="mob-sound-btn" title="Activar / Silenciar sonidos" class="p-2 text-amber-400 hover:text-amber-300 rounded-lg bg-slate-800">
+        <i data-lucide="volume-2" class="w-4 h-4"></i>
+      </button>
       <button onclick="openCashCountModal()" title="Corte de Caja" class="p-2 text-emerald-300 hover:text-emerald-200 rounded-lg bg-slate-800">
         <i data-lucide="calculator" class="w-4 h-4"></i>
       </button>
@@ -210,7 +218,7 @@
                   <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                   <input type="text" id="pos-search" oninput="renderPOSCatalog()" onkeydown="handlePOSSearchKeydown(event)" placeholder="Buscar producto o código..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
                 </div>
-                <button type="button" onclick="openBarcodeScanner('pos')" title="Escanear código con cámara" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-xl flex items-center gap-1.5 text-xs font-bold shrink-0 transition">
+                <button type="button" onclick="openBarcodeScanner('pos')" title="Escanear varios productos seguidos" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-xl flex items-center gap-1.5 text-xs font-bold shrink-0 transition">
                   <i data-lucide="scan-barcode" class="w-4 h-4"></i>
                   <span>Escanear</span>
                 </button>
@@ -602,17 +610,31 @@
     </div>
   </div>
 
-  <!-- Modal Escáner de Códigos de Barras -->
+  <!-- Modal Escáner de Códigos de Barras (Escaneo continuo en POS + Zoom 2x + Sonido) -->
   <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="font-extrabold text-base text-slate-900">Escáner de Código de Barras</h3>
-          <p id="scanner-context-label" class="text-xs text-slate-500">Apunta la cámara al código de barras o QR</p>
+          <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+            <span>Escáner de Código de Barras</span>
+            <span id="scanner-mode-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">Continuo</span>
+          </h3>
+          <p id="scanner-context-label" class="text-xs text-slate-500">Apunta la cámara al código de barras</p>
         </div>
         <button onclick="closeBarcodeScanner()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
+
+      <!-- Barra de estado en vivo para escaneo continuo -->
+      <div id="scanner-live-status" class="hidden bg-slate-900 text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Último escaneado</span>
+          <span id="scanner-last-item" class="font-bold text-amber-400 truncate block">Listo para pasar productos...</span>
+        </div>
+        <span id="scanner-cart-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-extrabold tabular-nums shrink-0">0 en carrito</span>
+      </div>
+
       <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px]"></div>
+
       <div class="flex items-center justify-between gap-2 pt-1">
         <div class="flex items-center gap-2">
           <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
@@ -622,8 +644,8 @@
             <i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x
           </button>
         </div>
-        <button type="button" onclick="closeBarcodeScanner()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
-          Cerrar
+        <button type="button" onclick="closeBarcodeScanner()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+          Listo
         </button>
       </div>
     </div>
@@ -1135,6 +1157,93 @@
 
   <script>
     // =========================================================================
+    // MOTOR DE SONIDOS (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+    // =========================================================================
+    const SOUND_PREF_KEY = 'control_negocio_hn_sound_enabled';
+    let soundEnabled = localStorage.getItem(SOUND_PREF_KEY) !== 'false';
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.1, type = 'sine', volume = 0.16, delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const startTime = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function playSound(kind) {
+      if (!soundEnabled) return;
+      if (kind === 'scan') {
+        // Pitido limpio de lector POS
+        playTone(1320, 0.09, 'triangle', 0.18, 0);
+      } else if (kind === 'error') {
+        // Doble tono grave de alerta / no encontrado
+        playTone(260, 0.11, 'sawtooth', 0.12, 0);
+        playTone(210, 0.15, 'sawtooth', 0.12, 0.13);
+      } else if (kind === 'sale') {
+        // Melodía corta de caja / cobro exitoso
+        playTone(784, 0.09, 'triangle', 0.16, 0);
+        playTone(1046, 0.16, 'triangle', 0.18, 0.09);
+      }
+    }
+
+    function updateSoundButtonsUI() {
+      const iconName = soundEnabled ? 'volume-2' : 'volume-x';
+      const deskBtn = document.getElementById('desk-sound-btn');
+      const mobBtn = document.getElementById('mob-sound-btn');
+      if (deskBtn) {
+        deskBtn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
+        deskBtn.className = soundEnabled
+          ? 'p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 transition'
+          : 'p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-500 transition';
+      }
+      if (mobBtn) {
+        mobBtn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
+        mobBtn.className = soundEnabled
+          ? 'p-2 text-amber-400 hover:text-amber-300 rounded-lg bg-slate-800'
+          : 'p-2 text-slate-500 hover:text-slate-400 rounded-lg bg-slate-800';
+      }
+      lucide.createIcons();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem(SOUND_PREF_KEY, String(soundEnabled));
+      updateSoundButtonsUI();
+      if (soundEnabled) {
+        playSound('scan');
+        showToast('Sonidos activados');
+      } else {
+        showToast('Sonidos silenciados', 'warning');
+      }
+    }
+
+    // =========================================================================
     // ESTADO Y PERSISTENCIA
     // =========================================================================
     const STORAGE_KEY = 'control_negocio_hn_v4_3';
@@ -1269,7 +1378,7 @@
       setTimeout(() => {
         el.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => el.remove(), 300);
-      }, 3000);
+      }, 2800);
     }
 
     function askConfirm(title, message, onConfirm) {
@@ -1679,7 +1788,7 @@
     }
 
     // =========================================================================
-    // POS + CÓDIGOS DE BARRAS (CON ZOOM 2X) + TICKETS
+    // POS + ESCÁNER CONTINUO (ZOOM 2X + SONIDO) + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -1756,19 +1865,40 @@
         );
         if (found) {
           e.preventDefault();
-          addToCart(found.id);
+          const added = addToCart(found.id, true);
           e.target.value = '';
           renderPOSCatalog();
-          showToast(`Agregado: ${found.name}`);
+          if (added) showToast(`Agregado: ${found.name}`);
+        } else {
+          playSound('error');
+          showToast(`Código "${code}" no encontrado`, 'error');
         }
       }
     }
 
-    function handleScannedBarcode(decodedText) {
+    function updateScannerLiveStatus(messageText = null, isErr = false) {
+      const lastEl = document.getElementById('scanner-last-item');
+      const badgeEl = document.getElementById('scanner-cart-badge');
+      const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
+
+      if (badgeEl) {
+        badgeEl.textContent = `${totalItems} en carrito`;
+      }
+      if (lastEl && messageText !== null) {
+        lastEl.textContent = messageText;
+        lastEl.className = isErr
+          ? 'font-bold text-rose-400 truncate block'
+          : 'font-bold text-amber-400 truncate block';
+      }
+    }
+
+    async function handleScannedBarcode(decodedText) {
       const code = (decodedText || '').trim();
       if (!code) return;
 
       if (scannerTarget === 'product') {
+        playSound('scan');
+        await closeBarcodeScanner();
         document.getElementById('prod-barcode').value = code;
         showToast(`Código capturado: ${code}`);
         return;
@@ -1780,20 +1910,24 @@
       );
 
       if (scannerTarget === 'pos') {
+        // MODO ESCANEO CONTINUO: NO cierra la cámara, suma al carrito y permite pasar el siguiente producto
         if (found) {
-          addToCart(found.id);
-          showToast(`Escaneado: ${found.name}`);
+          const added = addToCart(found.id, true);
+          if (added) {
+            const inCart = cart.find(c => c.id === found.id);
+            updateScannerLiveStatus(`${found.name} (${inCart ? inCart.qty : 1}x • ${formatL(found.price)})`, false);
+            showToast(`+1 ${found.name}`);
+          } else {
+            updateScannerLiveStatus(`Sin más stock: ${found.name}`, true);
+          }
         } else {
-          askConfirm(
-            'Código no registrado',
-            `El código "${code}" no existe en tu inventario. ¿Deseas crear el producto ahora?`,
-            () => {
-              openProductModal();
-              document.getElementById('prod-barcode').value = code;
-            }
-          );
+          playSound('error');
+          updateScannerLiveStatus(`No registrado: ${code}`, true);
+          showToast(`Código no registrado: ${code}`, 'error');
         }
       } else if (scannerTarget === 'inventory') {
+        playSound('scan');
+        await closeBarcodeScanner();
         if (found) {
           openProductModal(found.id);
         } else {
@@ -1845,17 +1979,31 @@
     }
 
     async function openBarcodeScanner(target = 'pos') {
+      getAudioCtx();
       scannerTarget = target;
       torchOn = false;
       zoom2xOn = false;
       isScanningBusy = false;
 
+      const isContinuousPOS = target === 'pos';
       const labels = {
-        pos: 'Escanea para agregar directo al carrito (+1 si ya está)',
+        pos: 'Pasa varios productos seguidos; presiona "Listo" al terminar',
         inventory: 'Escanea para editar producto o crear uno nuevo',
         product: 'Escanea para asignar el código al producto'
       };
       document.getElementById('scanner-context-label').textContent = labels[target] || labels.pos;
+
+      const modeBadge = document.getElementById('scanner-mode-badge');
+      const liveStatus = document.getElementById('scanner-live-status');
+      if (isContinuousPOS) {
+        modeBadge.classList.remove('hidden');
+        liveStatus.classList.remove('hidden');
+        updateScannerLiveStatus('Listo para pasar productos...', false);
+      } else {
+        modeBadge.classList.add('hidden');
+        liveStatus.classList.add('hidden');
+      }
+
       const readerEl = document.getElementById('qr-reader');
       readerEl.classList.remove('digital-zoom-2x');
       readerEl.innerHTML = '';
@@ -1899,8 +2047,16 @@
             if (isScanningBusy) return;
             isScanningBusy = true;
             const cleanCode = (decodedText || '').trim();
-            await closeBarcodeScanner();
-            handleScannedBarcode(cleanCode);
+
+            if (scannerTarget === 'pos') {
+              await handleScannedBarcode(cleanCode);
+              // Pausa de 1.5s para evitar dobles lecturas accidentales del mismo producto
+              setTimeout(() => {
+                isScanningBusy = false;
+              }, 1500);
+            } else {
+              await handleScannedBarcode(cleanCode);
+            }
           },
           () => {}
         );
@@ -1945,22 +2101,28 @@
       closeModal('modal-scanner');
     }
 
-    function addToCart(productId) {
+    function addToCart(productId, withScanSound = false) {
       const prod = state.products.find(p => p.id === productId);
-      if (!prod || prod.stock <= 0) return;
+      if (!prod || prod.stock <= 0) {
+        if (withScanSound) playSound('error');
+        return false;
+      }
 
       const existing = cart.find(item => item.id === productId);
       if (existing) {
         if (existing.qty >= prod.stock) {
+          if (withScanSound) playSound('error');
           showToast(`Stock máximo disponible: ${prod.stock}`, 'warning');
-          return;
+          return false;
         }
         existing.qty += 1;
       } else {
         cart.push({ id: prod.id, name: prod.name, price: prod.price, cost: prod.cost, qty: 1 });
       }
+      if (withScanSound) playSound('scan');
       renderCart();
       renderPOSCatalog();
+      return true;
     }
 
     function updateCartQty(productId, delta) {
@@ -1972,6 +2134,7 @@
       if (nextQty <= 0) {
         cart.splice(idx, 1);
       } else if (prod && nextQty > prod.stock) {
+        playSound('error');
         showToast(`Solo hay ${prod.stock} unidades en inventario`, 'warning');
         return;
       } else {
@@ -2055,6 +2218,7 @@
 
     function completeSale() {
       if (cart.length === 0) {
+        playSound('error');
         showToast('Agrega al menos un producto al carrito', 'error');
         return;
       }
@@ -2063,6 +2227,7 @@
       const method = document.getElementById('pos-payment-method').value;
 
       if (method === 'Fiado' && !clientId) {
+        playSound('error');
         showToast('Selecciona o crea un cliente para vender al Fiado', 'error');
         return;
       }
@@ -2137,6 +2302,7 @@
       state.tickets.push(ticketObj);
 
       saveState();
+      playSound('sale');
       showTicketModal(ticketObj);
 
       clearCart();
@@ -2318,6 +2484,7 @@
       if (barcode) {
         const dup = state.products.find(p => p.barcode && p.barcode.toLowerCase() === barcode.toLowerCase() && p.id !== id);
         if (dup) {
+          playSound('error');
           showToast(`Ese código ya pertenece a "${dup.name}"`, 'error');
           return;
         }
@@ -2596,6 +2763,7 @@
       });
 
       saveState();
+      playSound('sale');
       closeModal('modal-cash-count');
       renderAll();
       showToast('Corte de caja guardado');
@@ -2873,6 +3041,7 @@
       });
 
       saveState();
+      playSound('sale');
       closeModal('modal-client-abono');
       renderAll();
       showToast(`Abono de ${formatL(amount)} registrado`);
@@ -3320,6 +3489,7 @@
       state.periodLabel = parts.length > 1 ? `Nuevo Período (${parts.slice(1).join(' ')})` : 'Nuevo Período';
 
       saveState();
+      playSound('sale');
       closeModal('modal-monthly-close');
       renderAll();
       showToast(`Cierre "${label}" completado. Saldos arrastrados como iniciales.`);
@@ -3478,6 +3648,7 @@
 
     window.onload = function() {
       initNavigation();
+      updateSoundButtonsUI();
       switchView('dashboard');
     };
   </script>
