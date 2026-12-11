@@ -21,6 +21,12 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
+    /* Respaldo visual de zoom 2x si el hardware no soporta zoom nativo */
+    #qr-reader.digital-zoom-2x video {
+      transform: scale(1.85);
+      transform-origin: center center;
+    }
+
     @media print {
       body * { visibility: hidden; }
       #receipt-printable, #receipt-printable * { visibility: visible; }
@@ -185,32 +191,37 @@
 
       <!-- VISTA 2: PUNTO DE VENTA (POS) -->
       <section id="view-pos" class="hidden">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-7 xl:col-span-8 space-y-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
-              <div class="flex flex-col sm:flex-row gap-2.5">
-                <div class="relative flex-1 flex gap-2">
-                  <div class="relative flex-1">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="pos-search" oninput="renderPOSCatalog()" onkeydown="handlePOSSearchKeydown(event)" placeholder="Buscar nombre, SKU o escanear código de barras + Enter..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                  </div>
-                  <button type="button" onclick="openBarcodeScanner('pos')" title="Escanear código con cámara" class="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-xl flex items-center gap-1.5 text-xs font-bold shrink-0 transition">
-                    <i data-lucide="scan-barcode" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Escanear</span>
-                  </button>
-                </div>
-                <select id="pos-category-filter" onchange="renderPOSCatalog()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                  <option value="">Todas las categorías</option>
-                </select>
-              </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Catálogo de Productos (abajo en móvil, izquierda en PC, 3 columnas en móvil) -->
+          <div class="order-2 lg:order-1 lg:col-span-7 xl:col-span-8 space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Catálogo Rápido</span>
+              <span id="pos-catalog-count" class="text-xs font-semibold text-slate-500"></span>
             </div>
-
-            <div id="pos-catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+            <div id="pos-catalog-grid" class="grid grid-cols-3 sm:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-2.5"></div>
           </div>
 
-          <!-- Carrito -->
-          <div class="lg:col-span-5 xl:col-span-4">
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 sticky top-20 flex flex-col max-h-[calc(100vh-6.5rem)]">
+          <!-- Buscador + Escáner + Carrito (arriba en móvil, derecha en PC) -->
+          <div class="order-1 lg:order-2 lg:col-span-5 xl:col-span-4 space-y-3">
+            <!-- Barra de búsqueda y escáner pegada al carrito -->
+            <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm space-y-2">
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="pos-search" oninput="renderPOSCatalog()" onkeydown="handlePOSSearchKeydown(event)" placeholder="Buscar producto o código..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <button type="button" onclick="openBarcodeScanner('pos')" title="Escanear código con cámara" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-xl flex items-center gap-1.5 text-xs font-bold shrink-0 transition">
+                  <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                  <span>Escanear</span>
+                </button>
+              </div>
+              <select id="pos-category-filter" onchange="renderPOSCatalog()" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="">Todas las categorías</option>
+              </select>
+            </div>
+
+            <!-- Carrito -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20 flex flex-col lg:max-h-[calc(100vh-11rem)]">
               <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 class="font-extrabold text-slate-900 flex items-center gap-2">
                   <i data-lucide="shopping-bag" class="w-5 h-5 text-amber-500"></i> Carrito de Venta
@@ -223,7 +234,7 @@
                 </div>
               </div>
 
-              <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2.5 min-h-[150px]"></div>
+              <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2 min-h-[110px] max-h-[260px] lg:max-h-none"></div>
 
               <div class="pt-3 border-t border-slate-100 space-y-3">
                 <div class="grid grid-cols-2 gap-2">
@@ -603,11 +614,16 @@
       </div>
       <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px]"></div>
       <div class="flex items-center justify-between gap-2 pt-1">
-        <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
-          <i data-lucide="flashlight" class="w-4 h-4"></i> Linterna
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="flashlight" class="w-4 h-4"></i> Linterna
+          </button>
+          <button type="button" onclick="toggleScannerZoom()" id="btn-scanner-zoom" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x
+          </button>
+        </div>
         <button type="button" onclick="closeBarcodeScanner()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
-          Cerrar Escáner
+          Cerrar
         </button>
       </div>
     </div>
@@ -1187,6 +1203,7 @@
     let html5QrCode = null;
     let scannerTarget = 'pos';
     let torchOn = false;
+    let zoom2xOn = false;
     let isScanningBusy = false;
 
     function normalizeState(parsed) {
@@ -1662,7 +1679,7 @@
     }
 
     // =========================================================================
-    // POS + CÓDIGOS DE BARRAS + TICKETS
+    // POS + CÓDIGOS DE BARRAS (CON ZOOM 2X) + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -1695,9 +1712,12 @@
         return matchQ && matchCat;
       });
 
+      const countEl = document.getElementById('pos-catalog-count');
+      if (countEl) countEl.textContent = `${filtered.length} producto${filtered.length === 1 ? '' : 's'}`;
+
       const grid = document.getElementById('pos-catalog-grid');
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay productos coincidentes. Ve a Inventario para crearlos.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-6 text-center text-xs sm:text-sm text-slate-400 border border-slate-200">No hay productos coincidentes. Ve a Inventario para crearlos.</div>`;
         return;
       }
 
@@ -1706,20 +1726,20 @@
         const inCart = cart.find(c => c.id === p.id);
         return `
           <button onclick="addToCart('${p.id}')" ${outOfStock ? 'disabled' : ''}
-            class="text-left bg-white rounded-2xl border ${inCart ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80'} p-3.5 shadow-xs hover:shadow-md transition flex flex-col justify-between relative ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}">
-            ${inCart ? `<span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow">${inCart.qty}</span>` : ''}
+            class="text-left bg-white rounded-xl border ${inCart ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80'} p-2.5 shadow-xs hover:shadow-md transition flex flex-col justify-between relative ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.97]'}">
+            ${inCart ? `<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[11px] flex items-center justify-center shadow">${inCart.qty}</span>` : ''}
             <div>
               <div class="flex items-center justify-between gap-1 mb-1">
-                <span class="text-[10px] font-bold uppercase text-slate-400">${p.barcode || p.sku}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${p.stock <= p.minStock ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
-                  ${outOfStock ? 'Agotado' : `${p.stock} disp.`}
+                <span class="text-[9px] font-bold uppercase text-slate-400 truncate max-w-[55%]">${p.sku}</span>
+                <span class="text-[9px] font-bold px-1 py-0.5 rounded shrink-0 ${p.stock <= p.minStock ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
+                  ${outOfStock ? '0' : `${p.stock}`}
                 </span>
               </div>
-              <h4 class="font-bold text-xs sm:text-sm text-slate-800 line-clamp-2 leading-snug">${p.name}</h4>
+              <h4 class="font-bold text-[11px] sm:text-xs text-slate-800 line-clamp-2 leading-tight">${p.name}</h4>
             </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span class="font-extrabold text-sm text-slate-900 tabular-nums">${formatL(p.price)}</span>
-              <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold">+</span>
+            <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
+              <span class="font-extrabold text-xs text-slate-900 tabular-nums truncate">${formatL(p.price)}</span>
+              <span class="w-5 h-5 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">+</span>
             </div>
           </button>
         `;
@@ -1784,9 +1804,50 @@
       }
     }
 
+    function updateZoomButtonUI() {
+      const btn = document.getElementById('btn-scanner-zoom');
+      if (!btn) return;
+      if (zoom2xOn) {
+        btn.className = 'px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold flex items-center gap-1.5';
+        btn.innerHTML = `<i data-lucide="zoom-out" class="w-4 h-4"></i> Zoom 2x`;
+      } else {
+        btn.className = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5';
+        btn.innerHTML = `<i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x`;
+      }
+      lucide.createIcons();
+    }
+
+    async function applyScannerZoom(enable2x) {
+      zoom2xOn = enable2x;
+      const readerEl = document.getElementById('qr-reader');
+      let appliedHardware = false;
+
+      if (html5QrCode) {
+        try {
+          const caps = html5QrCode.getRunningTrackCapabilities ? html5QrCode.getRunningTrackCapabilities() : null;
+          if (caps && caps.zoom) {
+            const targetZoom = enable2x ? Math.min(2, caps.zoom.max || 2) : (caps.zoom.min || 1);
+            await html5QrCode.applyVideoConstraints({ advanced: [{ zoom: targetZoom }] });
+            appliedHardware = true;
+          }
+        } catch (e) {}
+      }
+
+      if (readerEl) {
+        if (enable2x && !appliedHardware) readerEl.classList.add('digital-zoom-2x');
+        else readerEl.classList.remove('digital-zoom-2x');
+      }
+      updateZoomButtonUI();
+    }
+
+    async function toggleScannerZoom() {
+      await applyScannerZoom(!zoom2xOn);
+    }
+
     async function openBarcodeScanner(target = 'pos') {
       scannerTarget = target;
       torchOn = false;
+      zoom2xOn = false;
       isScanningBusy = false;
 
       const labels = {
@@ -1795,7 +1856,10 @@
         product: 'Escanea para asignar el código al producto'
       };
       document.getElementById('scanner-context-label').textContent = labels[target] || labels.pos;
-      document.getElementById('qr-reader').innerHTML = '';
+      const readerEl = document.getElementById('qr-reader');
+      readerEl.classList.remove('digital-zoom-2x');
+      readerEl.innerHTML = '';
+      updateZoomButtonUI();
       openModal('modal-scanner');
 
       if (!window.Html5Qrcode) {
@@ -1859,6 +1923,7 @@
       const currentScanner = html5QrCode;
       html5QrCode = null;
       torchOn = false;
+      zoom2xOn = false;
 
       if (currentScanner) {
         try {
@@ -1872,7 +1937,10 @@
       }
 
       const readerEl = document.getElementById('qr-reader');
-      if (readerEl) readerEl.innerHTML = '';
+      if (readerEl) {
+        readerEl.classList.remove('digital-zoom-2x');
+        readerEl.innerHTML = '';
+      }
       isScanningBusy = false;
       closeModal('modal-scanner');
     }
@@ -1925,9 +1993,9 @@
       const container = document.getElementById('pos-cart-items');
       if (cart.length === 0) {
         container.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center py-8 text-slate-400">
-            <i data-lucide="shopping-basket" class="w-8 h-8 mb-2 opacity-40"></i>
-            <p class="text-xs font-medium">Toca productos o escanea códigos para agregarlos</p>
+          <div class="h-full flex flex-col items-center justify-center text-center py-6 text-slate-400">
+            <i data-lucide="shopping-basket" class="w-7 h-7 mb-1.5 opacity-40"></i>
+            <p class="text-xs font-medium">Escanea o selecciona productos abajo</p>
           </div>
         `;
         lucide.createIcons();
@@ -1936,7 +2004,7 @@
       }
 
       container.innerHTML = cart.map(item => `
-        <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+        <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-100">
           <div class="min-w-0 flex-1">
             <div class="text-xs font-bold text-slate-800 truncate">${item.name}</div>
             <div class="text-[11px] text-slate-500 tabular-nums">${formatL(item.price)} c/u</div>
