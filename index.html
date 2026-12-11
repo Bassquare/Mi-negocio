@@ -1795,7 +1795,6 @@
       let totalCOGS = 0;
       let operatingExpenses = 0;
       let merchPurchasesCashOrBank = 0;
-      let supplierAbonosCashOrBank = 0;
       let creditPurchases = 0;
       let manualAdjustmentsNet = 0;
 
@@ -1820,11 +1819,7 @@
             if (m.method !== 'Fiado' && m.method !== 'Credito') {
               merchPurchasesCashOrBank += amt;
             }
-          } else if (isSupplierAbono) {
-            if (m.method !== 'Fiado' && m.method !== 'Credito') {
-              supplierAbonosCashOrBank += amt;
-            }
-          } else {
+          } else if (!isSupplierAbono) {
             operatingExpenses += amt;
           }
         }
@@ -1866,8 +1861,7 @@
 
       const initialClientDebt = state.clients.reduce((acc, c) => acc + (Number(c.initialDebt) || 0), 0);
       const initialSupplierDebt = state.suppliers.reduce((acc, s) => acc + (Number(s.initialDebt) || 0), 0);
-      const purchasesAndPayments = merchPurchasesCashOrBank + creditPurchases + supplierAbonosCashOrBank;
-      const impliedInitialInventory = invCostValue + totalCOGS - purchasesAndPayments;
+      const impliedInitialInventory = Math.max(0, invCostValue + totalCOGS - merchPurchasesCashOrBank - creditPurchases);
 
       const baseCapital = initCash + initBank + impliedInitialInventory + initialClientDebt - initialSupplierDebt + extraCap + manualAdjustmentsNet;
       const equity = baseCapital + netProfit;
@@ -4294,31 +4288,37 @@
           </div>
         </div>
 
-        <div class="flex justify-between items-center py-2 px-3 rounded-xl text-xs font-bold ${diffZero ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}">
-          <span>Diferencia de Cuadre</span>
-          <span class="tabular-nums">${diffZero ? 'L 0.00 (Cuadrado)' : formatL(f.balanceDiff)}</span>
+        <div class="flex justify-between items-center text-xs px-3 py-2 rounded-xl ${diffZero ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}">
+          <span class="font-semibold">Diferencia de Cuadre (Activos - [Pasivo+Patrimonio]):</span>
+          <span class="font-extrabold tabular-nums">${formatL(f.balanceDiff)}</span>
         </div>
       `;
 
-      document.getElementById('current-period-label').textContent = `Período actual: ${state.periodLabel || 'Mes Actual'}`;
-      const closedList = document.getElementById('closed-periods-list');
+      const curPeriodEl = document.getElementById('current-period-label');
+      if (curPeriodEl) curPeriodEl.textContent = `Período actual: ${state.periodLabel || 'Mes Actual'}`;
+
+      const closedBox = document.getElementById('closed-periods-list');
       const periods = [...(state.closedPeriods || [])].reverse();
       if (periods.length === 0) {
-        closedList.innerHTML = `<div class="col-span-full text-slate-400 py-4 text-center">Aún no se ha realizado ningún cierre mensual.</div>`;
+        closedBox.innerHTML = `<div class="col-span-full text-slate-400 py-4 text-center">Aún no has realizado cierres mensuales.</div>`;
       } else {
-        closedList.innerHTML = periods.map(cp => `
+        closedBox.innerHTML = periods.map(p => `
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-extrabold text-sm text-slate-900">${cp.periodLabel}</span>
-              <span class="text-[11px] text-slate-400">${cp.closedDate}</span>
+              <span class="font-extrabold text-sm text-slate-900">${p.label}</span>
+              <span class="text-[11px] text-slate-400">${p.closedAt}</span>
             </div>
-            <div class="space-y-1 text-slate-600">
-              <div class="flex justify-between"><span>Ventas del mes:</span><strong class="tabular-nums">${formatL(cp.totalSales)}</strong></div>
-              <div class="flex justify-between"><span>Utilidad neta:</span><strong class="tabular-nums ${cp.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(cp.netProfit)}</strong></div>
-              <div class="flex justify-between"><span>Efectivo arrastrado:</span><strong class="tabular-nums">${formatL(cp.carriedCash)}</strong></div>
-              <div class="flex justify-between"><span>Banco arrastrado:</span><strong class="tabular-nums">${formatL(cp.carriedBank)}</strong></div>
-              <div class="flex justify-between"><span>Fiados arrastrados:</span><strong class="tabular-nums">${formatL(cp.carriedReceivable)}</strong></div>
-              <div class="flex justify-between"><span>Deudas arrastradas:</span><strong class="tabular-nums">${formatL(cp.carriedPayable)}</strong></div>
+            <div class="flex justify-between text-slate-600">
+              <span>Ventas del mes:</span>
+              <strong class="tabular-nums">${formatL(p.totalSales)}</strong>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Utilidad neta:</span>
+              <strong class="tabular-nums ${p.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(p.netProfit)}</strong>
+            </div>
+            <div class="flex justify-between text-slate-600 pt-1 border-t border-slate-200">
+              <span>Caja + Banco arrastrado:</span>
+              <strong class="tabular-nums">${formatL(p.carriedCash + p.carriedBank)}</strong>
             </div>
           </div>
         `).join('');
@@ -4327,22 +4327,20 @@
 
     function openMonthlyClosingModal() {
       const f = computeFinancials();
-      const currentLabel = state.periodLabel || 'Mes Actual';
-      document.getElementById('close-period-label').value = currentLabel;
+      document.getElementById('close-period-label').value = state.periodLabel || 'Mes Actual';
       document.getElementById('close-confirm-check').checked = false;
 
       document.getElementById('close-preview-box').innerHTML = `
-        <div class="font-bold text-slate-800 mb-1">Resumen que se congelará en "${currentLabel}":</div>
-        <div class="flex justify-between"><span>Ventas totales:</span><strong class="tabular-nums">${formatL(f.totalSales)}</strong></div>
-        <div class="flex justify-between"><span>Gastos operativos:</span><strong class="tabular-nums">${formatL(f.operatingExpenses)}</strong></div>
-        <div class="flex justify-between"><span>Utilidad neta:</span><strong class="tabular-nums ${f.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(f.netProfit)}</strong></div>
-        <hr class="border-slate-200 my-1.5" />
-        <div class="font-bold text-slate-800 mb-1">Saldos finales que pasarán como iniciales al nuevo mes:</div>
-        <div class="flex justify-between"><span>Efectivo en caja:</span><strong class="tabular-nums text-emerald-700">${formatL(f.cashBalance)}</strong></div>
-        <div class="flex justify-between"><span>Saldo en banco:</span><strong class="tabular-nums text-emerald-700">${formatL(f.bankBalance)}</strong></div>
-        <div class="flex justify-between"><span>Fiados por cobrar (por cliente):</span><strong class="tabular-nums text-orange-700">${formatL(f.totalReceivable)}</strong></div>
-        <div class="flex justify-between"><span>Deudas por pagar (por proveedor):</span><strong class="tabular-nums text-rose-700">${formatL(f.totalPayable)}</strong></div>
-        <div class="flex justify-between"><span>Inventario físico:</span><strong class="text-slate-800">Se conserva con su stock actual</strong></div>
+        <div class="font-extrabold text-slate-900 text-sm pb-1 border-b border-slate-200">Resumen que se guardará del período</div>
+        <div class="flex justify-between"><span>Ventas Totales:</span><strong class="tabular-nums">${formatL(f.totalSales)}</strong></div>
+        <div class="flex justify-between"><span>Gastos Operativos:</span><strong class="tabular-nums">${formatL(f.operatingExpenses)}</strong></div>
+        <div class="flex justify-between"><span>Utilidad Neta:</span><strong class="tabular-nums ${f.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(f.netProfit)}</strong></div>
+        <div class="font-extrabold text-slate-900 text-sm pt-2 border-t border-slate-200">Saldos que pasarán como iniciales al nuevo mes</div>
+        <div class="flex justify-between"><span>Efectivo en Caja inicial:</span><strong class="tabular-nums text-emerald-700">${formatL(f.cashBalance)}</strong></div>
+        <div class="flex justify-between"><span>Saldo en Banco inicial:</span><strong class="tabular-nums text-emerald-700">${formatL(f.bankBalance)}</strong></div>
+        <div class="flex justify-between"><span>Fiados por cobrar (clientes):</span><strong class="tabular-nums text-orange-700">${formatL(f.totalReceivable)}</strong></div>
+        <div class="flex justify-between"><span>Deudas por pagar (proveedores):</span><strong class="tabular-nums text-rose-700">${formatL(f.totalPayable)}</strong></div>
+        <div class="flex justify-between"><span>Stock físico en inventario:</span><strong>Se conserva intacto</strong></div>
       `;
 
       openModal('modal-monthly-close');
@@ -4350,88 +4348,71 @@
 
     function executeMonthlyClosing(e) {
       e.preventDefault();
+      const closedLabel = document.getElementById('close-period-label').value.trim() || state.periodLabel || 'Período Cerrado';
       const f = computeFinancials();
-      const closedLabel = document.getElementById('close-period-label').value.trim() || state.periodLabel || 'Mes Cerrado';
-      const dateStr = todayISO();
-
-      const carriedCash = Number(f.cashBalance.toFixed(2));
-      const carriedBank = Number(f.bankBalance.toFixed(2));
-
-      state.clients = state.clients.map(c => {
-        const st = getClientStats(c);
-        return {
-          ...c,
-          initialDebt: Number(st.pending.toFixed(2)),
-          history: []
-        };
-      });
-
-      state.suppliers = state.suppliers.map(s => {
-        const st = getSupplierStats(s);
-        return {
-          ...s,
-          initialDebt: Number(st.pending.toFixed(2)),
-          history: []
-        };
-      });
 
       state.closedPeriods = state.closedPeriods || [];
       state.closedPeriods.push({
         id: 'cp_' + Date.now(),
-        periodLabel: closedLabel,
-        closedDate: dateStr,
+        label: closedLabel,
+        closedAt: todayISO(),
         totalSales: f.totalSales,
-        grossProfit: f.grossProfit,
+        totalCOGS: f.totalCOGS,
         operatingExpenses: f.operatingExpenses,
         netProfit: f.netProfit,
-        carriedCash,
-        carriedBank,
+        carriedCash: f.cashBalance,
+        carriedBank: f.bankBalance,
         carriedReceivable: f.totalReceivable,
-        carriedPayable: f.totalPayable,
-        carriedInventoryCost: f.invCostValue
+        carriedPayable: f.totalPayable
+      });
+
+      state.clients.forEach(c => {
+        const pending = getClientStats(c).pending;
+        c.initialDebt = Number(pending.toFixed(2));
+        c.history = [];
+      });
+
+      state.suppliers.forEach(s => {
+        const pending = getSupplierStats(s).pending;
+        s.initialDebt = Number(pending.toFixed(2));
+        s.history = [];
       });
 
       state.capital = {
-        cash: carriedCash,
-        bank: carriedBank,
+        cash: Number(f.cashBalance.toFixed(2)),
+        bank: Number(f.bankBalance.toFixed(2)),
         extraCapital: 0
       };
-      state.movements = [];
-      state.tickets = [];
-      state.cashCounts = [];
 
-      const dt = new Date();
-      dt.setMonth(dt.getMonth() + 1);
-      const monthsEs = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-      state.periodLabel = `${monthsEs[dt.getMonth()]} ${dt.getFullYear()}`;
+      state.movements = [];
+      state.cashCounts = [];
+      state.tickets = [];
+
+      const nextNum = (state.closedPeriods.length || 0) + 1;
+      state.periodLabel = `Período ${nextNum}`;
 
       saveState();
       playSound('sale');
       closeModal('modal-monthly-close');
       renderAll();
-      showToast(`Cierre "${closedLabel}" completado. Nuevo período: ${state.periodLabel}`);
+      showToast(`Cierre "${closedLabel}" completado. Saldos arrastrados al nuevo período.`);
     }
 
-    function openCapitalModal(focusBusinessName = false) {
+    function openCapitalModal(focusName = false) {
       document.getElementById('cap-business-name').value = state.businessName || '';
-      document.getElementById('cap-cash').value = state.capital.cash ?? 0;
-      document.getElementById('cap-bank').value = state.capital.bank ?? 0;
-      document.getElementById('cap-extra').value = state.capital.extraCapital ?? 0;
+      document.getElementById('cap-cash').value = state.capital.cash;
+      document.getElementById('cap-bank').value = state.capital.bank;
+      document.getElementById('cap-extra').value = state.capital.extraCapital;
       openModal('modal-capital');
-      if (focusBusinessName) {
-        setTimeout(() => {
-          const inp = document.getElementById('cap-business-name');
-          inp.focus();
-          inp.select();
-        }, 60);
+      if (focusName) {
+        setTimeout(() => document.getElementById('cap-business-name').focus(), 50);
       }
     }
 
     function saveCapital(e) {
       e.preventDefault();
-      const newBizName = document.getElementById('cap-business-name').value.trim();
-      if (newBizName) state.businessName = newBizName;
-
+      const bName = document.getElementById('cap-business-name').value.trim();
+      state.businessName = bName || 'Control de Negocio HN';
       state.capital.cash = Number(document.getElementById('cap-cash').value) || 0;
       state.capital.bank = Number(document.getElementById('cap-bank').value) || 0;
       state.capital.extraCapital = Number(document.getElementById('cap-extra').value) || 0;
@@ -4442,16 +4423,16 @@
     }
 
     // =========================================================================
-    // RESPALDO JSON, CSV Y REINICIO
+    // RESPALDO JSON, CSV Y RESET SEGURO
     // =========================================================================
     function exportJSON() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.setAttribute('href', dataStr);
-      a.setAttribute('download', `respaldo-negocio-${todayISO()}.json`);
-      document.body.appendChild(a);
+      a.href = url;
+      a.download = `respaldo-negocio-${todayISO()}.json`;
       a.click();
-      a.remove();
+      URL.revokeObjectURL(url);
       showToast('Respaldo JSON descargado');
     }
 
@@ -4462,17 +4443,15 @@
       reader.onload = function(evt) {
         try {
           const parsed = JSON.parse(evt.target.result);
-          if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.movements)) {
-            throw new Error('Formato inválido');
-          }
+          if (!parsed || typeof parsed !== 'object') throw new Error('Archivo inválido');
           state = normalizeState(parsed);
           cart = [];
           saveState();
           closeModal('modal-backup');
           renderAll();
-          showToast('Respaldo restaurado con éxito');
+          showToast('Datos restaurados desde archivo JSON');
         } catch (err) {
-          showToast('Archivo JSON no válido o corrupto', 'error');
+          showToast('El archivo JSON no es válido', 'error');
         }
       };
       reader.readAsText(file);
@@ -4493,24 +4472,25 @@
           Number(m.cost || 0).toFixed(2)
         ]);
       });
-      const csvContent = "data:text/csv;charset=utf-8," + rows.map(r => r.join(',')).join('\n');
+      const csvContent = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.setAttribute('href', csvContent);
-      a.setAttribute('download', `movimientos-negocio-${todayISO()}.csv`);
-      document.body.appendChild(a);
+      a.href = url;
+      a.download = `movimientos-negocio-${todayISO()}.csv`;
       a.click();
-      a.remove();
+      URL.revokeObjectURL(url);
       showToast('Reporte CSV exportado');
     }
 
     function clearAllData() {
       askConfirm(
         'Vaciar todo para empezar limpio',
-        'Se borrarán todos los productos, clientes, proveedores, movimientos, tickets y cortes actuales para iniciar desde cero. ¿Deseas continuar?',
+        'Esto borrará productos, clientes, proveedores, movimientos y saldos para iniciar desde cero. ¿Deseas continuar?',
         () => {
           state = {
             businessName: state.businessName || 'Control de Negocio HN',
-            periodLabel: state.periodLabel || 'Mes Actual',
+            periodLabel: 'Mes 1',
             ticketCounter: 1,
             capital: { cash: 0, bank: 0, extraCapital: 0 },
             products: [],
@@ -4525,7 +4505,7 @@
           saveState();
           closeModal('modal-backup');
           renderAll();
-          showToast('Todo limpio y listo para empezar');
+          showToast('Todo listo para empezar limpio');
         }
       );
     }
@@ -4533,7 +4513,7 @@
     function resetDemoData() {
       askConfirm(
         'Cargar datos de referencia',
-        'Esto reemplazará los datos actuales por los datos de ejemplo de Honduras. ¿Deseas continuar?',
+        'Se cargarán los datos de ejemplo en Lempiras. ¿Continuar?',
         () => {
           state = JSON.parse(JSON.stringify(DEFAULT_STATE));
           cart = [];
@@ -4554,11 +4534,16 @@
     }
 
     function closeModal(id) {
+      if (id === 'modal-scanner' && html5QrCode) {
+        closeBarcodeScanner();
+        return;
+      }
       document.getElementById(id).classList.add('hidden');
     }
 
     function renderAll() {
       updateSidebarCash();
+      updateSoundButtonsUI();
       populateCategoryDropdowns();
       populatePOSClients();
       renderDashboard();
@@ -4574,10 +4559,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       initNavigation();
-      updateSoundButtonsUI();
-      handlePOSPaymentChange();
-      switchView('dashboard');
       initSupabaseAuthListener();
+      switchView('dashboard');
     });
   </script>
 </body>
