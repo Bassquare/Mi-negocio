@@ -241,7 +241,7 @@
                 </div>
               </div>
 
-              <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2 min-h-[110px] max-h-[260px] lg:max-h-none"></div>
+              <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2 min-h-[110px] max-h-[280px] lg:max-h-none"></div>
 
               <div class="pt-3 border-t border-slate-100 space-y-3">
                 <div class="grid grid-cols-2 gap-2">
@@ -565,6 +565,65 @@
   <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around items-center h-16 px-1 shadow-lg"></nav>
 
   <!-- ==================== MODALES ==================== -->
+
+  <!-- Modal Modificador / Extra del Producto en Carrito (Bajo demanda) -->
+  <div id="modal-item-modifier" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Extra del Producto</h3>
+          <p id="mod-product-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeModal('modal-item-modifier')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="saveItemModifier(event)" class="space-y-3">
+        <input type="hidden" id="mod-cart-item-id" />
+
+        <div>
+          <span class="block text-[11px] font-bold uppercase text-slate-500 mb-1.5">Atajos Rápidos (opcional)</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="applyModifierPreset('Extra Queso', 15)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Queso (L 15)</button>
+            <button type="button" onclick="applyModifierPreset('Salsa / Aderezo Extra', 10)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Salsa (L 10)</button>
+            <button type="button" onclick="applyModifierPreset('Tamaño Grande / Extra', 20)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Grande (L 20)</button>
+            <button type="button" onclick="applyModifierPreset('Empaque / Bolsa Extra', 5)" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 text-xs font-bold">+ Empaque (L 5)</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Extra / Modificador</label>
+          <input type="text" id="mod-name" required placeholder="Ej. Extra Queso / Chile / Preparado" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Costo Extra (L)</label>
+            <input type="number" id="mod-price" min="0" step="0.01" required oninput="updateModifierPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Aplicación</label>
+            <select id="mod-per-unit" onchange="updateModifierPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+              <option value="true">Por cada unidad</option>
+              <option value="false">Una sola vez en la línea</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-600">Total extra en este producto:</span>
+          <span id="mod-total-preview" class="text-base font-extrabold text-amber-700 tabular-nums">L 0.00</span>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" onclick="clearItemModifier()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">Quitar Extra</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-item-modifier')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">Aplicar Extra</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal Producto (Crear / Editar + Código de Barras + Imagen) -->
   <div id="modal-product" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1307,7 +1366,7 @@
     // =========================================================================
     // ESTADO Y PERSISTENCIA
     // =========================================================================
-    const STORAGE_KEY = 'control_negocio_hn_v4_4';
+    const STORAGE_KEY = 'control_negocio_hn_v4_5';
     const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
     const DEFAULT_STATE = {
@@ -1403,6 +1462,7 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('control_negocio_hn_v4_4')
           || localStorage.getItem('control_negocio_hn_v4_3');
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
         return normalizeState(JSON.parse(raw));
@@ -1467,6 +1527,23 @@
         onConfirm();
       };
       openModal('modal-confirm');
+    }
+
+    // Cálculo de modificador por ítem en carrito
+    function getItemModifierTotal(item) {
+      const mod = item && item.modifier;
+      if (!mod || !mod.name || !(Number(mod.price) > 0)) return 0;
+      const unitExtra = Number(mod.price) || 0;
+      const qty = Math.max(1, Number(item.qty) || 1);
+      return mod.perUnit === false ? unitExtra : unitExtra * qty;
+    }
+
+    function getCartItemLineTotal(item) {
+      return ((Number(item.price) || 0) * (Number(item.qty) || 0)) + getItemModifierTotal(item);
+    }
+
+    function getCartSubtotal() {
+      return cart.reduce((sum, item) => sum + getCartItemLineTotal(item), 0);
     }
 
     function getClientStats(client) {
@@ -1796,7 +1873,7 @@
       state.movements.forEach(m => {
         if (m.items && Array.isArray(m.items)) {
           m.items.forEach(it => {
-            productRevenue[it.name] = (productRevenue[it.name] || 0) + (it.price * it.qty);
+            productRevenue[it.name] = (productRevenue[it.name] || 0) + getCartItemLineTotal(it);
           });
         }
       });
@@ -1931,7 +2008,7 @@
     }
 
     // =========================================================================
-    // POS + ESCÁNER CONTINUO (LENTE + ZOOM 2X + LINTERNA + BEEP) + TICKETS
+    // POS + MODIFICADORES BAJO DEMANDA + ESCÁNER CONTINUO + TICKETS
     // =========================================================================
     function populateCategoryDropdowns() {
       const cats = [...new Set(state.products.map(p => p.category))].sort();
@@ -2153,7 +2230,6 @@
       const rear = devices.filter(d => /back|rear|environment|trasera|principal|wide|0|1|2/i.test(d.label || ''));
       const pool = rear.length > 0 ? rear : devices;
 
-      // Prioriza lentes que no digan ultra/gran angular
       return pool.sort((a, b) => {
         const aUltra = /ultra|0\.5|gran angular/i.test(a.label || '') ? 1 : 0;
         const bUltra = /ultra|0\.5|gran angular/i.test(b.label || '') ? 1 : 0;
@@ -2395,7 +2471,7 @@
         }
         existing.qty += 1;
       } else {
-        cart.push({ id: prod.id, name: prod.name, price: prod.price, cost: prod.cost, qty: 1 });
+        cart.push({ id: prod.id, name: prod.name, price: prod.price, cost: prod.cost, qty: 1, modifier: null });
       }
       if (withScanSound) playSound('scan');
       renderCart();
@@ -2422,6 +2498,76 @@
       renderPOSCatalog();
     }
 
+    // Modificador bajo demanda solo para el ítem seleccionado
+    function openItemModifierModal(productId) {
+      const item = cart.find(i => i.id === productId);
+      if (!item) return;
+
+      document.getElementById('mod-cart-item-id').value = item.id;
+      document.getElementById('mod-product-subtitle').textContent = `${item.name} • Base: ${formatL(item.price)} (${item.qty} ud${item.qty === 1 ? '' : 's'})`;
+
+      if (item.modifier) {
+        document.getElementById('mod-name').value = item.modifier.name || '';
+        document.getElementById('mod-price').value = item.modifier.price ?? 0;
+        document.getElementById('mod-per-unit').value = String(item.modifier.perUnit !== false);
+      } else {
+        document.getElementById('mod-name').value = '';
+        document.getElementById('mod-price').value = '';
+        document.getElementById('mod-per-unit').value = 'true';
+      }
+
+      updateModifierPreview();
+      openModal('modal-item-modifier');
+      setTimeout(() => document.getElementById('mod-name').focus(), 50);
+    }
+
+    function applyModifierPreset(name, price) {
+      document.getElementById('mod-name').value = name;
+      document.getElementById('mod-price').value = Number(price).toFixed(2);
+      updateModifierPreview();
+    }
+
+    function updateModifierPreview() {
+      const itemId = document.getElementById('mod-cart-item-id').value;
+      const item = cart.find(i => i.id === itemId);
+      const qty = Math.max(1, Number(item?.qty) || 1);
+      const price = Math.max(0, Number(document.getElementById('mod-price').value) || 0);
+      const perUnit = document.getElementById('mod-per-unit').value === 'true';
+      const totalExtra = perUnit ? price * qty : price;
+      document.getElementById('mod-total-preview').textContent = formatL(totalExtra);
+    }
+
+    function saveItemModifier(e) {
+      e.preventDefault();
+      const itemId = document.getElementById('mod-cart-item-id').value;
+      const item = cart.find(i => i.id === itemId);
+      if (!item) return;
+
+      const name = document.getElementById('mod-name').value.trim();
+      const price = Math.max(0, Number(document.getElementById('mod-price').value) || 0);
+      const perUnit = document.getElementById('mod-per-unit').value === 'true';
+
+      if (!name || price <= 0) {
+        item.modifier = null;
+        showToast('Extra quitado del producto');
+      } else {
+        item.modifier = { name, price, perUnit };
+        showToast(`Extra "${name}" aplicado a ${item.name}`);
+      }
+
+      closeModal('modal-item-modifier');
+      renderCart();
+    }
+
+    function clearItemModifier() {
+      const itemId = document.getElementById('mod-cart-item-id').value;
+      const item = cart.find(i => i.id === itemId);
+      if (item) item.modifier = null;
+      closeModal('modal-item-modifier');
+      renderCart();
+      showToast('Extra quitado del producto');
+    }
+
     function clearCart() {
       cart = [];
       document.getElementById('pos-discount').value = 0;
@@ -2444,23 +2590,42 @@
         return;
       }
 
-      container.innerHTML = cart.map(item => `
-        <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-100">
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-bold text-slate-800 truncate">${item.name}</div>
-            <div class="text-[11px] text-slate-500 tabular-nums">${formatL(item.price)} c/u</div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center hover:bg-slate-100">-</button>
-            <span class="w-6 text-center text-xs font-extrabold tabular-nums">${item.qty}</span>
-            <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center hover:bg-slate-100">+</button>
-          </div>
-          <div class="text-xs font-extrabold text-slate-900 tabular-nums w-16 text-right">
-            ${formatL(item.price * item.qty)}
-          </div>
-        </div>
-      `).join('');
+      container.innerHTML = cart.map(item => {
+        const modTotal = getItemModifierTotal(item);
+        const lineTotal = getCartItemLineTotal(item);
+        const hasMod = Boolean(item.modifier && item.modifier.name && modTotal > 0);
 
+        return `
+          <div class="bg-slate-50 p-2 rounded-xl border ${hasMod ? 'border-amber-300/80' : 'border-slate-100'} space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-slate-800 truncate">${item.name}</div>
+                <div class="text-[11px] text-slate-500 tabular-nums">${formatL(item.price)} c/u</div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="openItemModifierModal('${item.id}')" title="Agregar o editar extra solo a este producto"
+                  class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${hasMod ? 'bg-amber-500 text-slate-950' : 'bg-white hover:bg-amber-50 text-amber-800 border border-amber-200'}">
+                  ${hasMod ? 'Extra ✓' : '+ Extra'}
+                </button>
+                <button type="button" onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center hover:bg-slate-100">-</button>
+                <span class="w-5 text-center text-xs font-extrabold tabular-nums">${item.qty}</span>
+                <button type="button" onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center hover:bg-slate-100">+</button>
+              </div>
+              <div class="text-xs font-extrabold text-slate-900 tabular-nums w-16 text-right">
+                ${formatL(lineTotal)}
+              </div>
+            </div>
+            ${hasMod ? `
+              <div class="flex items-center justify-between text-[11px] bg-amber-50/90 text-amber-950 px-2 py-1 rounded-lg border border-amber-200/60">
+                <span class="truncate pr-2">+ ${item.modifier.name}${item.modifier.perUnit !== false && item.qty > 1 ? ` (${formatL(item.modifier.price)} x${item.qty})` : ''}</span>
+                <span class="font-extrabold tabular-nums shrink-0">+${formatL(modTotal)}</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
       updatePOSTotals();
     }
 
@@ -2485,7 +2650,7 @@
       const input = document.getElementById('pos-cash-received');
       if (!input) return;
 
-      const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount')?.value) || 0);
       const total = Math.max(0, subtotal - discount);
 
@@ -2500,7 +2665,7 @@
     }
 
     function updatePOSTotals() {
-      const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
       const total = Math.max(0, subtotal - discount);
 
@@ -2528,7 +2693,7 @@
         return;
       }
 
-      const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+      const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
       const total = Math.max(0, subtotal - discount);
       const totalCost = cart.reduce((sum, i) => sum + (i.cost * i.qty), 0);
@@ -2547,7 +2712,11 @@
       });
 
       const dateStr = todayISO();
-      const itemsSummary = cart.map(i => `${i.qty}x ${i.name}`).join(', ');
+      const itemsSummary = cart.map(i => {
+        const modTotal = getItemModifierTotal(i);
+        const modText = modTotal > 0 ? ` [+${i.modifier.name} ${formatL(modTotal)}]` : '';
+        return `${i.qty}x ${i.name}${modText}`;
+      }).join(', ');
       const ticketNum = state.ticketCounter || 1;
       const folio = 'T-' + String(ticketNum).padStart(4, '0');
       state.ticketCounter = ticketNum + 1;
@@ -2625,9 +2794,19 @@
       currentViewedTicket = data;
       const bizName = (state.businessName || 'CONTROL DE NEGOCIO HN').trim();
       const change = data.method === 'Efectivo' ? Math.max(0, (data.received ?? data.total) - data.total) : 0;
-      const lines = (data.items || []).map(i =>
-        `<div class="flex justify-between"><span>${i.qty}x ${i.name}</span><span>${formatL(i.price * i.qty)}</span></div>`
-      ).join('');
+      const lines = (data.items || []).map(i => {
+        const modTotal = getItemModifierTotal(i);
+        const lineTotal = getCartItemLineTotal(i);
+        const modHtml = modTotal > 0
+          ? `<div class="text-[10px] text-slate-600 pl-2 flex justify-between"><span>+ ${i.modifier.name}</span><span>+${formatL(modTotal)}</span></div>`
+          : '';
+        return `
+          <div>
+            <div class="flex justify-between"><span>${i.qty}x ${i.name}</span><span>${formatL(lineTotal)}</span></div>
+            ${modHtml}
+          </div>
+        `;
+      }).join('');
 
       document.getElementById('receipt-printable').innerHTML = `
         <div class="text-center border-b border-dashed border-slate-300 pb-2">
@@ -2667,7 +2846,12 @@
       }
 
       lastReceiptText = `*${bizName}*\nTicket: ${data.folio} (${data.date})\nCliente: ${data.clientName}\nPago: ${data.method}\n------------------\n` +
-        (data.items || []).map(i => `${i.qty}x ${i.name}: ${formatL(i.price * i.qty)}`).join('\n') +
+        (data.items || []).map(i => {
+          const modTotal = getItemModifierTotal(i);
+          const lineTotal = getCartItemLineTotal(i);
+          const modLine = modTotal > 0 ? `\n  + ${i.modifier.name}: +${formatL(modTotal)}` : '';
+          return `${i.qty}x ${i.name}: ${formatL(lineTotal)}${modLine}`;
+        }).join('\n') +
         `\n------------------\n*TOTAL: ${formatL(data.total)}*` +
         (data.method === 'Fiado' && data.clientPendingAfter !== null ? `\nSaldo pendiente: ${formatL(data.clientPendingAfter)}` : '');
 
