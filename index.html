@@ -1788,6 +1788,7 @@
         showToast('Espacio lleno en el navegador: usa una foto más ligera o URL', 'error');
       }
       updateSidebarCash();
+      markPendingSync();
       scheduleCloudSave();
     }
 
@@ -1820,16 +1821,62 @@
 
     async function handleCloudLogout() {
       clearTimeout(cloudSaveTimer);
-      await pushStateToCloud();
+      clearTimeout(cloudSaveTimer);
+      if (hasPendingSync(activeCloudUserId)) {
+        await loadStateFromCloud(activeCloudUserId); // intenta subirlos antes de salir
+        if (hasPendingSync(activeCloudUserId) && !window.confirm(
+          'Hay cambios sin subir a la nube. Si entras con otra cuenta en este celular se perderán.\n\n¿Cerrar sesión de todos modos?'
+        )) return;
+      }
+      clearCart();
       await window.supabaseClient.auth.signOut();
       activeCloudUserId = null;
       showToast('Sesión cerrada');
     }
 
-    async function loadStateFromCloud(userId) {
+    // ---- Sincronización: lo que no ha subido nunca se pisa con la nube ----
+    const SYNC_KEY = 'pos_sync_status';
+    let pushQueue = Promise.resolve();
+    let loadQueue = Promise.resolve();
+
+    function readSync() {
+      let meta = null;
+      try {
+        meta = JSON.parse(localStorage.getItem(SYNC_KEY));
+      } catch (e) {}
+      return meta || { uid: null, pending: false, rev: 0, base: 0, attempts: [] };
+    }
+
+    function writeSync(meta) {
+      try {
+        localStorage.setItem(SYNC_KEY, JSON.stringify(meta));
+      } catch (e) {}
+    }
+
+    function hasPendingSync(userId) {
+      const meta = readSync();
+      return meta.pending && meta.uid === userId;
+    }
+
+    function markPendingSync() {
+      if (!activeCloudUserId) return;
+      let meta = readSync();
+      if (meta.uid !== activeCloudUserId) meta = { uid: activeCloudUserId, rev: 0, base: 0, attempts: [] };
+      meta.pending = true;
+      meta.rev += 1;
+      writeSync(meta);
+    }
+
+    // En fila, para que dos cargas no corran al mismo tiempo
+    function loadStateFromCloud(userId) {
+      loadQueue = loadQueue.then(() => syncWithCloud(userId)).catch(() => {});
+      return loadQueue;
+    }
+
+    async function syncWithCloud(userId) {
       const { data, error } = await window.supabaseClient
         .from('pos_backups')
-        .select('state')
+        .select('state, updated_at')
         .eq('user_id', userId)
         .maybeSingle();
 
@@ -1838,39 +1885,84 @@
         return;
       }
 
+      const cloudTime = data ? Date.parse(data.updated_at) || 0 : 0;
+
+      if (hasPendingSync(userId)) {
+        const meta = readSync();
+        const changedElsewhere = Boolean(data && data.state) &&
+          cloudTime !== meta.base && !meta.attempts.includes(cloudTime);
+        const keepPhone = !changedElsewhere || window.confirm(
+          'Este celular tiene cambios sin subir, pero la nube también cambió desde otro dispositivo.\n\n' +
+          'ACEPTAR: conservar lo de ESTE CELULAR (reemplaza la nube).\n' +
+          'CANCELAR: usar lo de la NUBE (se borra lo que no subió).'
+        );
+        if (keepPhone) {
+          if (await pushStateToCloud(userId)) showToast('Cambios pendientes subidos a la nube');
+          return;
+        }
+      }
+
       if (data && data.state) {
         state = normalizeState(data.state);
-        cart = [];
+        reconcileCart();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
+        writeSync({ uid: userId, pending: false, rev: 0, base: cloudTime, attempts: [] });
         showToast('Datos cargados desde Supabase');
       } else {
         await pushStateToCloud(userId);
       }
     }
 
-    async function pushStateToCloud(explicitUserId = null) {
-      try {
-        const uid = explicitUserId || activeCloudUserId;
-        if (!uid) return;
+    // En fila, para que un envío viejo no pise a uno más nuevo. Devuelve true si subió.
+    function pushStateToCloud(explicitUserId = null) {
+      pushQueue = pushQueue.then(() => sendState(explicitUserId || activeCloudUserId));
+      return pushQueue;
+    }
 
-        const { error } = await window.supabaseClient
+    async function sendState(uid) {
+      if (!uid) return false;
+      try {
+        const stamp = new Date();
+        let meta = readSync();
+        if (meta.uid !== uid) meta = { uid, pending: true, rev: 0, base: 0, attempts: [] };
+        const rev = meta.rev;
+        meta.attempts = [...meta.attempts.slice(-19), stamp.getTime()];
+        writeSync(meta);
+
+        const { data, error } = await window.supabaseClient
           .from('pos_backups')
           .upsert(
             {
               user_id: uid,
               state,
-              updated_at: new Date().toISOString()
+              updated_at: stamp.toISOString()
             },
             { onConflict: 'user_id' }
-          );
+          )
+          .select('updated_at')
+          .single();
 
-        if (error) {
-          showToast('Error al sincronizar con Supabase', 'warning');
-        }
-      } catch (e) {}
+        if (error) throw error;
+
+        const after = readSync();
+        after.base = Date.parse(data && data.updated_at) || stamp.getTime();
+        if (after.rev === rev) after.pending = false;
+        writeSync(after);
+        return true;
+      } catch (e) {
+        showToast('Sin conexión: los cambios quedan guardados en este celular', 'warning');
+        return false;
+      }
     }
+
+    // Al volver la señal, sube lo pendiente
+    window.addEventListener('online', async () => {
+      if (!activeCloudUserId || !hasPendingSync(activeCloudUserId)) return;
+      await loadStateFromCloud(activeCloudUserId);
+      renderAll();
+    });
 
     function scheduleCloudSave() {
       if (!activeCloudUserId) return;
@@ -1888,6 +1980,7 @@
           authScreen?.classList.add('hidden');
           await loadStateFromCloud(session.user.id);
           renderAll();
+          restoreCartDraft();
         } else {
           activeCloudUserId = null;
           authScreen?.classList.remove('hidden');
@@ -3252,6 +3345,7 @@
       const change = Math.max(0, received - total);
       document.getElementById('pos-change-due').textContent = formatL(change);
       updatePOSCheckoutBar(total);
+      saveCartDraft();
     }
 
     function updatePOSCheckoutBar(total) {
@@ -3268,13 +3362,79 @@
         (empty ? 'bg-slate-700 text-slate-200' : 'bg-amber-500 text-slate-950');
     }
 
+    // ---- Carrito en curso: se conserva al salir y volver a la app ----
+    const CART_DRAFT_KEY = 'pos_cart_draft';
+    let cartDraftReady = false; // evita pisar el borrador antes de recuperarlo
+
+    function saveCartDraft() {
+      if (!cartDraftReady || !activeCloudUserId) return;
+      try {
+        localStorage.setItem(CART_DRAFT_KEY, JSON.stringify({
+          uid: activeCloudUserId,
+          cart,
+          savedTicketId: activeSavedTicketId,
+          clientId: document.getElementById('pos-client-select').value,
+          method: document.getElementById('pos-payment-method').value,
+          discount: document.getElementById('pos-discount').value,
+          received: document.getElementById('pos-cash-received').value,
+          open: document.body.classList.contains('pos-checkout-open')
+        }));
+      } catch (e) {}
+    }
+
+    // Ajusta el carrito al inventario y precios recién cargados
+    function reconcileCart() {
+      let changed = false;
+      cart = cart.reduce((list, item) => {
+        const prod = state.products.find(p => p.id === item.id);
+        if (!prod || prod.stock <= 0) {
+          changed = true;
+          return list;
+        }
+        const qty = Math.min(item.qty, prod.stock);
+        if (qty !== item.qty || prod.price !== item.price) changed = true;
+        list.push({ ...item, qty, price: prod.price, cost: prod.cost });
+        return list;
+      }, []);
+      if (changed) showToast('El carrito se ajustó al inventario actual', 'warning');
+    }
+
+    function restoreCartDraft() {
+      if (cartDraftReady) return;
+      cartDraftReady = true;
+
+      let draft = null;
+      try {
+        draft = JSON.parse(localStorage.getItem(CART_DRAFT_KEY));
+      } catch (e) {}
+      if (cart.length || !draft || draft.uid !== activeCloudUserId || !draft.cart?.length) return;
+
+      cart = draft.cart;
+      reconcileCart();
+      if (!cart.length) return;
+
+      activeSavedTicketId = draft.savedTicketId || null;
+      switchView('pos');
+
+      const clientSel = document.getElementById('pos-client-select');
+      clientSel.value = state.clients.some(c => c.id === draft.clientId) ? draft.clientId : '';
+      const paySel = document.getElementById('pos-payment-method');
+      paySel.value = draft.method === 'Fiado' && !clientSel.value ? 'Efectivo' : (draft.method || 'Efectivo');
+      document.getElementById('pos-discount').value = draft.discount || 0;
+      document.getElementById('pos-cash-received').value = draft.received || '';
+      handlePOSPaymentChange();
+      if (draft.open) openPOSCheckout();
+    }
+
     function openPOSCheckout() {
       document.body.classList.add('pos-checkout-open');
       document.getElementById('pos-cart-panel').scrollTop = 0;
+      saveCartDraft();
     }
 
     function closePOSCheckout() {
       document.body.classList.remove('pos-checkout-open');
+      saveCartDraft();
     }
 
     function completeSale() {
