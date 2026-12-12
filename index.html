@@ -52,7 +52,6 @@
   <script>
     const SUPABASE_URL = 'https://xskanznjwsenptudrxdy.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_NVmDH3LYodLGoJj3DcBg3A_dmpn0xS0';
-
     window.supabaseClient = window.supabase.createClient(
       SUPABASE_URL,
       SUPABASE_KEY
@@ -60,6 +59,7 @@
   </script>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
   <!-- Pantalla de acceso a la nube -->
   <div id="cloud-auth-screen" class="fixed inset-0 z-[9999] bg-slate-950 flex items-center justify-center p-5">
     <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl">
@@ -68,17 +68,12 @@
 
       <form id="cloud-auth-form" onsubmit="handleCloudLogin(event)">
         <label class="block text-sm font-semibold mb-2">Correo electrónico</label>
-        <input id="cloud-email" type="email" required
-          class="w-full border border-slate-200 rounded-xl p-3 mb-4 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-          placeholder="Tu correo de Supabase">
+        <input id="cloud-email" type="email" required class="w-full border border-slate-200 rounded-xl p-3 mb-4 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="Tu correo de Supabase">
 
         <label class="block text-sm font-semibold mb-2">Contraseña</label>
-        <input id="cloud-password" type="password" required
-          class="w-full border border-slate-200 rounded-xl p-3 mb-4 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-          placeholder="Tu contraseña">
+        <input id="cloud-password" type="password" required class="w-full border border-slate-200 rounded-xl p-3 mb-4 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="Tu contraseña">
 
-        <button type="submit" id="cloud-login-btn"
-          class="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl p-3 font-bold text-sm transition">
+        <button type="submit" id="cloud-login-btn" class="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl p-3 font-bold text-sm transition">
           Iniciar sesión
         </button>
       </form>
@@ -294,6 +289,7 @@
                   <button type="button" onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Vaciar</button>
                 </div>
               </div>
+
               <div id="pos-editing-saved-banner" class="hidden mt-2 bg-amber-50 border border-amber-300 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-bold text-amber-950 truncate">Editando: <strong id="pos-editing-saved-name"></strong></span>
                 <button type="button" onclick="clearCart()" class="text-amber-800 hover:underline font-extrabold shrink-0">Nuevo</button>
@@ -350,7 +346,6 @@
                     <span class="text-xs font-semibold text-amber-900">Efectivo recibido (L):</span>
                     <input type="number" id="pos-cash-received" min="0" step="1" placeholder="0.00" oninput="updatePOSTotals()" class="w-28 text-right px-2 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold tabular-nums focus:outline-none" />
                   </div>
-
                   <div class="flex flex-wrap gap-1.5 pt-0.5">
                     <button type="button" onclick="setCashShortcut('exact')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition">
                       Exacto
@@ -374,7 +369,6 @@
                       Limpiar
                     </button>
                   </div>
-
                   <div class="flex items-center justify-between text-xs pt-0.5 border-t border-amber-200/60">
                     <span class="font-medium text-amber-800">Cambio a devolver:</span>
                     <span id="pos-change-due" class="font-extrabold text-amber-950 tabular-nums">L 0.00</span>
@@ -556,7 +550,6 @@
         </div>
 
         <div id="fiados-summary-banner" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
-
         <div id="clients-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
 
@@ -581,7 +574,6 @@
         </div>
 
         <div id="suppliers-summary-banner" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
-
         <div id="suppliers-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
 
@@ -660,20 +652,16 @@
         </div>
         <button onclick="closeModal('modal-item-modifier')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-
       <form onsubmit="saveItemModifier(event)" class="space-y-3">
         <input type="hidden" id="mod-cart-item-id" />
-
         <div id="mod-linked-shortcut-wrap" class="hidden">
           <span class="block text-[11px] font-bold uppercase text-slate-500 mb-1.5">Modificador Ligado al Producto</span>
           <div id="mod-linked-shortcut-btn" class="flex flex-wrap gap-1.5"></div>
         </div>
-
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Extra / Modificador</label>
           <input type="text" id="mod-name" required placeholder="Ej. Preparado / Extra Queso / Chile" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Costo Extra (L)</label>
@@ -687,12 +675,10 @@
             </select>
           </div>
         </div>
-
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
           <span class="font-semibold text-slate-600">Total extra en este producto:</span>
           <span id="mod-total-preview" class="text-base font-extrabold text-amber-700 tabular-nums">L 0.00</span>
         </div>
-
         <div class="pt-2 flex items-center justify-between gap-2">
           <button type="button" onclick="clearItemModifier()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">Quitar Extra</button>
           <div class="flex gap-2">
@@ -835,9 +821,7 @@
       </div>
 
       <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px]"></div>
-
-      <p id="scanner-torch-hint" class="text-[11px] text-slate-500">Usa "Lente" para evitar la gran angular y pasar a la cámara principal si la linterna no enciende.</p>
-
+      <p id="scanner-torch-hint" class="text-[11px] text-slate-500">Usa "Lente" para cambiar de cámara si la linterna o el enfoque no responden.</p>
       <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
         <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
@@ -867,7 +851,6 @@
         </div>
         <button onclick="closeModal('modal-cash-count')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-
       <form onsubmit="saveCashCount(event)" class="space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -940,7 +923,6 @@
         </div>
         <button onclick="closeModal('modal-monthly-close')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-
       <form onsubmit="executeMonthlyClosing(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Nombre / Etiqueta del Mes a Cerrar</label>
@@ -1565,12 +1547,10 @@
         const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, startTime);
-
         gain.gain.setValueAtTime(0.0001, startTime);
         gain.gain.linearRampToValueAtTime(volume, startTime + 0.005);
         gain.gain.setValueAtTime(volume, startTime + Math.max(0.01, duration - 0.012));
         gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(startTime);
@@ -1696,6 +1676,7 @@
         String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base', numeric: true })
       );
     }
+
     let currentView = 'dashboard';
     let cashflowChart = null;
     let lastReceiptText = '';
@@ -1724,12 +1705,8 @@
           linkedModPrice: Number(p.linkedModPrice) || 0,
           ...p
         })),
-        clients: (parsed.clients || []).map(c => ({
-          address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c
-        })),
-        suppliers: (parsed.suppliers || []).map(s => ({
-          address: '', notes: '', initialDebt: 0, history: [], ...s
-        })),
+        clients: (parsed.clients || []).map(c => ({ address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c })),
+        suppliers: (parsed.suppliers || []).map(s => ({ address: '', notes: '', initialDebt: 0, history: [], ...s })),
         movements: parsed.movements || [],
         cashCounts: parsed.cashCounts || [],
         tickets: parsed.tickets || [],
@@ -1740,10 +1717,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY)
-          || localStorage.getItem('control_negocio_hn_v4_5')
-          || localStorage.getItem('control_negocio_hn_v4_4')
-          || localStorage.getItem('control_negocio_hn_v4_3');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('control_negocio_hn_v4_5') || localStorage.getItem('control_negocio_hn_v4_4') || localStorage.getItem('control_negocio_hn_v4_3');
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
         return normalizeState(JSON.parse(raw));
       } catch (e) {
@@ -1774,13 +1748,9 @@
       msgEl.textContent = 'Verificando sesión...';
       btn.disabled = true;
 
-      const { error } = await window.supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
+      const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
 
       btn.disabled = false;
-
       if (error) {
         msgEl.textContent = 'No se pudo iniciar sesión: ' + error.message;
       } else {
@@ -1811,9 +1781,7 @@
       if (data && data.state) {
         state = normalizeState(data.state);
         cart = [];
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         showToast('Datos cargados desde Supabase');
       } else {
         await pushStateToCloud(userId);
@@ -1824,18 +1792,12 @@
       try {
         const uid = explicitUserId || activeCloudUserId;
         if (!uid) return;
-
         const { error } = await window.supabaseClient
           .from('pos_backups')
           .upsert(
-            {
-              user_id: uid,
-              state,
-              updated_at: new Date().toISOString()
-            },
+            { user_id: uid, state, updated_at: new Date().toISOString() },
             { onConflict: 'user_id' }
           );
-
         if (error) {
           showToast('Error al sincronizar con Supabase', 'warning');
         }
@@ -1982,7 +1944,6 @@
       let bankBalance = initBank;
       let cashInMovs = 0;
       let cashOutMovs = 0;
-
       let totalSales = 0;
       let totalCOGS = 0;
       let operatingExpenses = 0;
@@ -2000,13 +1961,8 @@
         }
 
         if (m.type === 'Gasto') {
-          const isMerchPurchase =
-            m.category === 'Compra de Mercadería' ||
-            m.subtype === 'Compra Mercadería';
-          const isSupplierAbono =
-            m.category === 'Pago a Proveedores' ||
-            m.subtype === 'Abono Proveedor';
-
+          const isMerchPurchase = m.category === 'Compra de Mercadería' || m.subtype === 'Compra Mercadería';
+          const isSupplierAbono = m.category === 'Pago a Proveedores' || m.subtype === 'Abono Proveedor';
           if (isMerchPurchase) {
             if (m.method !== 'Fiado' && m.method !== 'Credito') {
               merchPurchasesCashOrBank += amt;
@@ -2045,7 +2001,6 @@
 
       const totalReceivable = state.clients.reduce((acc, c) => acc + getClientStats(c).pending, 0);
       const totalPayable = state.suppliers.reduce((acc, s) => acc + getSupplierStats(s).pending, 0);
-
       const invCostValue = state.products.reduce((acc, p) => acc + ((Number(p.stock) || 0) * (Number(p.cost) || 0)), 0);
       const invRetailValue = state.products.reduce((acc, p) => acc + ((Number(p.stock) || 0) * (Number(p.price) || 0)), 0);
 
@@ -2104,16 +2059,14 @@
       const mobileNav = document.getElementById('mobile-bottom-nav');
 
       desktopNav.innerHTML = NAV_ITEMS.map(item => `
-        <button onclick="switchView('${item.id}')" id="nav-desk-${item.id}"
-          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800 hover:text-white">
+        <button onclick="switchView('${item.id}')" id="nav-desk-${item.id}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800 hover:text-white">
           <i data-lucide="${item.icon}" class="w-4 h-4"></i>
           <span>${item.label}</span>
         </button>
       `).join('');
 
       mobileNav.innerHTML = NAV_ITEMS.map(item => `
-        <button onclick="switchView('${item.id}')" id="nav-mob-${item.id}"
-          class="flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-bold text-slate-500 transition">
+        <button onclick="switchView('${item.id}')" id="nav-mob-${item.id}" class="flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-bold text-slate-500 transition">
           <i data-lucide="${item.icon}" class="w-5 h-5 mb-0.5"></i>
           <span class="truncate max-w-[54px]">${item.label.split(' ')[0]}</span>
         </button>
@@ -2141,7 +2094,6 @@
           mBtn?.classList.add('text-slate-500');
         }
       });
-
       renderAll();
     }
 
@@ -2167,51 +2119,12 @@
       const f = computeFinancials();
 
       const kpis = [
-        {
-          title: 'Ventas Totales',
-          value: formatL(f.totalSales),
-          sub: `Costo vendido: ${formatL(f.totalCOGS)}`,
-          icon: 'trending-up',
-          badgeBg: 'bg-blue-50 text-blue-600'
-        },
-        {
-          title: 'Utilidad Neta',
-          value: formatL(f.netProfit),
-          sub: `Margen bruto: ${formatL(f.grossProfit)}`,
-          icon: 'sparkles',
-          badgeBg: f.netProfit >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600',
-          valColor: f.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
-        },
-        {
-          title: 'Caja y Bancos',
-          value: formatL(f.totalLiquidity),
-          sub: `Efectivo: ${formatL(f.cashBalance)} • Banco: ${formatL(f.bankBalance)}`,
-          icon: 'wallet',
-          badgeBg: 'bg-amber-50 text-amber-600'
-        },
-        {
-          title: 'Por Cobrar (Fiados)',
-          value: formatL(f.totalReceivable),
-          sub: `${state.clients.filter(c => getClientStats(c).pending > 0).length} clientes con saldo`,
-          icon: 'hand-coins',
-          badgeBg: 'bg-orange-50 text-orange-600',
-          valColor: 'text-orange-600'
-        },
-        {
-          title: 'Por Pagar (Proveedores)',
-          value: formatL(f.totalPayable),
-          sub: `${state.suppliers.filter(s => getSupplierStats(s).pending > 0).length} cuentas pendientes`,
-          icon: 'truck',
-          badgeBg: 'bg-rose-50 text-rose-600',
-          valColor: f.totalPayable > 0 ? 'text-rose-600' : 'text-slate-900'
-        },
-        {
-          title: 'Valor Inventario (Costo)',
-          value: formatL(f.invCostValue),
-          sub: `Valor venta est.: ${formatL(f.invRetailValue)}`,
-          icon: 'package',
-          badgeBg: 'bg-purple-50 text-purple-600'
-        }
+        { title: 'Ventas Totales', value: formatL(f.totalSales), sub: `Costo vendido: ${formatL(f.totalCOGS)}`, icon: 'trending-up', badgeBg: 'bg-blue-50 text-blue-600' },
+        { title: 'Utilidad Neta', value: formatL(f.netProfit), sub: `Margen bruto: ${formatL(f.grossProfit)}`, icon: 'sparkles', badgeBg: f.netProfit >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600', valColor: f.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600' },
+        { title: 'Caja y Bancos', value: formatL(f.totalLiquidity), sub: `Efectivo: ${formatL(f.cashBalance)} • Banco: ${formatL(f.bankBalance)}`, icon: 'wallet', badgeBg: 'bg-amber-50 text-amber-600' },
+        { title: 'Por Cobrar (Fiados)', value: formatL(f.totalReceivable), sub: `${state.clients.filter(c => getClientStats(c).pending > 0).length} clientes con saldo`, icon: 'hand-coins', badgeBg: 'bg-orange-50 text-orange-600', valColor: 'text-orange-600' },
+        { title: 'Por Pagar (Proveedores)', value: formatL(f.totalPayable), sub: `${state.suppliers.filter(s => getSupplierStats(s).pending > 0).length} cuentas pendientes`, icon: 'truck', badgeBg: 'bg-rose-50 text-rose-600', valColor: f.totalPayable > 0 ? 'text-rose-600' : 'text-slate-900' },
+        { title: 'Valor Inventario (Costo)', value: formatL(f.invCostValue), sub: `Valor venta est.: ${formatL(f.invRetailValue)}`, icon: 'package', badgeBg: 'bg-purple-50 text-purple-600' }
       ];
 
       document.getElementById('dashboard-kpis').innerHTML = kpis.map(k => `
@@ -2272,19 +2185,20 @@
           });
         }
       });
+
       const topEntries = Object.entries(productRevenue).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const topEl = document.getElementById('top-products-list');
       if (topEntries.length === 0) {
         topEl.innerHTML = state.products.length > 0
           ? state.products.slice(0, 5).map(p => `
-              <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
-                <div>
-                  <span class="font-bold text-slate-800 block">${p.name}</span>
-                  <span class="text-[11px] text-slate-400">Stock: ${p.stock} • Venta: ${formatL(p.price)}</span>
-                </div>
-                <span class="font-bold text-slate-600 tabular-nums">+${formatL(p.price - p.cost)} gan.</span>
+            <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
+              <div>
+                <span class="font-bold text-slate-800 block">${p.name}</span>
+                <span class="text-[11px] text-slate-400">Stock: ${p.stock} • Venta: ${formatL(p.price)}</span>
               </div>
-            `).join('')
+              <span class="font-bold text-slate-600 tabular-nums">+${formatL(p.price - p.cost)} gan.</span>
+            </div>
+          `).join('')
           : `<div class="text-xs text-slate-400 py-6 text-center">Agrega productos en Inventario.</div>`;
       } else {
         const maxVal = topEntries[0][1] || 1;
@@ -2332,9 +2246,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11, family: 'Plus Jakarta Sans' } } }
-          },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11, family: 'Plus Jakarta Sans' } } } },
           scales: {
             y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
             x: { grid: { display: false }, ticks: { font: { size: 11 } } }
@@ -2415,11 +2327,10 @@
     function populatePOSClients() {
       const select = document.getElementById('pos-client-select');
       const current = select.value;
-      select.innerHTML = `<option value="">Consumidor Final (Contado)</option>` +
-        state.clients.map(c => {
-          const st = getClientStats(c);
-          return `<option value="${c.id}">${c.name} (Debe: ${formatL(st.pending)})</option>`;
-        }).join('');
+      select.innerHTML = `<option value="">Consumidor Final (Contado)</option>` + state.clients.map(c => {
+        const st = getClientStats(c);
+        return `<option value="${c.id}">${c.name} (Debe: ${formatL(st.pending)})</option>`;
+      }).join('');
       select.value = current;
     }
 
@@ -2428,10 +2339,7 @@
       const cat = document.getElementById('pos-category-filter').value;
 
       const filtered = sortProductsAlpha(state.products.filter(p => {
-        const matchQ =
-          p.name.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q) ||
-          (p.barcode || '').toLowerCase().includes(q);
+        const matchQ = p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q);
         const matchCat = !cat || p.category === cat;
         return matchQ && matchCat;
       }));
@@ -2450,8 +2358,7 @@
         const inCart = cart.find(c => c.id === p.id);
         const linked = getProductLinkedModifier(p.id);
         return `
-          <button onclick="addToCart('${p.id}')" ${outOfStock ? 'disabled' : ''}
-            class="text-left bg-white rounded-xl border ${inCart ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80'} p-2 shadow-xs hover:shadow-md transition flex flex-col justify-between relative ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.97]'}">
+          <button onclick="addToCart('${p.id}')" ${outOfStock ? 'disabled' : ''} class="text-left bg-white rounded-xl border ${inCart ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80'} p-2 shadow-xs hover:shadow-md transition flex flex-col justify-between relative ${outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.97]'}">
             ${inCart ? `<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[11px] flex items-center justify-center shadow z-10">${inCart.qty}</span>` : ''}
             <div>
               ${p.image ? `<div class="w-full h-16 rounded-lg overflow-hidden bg-slate-100 mb-1.5"><img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover" /></div>` : ''}
@@ -2498,7 +2405,6 @@
       const lastEl = document.getElementById('scanner-last-item');
       const badgeEl = document.getElementById('scanner-cart-badge');
       const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
-
       if (badgeEl) {
         badgeEl.textContent = `${totalItems} en carrito`;
       }
@@ -2624,38 +2530,29 @@
     async function getRearCamerasList() {
       if (!window.Html5Qrcode || typeof Html5Qrcode.getCameras !== 'function') return [];
       const devices = await Html5Qrcode.getCameras();
-      const rear = devices.filter(d => /back|rear|environment|trasera|principal|wide|0|1|2/i.test(d.label || ''));
-      const pool = rear.length > 0 ? rear : devices;
-
-      return pool.sort((a, b) => {
-        const aUltra = /ultra|0\.5|gran angular/i.test(a.label || '') ? 1 : 0;
-        const bUltra = /ultra|0\.5|gran angular/i.test(b.label || '') ? 1 : 0;
-        return aUltra - bUltra;
-      });
+      const nonFront = devices.filter(d => !/front|user|selfie|frontal/i.test(d.label || ''));
+      const pool = nonFront.length > 0 ? nonFront : devices;
+      if (pool.length >= 3) {
+        const thirdCam = pool[2];
+        const rest = pool.filter((_, idx) => idx !== 2);
+        return [thirdCam, ...rest];
+      }
+      return pool;
     }
 
     async function startScannerStream(preferredCameraId = null) {
       if (!html5QrCode) return;
-
       const cameraSource = preferredCameraId || { facingMode: 'environment' };
-
       await html5QrCode.start(
         cameraSource,
-        {
-          fps: 12,
-          qrbox: { width: 250, height: 140 },
-          aspectRatio: 1.333
-        },
+        { fps: 12, qrbox: { width: 250, height: 140 }, aspectRatio: 1.333 },
         async (decodedText) => {
           if (isScanningBusy) return;
           isScanningBusy = true;
           const cleanCode = (decodedText || '').trim();
-
           if (scannerTarget === 'pos') {
             await handleScannedBarcode(cleanCode);
-            setTimeout(() => {
-              isScanningBusy = false;
-            }, 1500);
+            setTimeout(() => { isScanningBusy = false; }, 1500);
           } else {
             await handleScannedBarcode(cleanCode);
           }
@@ -2687,7 +2584,6 @@
         zoom2xOn = false;
         updateTorchButtonUI();
         updateZoomButtonUI();
-
         if (html5QrCode.isScanning) {
           await html5QrCode.stop();
         }
@@ -2742,16 +2638,16 @@
           try { await html5QrCode.clear(); } catch (e) {}
           html5QrCode = null;
         }
-
-        const formats = window.Html5QrcodeSupportedFormats ? [
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8,
-          Html5QrcodeSupportedFormats.UPC_A,
-          Html5QrcodeSupportedFormats.UPC_E,
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.QR_CODE
-        ] : undefined;
-
+        const formats = window.Html5QrcodeSupportedFormats
+          ? [
+              Html5QrcodeSupportedFormats.EAN_13,
+              Html5QrcodeSupportedFormats.EAN_8,
+              Html5QrcodeSupportedFormats.UPC_A,
+              Html5QrcodeSupportedFormats.UPC_E,
+              Html5QrcodeSupportedFormats.CODE_128,
+              Html5QrcodeSupportedFormats.QR_CODE
+            ]
+          : undefined;
         html5QrCode = new Html5Qrcode(
           'qr-reader',
           formats ? { formatsToSupport: formats, verbose: false } : { verbose: false }
@@ -2759,10 +2655,8 @@
 
         let initialCamId = null;
         try {
-          if (rearCameraIds.length === 0) {
-            rearCameraIds = await getRearCamerasList();
-          }
-          if (rearCameraIds.length > 0 && rearCameraIds[0].label) {
+          rearCameraIds = await getRearCamerasList();
+          if (rearCameraIds.length > 0 && rearCameraIds[0].id) {
             initialCamId = rearCameraIds[0].id;
             currentRearCamIndex = 0;
           }
@@ -2776,7 +2670,6 @@
 
     async function setTrackTorchState(track, enableTorch) {
       if (!track) return false;
-
       if (typeof track.applyConstraints === 'function') {
         try {
           await track.applyConstraints({ advanced: [{ torch: enableTorch }] });
@@ -2788,7 +2681,6 @@
           } catch (e2) {}
         }
       }
-
       if (typeof window.ImageCapture === 'function') {
         try {
           const ic = new window.ImageCapture(track);
@@ -2798,7 +2690,6 @@
           }
         } catch (e3) {}
       }
-
       return false;
     }
 
@@ -2808,10 +2699,8 @@
         showToast('Espera a que la cámara abra para usar la linterna', 'warning');
         return;
       }
-
       const nextState = !torchOn;
       const ok = await setTrackTorchState(track, nextState);
-
       if (ok) {
         torchOn = nextState;
         updateTorchButtonUI();
@@ -2826,12 +2715,10 @@
       if (track && torchOn) {
         try { await setTrackTorchState(track, false); } catch (e) {}
       }
-
       const currentScanner = html5QrCode;
       html5QrCode = null;
       torchOn = false;
       zoom2xOn = false;
-
       if (currentScanner) {
         try {
           if (currentScanner.isScanning) {
@@ -2842,7 +2729,6 @@
           await currentScanner.clear();
         } catch (e) {}
       }
-
       const readerEl = document.getElementById('qr-reader');
       if (readerEl) {
         readerEl.classList.remove('digital-zoom-2x');
@@ -2858,7 +2744,6 @@
         if (withScanSound) playSound('error');
         return false;
       }
-
       const existing = cart.find(item => item.id === productId);
       if (existing) {
         if (existing.qty >= prod.stock) {
@@ -2881,7 +2766,6 @@
       if (idx === -1) return;
       const prod = state.products.find(p => p.id === productId);
       const nextQty = cart[idx].qty + delta;
-
       if (nextQty <= 0) {
         cart.splice(idx, 1);
       } else if (prod && nextQty > prod.stock) {
@@ -2920,7 +2804,6 @@
     function openItemModifierModal(productId) {
       const item = cart.find(i => i.id === productId);
       if (!item) return;
-
       document.getElementById('mod-cart-item-id').value = item.id;
       document.getElementById('mod-product-subtitle').textContent = `${item.name} • Base: ${formatL(item.price)} (${item.qty} ud${item.qty === 1 ? '' : 's'})`;
 
@@ -2930,8 +2813,7 @@
       if (linked) {
         linkedWrap.classList.remove('hidden');
         linkedBtnBox.innerHTML = `
-          <button type="button" onclick="applyModifierPreset('${linked.name.replace(/'/g, "\\'")}', ${linked.price})"
-            class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold">
+          <button type="button" onclick="applyModifierPreset('${linked.name.replace(/'/g, "\\'")}', ${linked.price})" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold">
             ${linked.name} (+${formatL(linked.price)})
           </button>
         `;
@@ -2949,7 +2831,6 @@
         document.getElementById('mod-price').value = '';
         document.getElementById('mod-per-unit').value = 'true';
       }
-
       updateModifierPreview();
       openModal('modal-item-modifier');
       setTimeout(() => document.getElementById('mod-name').focus(), 50);
@@ -2977,11 +2858,9 @@
       const itemId = document.getElementById('mod-cart-item-id').value;
       const item = cart.find(i => i.id === itemId);
       if (!item) return;
-
       const name = document.getElementById('mod-name').value.trim();
       const price = Math.max(0, Number(document.getElementById('mod-price').value) || 0);
       const perUnit = document.getElementById('mod-per-unit').value === 'true';
-
       if (!name || price <= 0) {
         item.modifier = null;
         showToast('Extra quitado del producto');
@@ -2989,7 +2868,6 @@
         item.modifier = { name, price, perUnit };
         showToast(`Extra "${name}" aplicado a ${item.name}`);
       }
-
       closeModal('modal-item-modifier');
       renderCart();
     }
@@ -3056,20 +2934,16 @@
                 ${formatL(lineTotal)}
               </div>
             </div>
-
             <div class="flex items-center flex-wrap gap-1.5">
               ${linked ? `
-                <button type="button" onclick="toggleLinkedModifierOnCartItem('${item.id}')"
-                  class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition tabular-nums ${isLinkedActive ? 'bg-amber-500 text-slate-950 shadow-2xs' : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300/80'}">
+                <button type="button" onclick="toggleLinkedModifierOnCartItem('${item.id}')" class="px-2 py-1 rounded-lg text-[10px] font-extrabold transition tabular-nums ${isLinkedActive ? 'bg-amber-500 text-slate-950 shadow-2xs' : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300/80'}">
                   ${isLinkedActive ? '✓ ' : '+ '}${linked.name} (+${formatL(linked.price)})
                 </button>
               ` : ''}
-              <button type="button" onclick="openItemModifierModal('${item.id}')" title="Agregar o editar extra en esta línea"
-                class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${hasMod && !isLinkedActive ? 'bg-amber-500 text-slate-950' : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'}">
+              <button type="button" onclick="openItemModifierModal('${item.id}')" title="Agregar o editar extra en esta línea" class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${hasMod && !isLinkedActive ? 'bg-amber-500 text-slate-950' : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'}">
                 ${hasMod && !isLinkedActive ? 'Extra ✓' : '+ Extra'}
               </button>
             </div>
-
             ${hasMod ? `
               <div class="flex items-center justify-between text-[11px] bg-amber-50/90 text-amber-950 px-2 py-1 rounded-lg border border-amber-200/60">
                 <span class="truncate pr-2">+ ${item.modifier.name}${item.modifier.perUnit !== false && item.qty > 1 ? ` (${formatL(item.modifier.price)} x${item.qty})` : ''}</span>
@@ -3079,7 +2953,6 @@
           </div>
         `;
       }).join('');
-
       lucide.createIcons();
       updatePOSTotals();
     }
@@ -3099,13 +2972,11 @@
         Tarjeta: 'Tarjeta POS',
         Fiado: 'Crédito (Fiado)'
       };
-
       buttons.forEach(btn => {
         const m = btn.getAttribute('data-pay-method');
         btn.className = `pos-pay-btn px-2 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${m === activeMethod ? (activeStyles[m] || activeStyles.Efectivo) : inactiveStyle}`;
         btn.setAttribute('aria-pressed', m === activeMethod ? 'true' : 'false');
       });
-
       const badge = document.getElementById('pos-payment-method-label');
       if (badge) {
         badge.textContent = labelMap[activeMethod] || activeMethod;
@@ -3144,7 +3015,6 @@
     function setCashShortcut(value) {
       const input = document.getElementById('pos-cash-received');
       if (!input) return;
-
       const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount')?.value) || 0);
       const total = Math.max(0, subtotal - discount);
@@ -3163,7 +3033,6 @@
       const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
       const total = Math.max(0, subtotal - discount);
-
       document.getElementById('pos-subtotal').textContent = formatL(subtotal);
       document.getElementById('pos-total').textContent = formatL(total);
 
@@ -3178,7 +3047,6 @@
         showToast('Agrega al menos un producto al carrito', 'error');
         return;
       }
-
       const clientId = document.getElementById('pos-client-select').value;
       const method = document.getElementById('pos-payment-method').value;
 
@@ -3212,6 +3080,7 @@
         const modText = modTotal > 0 ? ` [+${i.modifier.name} ${formatL(modTotal)}]` : '';
         return `${i.qty}x ${i.name}${modText}`;
       }).join(', ');
+
       const ticketNum = state.ticketCounter || 1;
       const folio = 'T-' + String(ticketNum).padStart(4, '0');
       state.ticketCounter = ticketNum + 1;
@@ -3221,9 +3090,7 @@
         date: dateStr,
         type: 'Ingreso',
         subtype: method === 'Fiado' ? 'Venta Fiado' : 'Venta Contado',
-        concept: method === 'Fiado'
-          ? `Venta Fiado ${folio} - ${client.name}`
-          : `Venta POS ${folio} (${client ? client.name : 'Consumidor Final'})`,
+        concept: method === 'Fiado' ? `Venta Fiado ${folio} - ${client.name}` : `Venta POS ${folio} (${client ? client.name : 'Consumidor Final'})`,
         category: 'Ventas',
         method,
         amount: total,
@@ -3259,7 +3126,6 @@
         received: Number(document.getElementById('pos-cash-received').value) || total,
         clientPendingAfter
       };
-
       state.tickets = state.tickets || [];
       state.tickets.push(ticketObj);
 
@@ -3271,7 +3137,6 @@
       saveState();
       playSound('sale');
       showTicketModal(ticketObj);
-
       clearCart();
       renderAll();
       showToast(`Ticket ${folio} emitido por ${formatL(total)}`);
@@ -3349,7 +3214,7 @@
         (data.items || []).map(i => {
           const modTotal = getItemModifierTotal(i);
           const lineTotal = getCartItemLineTotal(i);
-          const modLine = modTotal > 0 ? `\n  + ${i.modifier.name}: +${formatL(modTotal)}` : '';
+          const modLine = modTotal > 0 ? `\n   + ${i.modifier.name}: +${formatL(modTotal)}` : '';
           return `${i.qty}x ${i.name}: ${formatL(lineTotal)}${modLine}`;
         }).join('\n') +
         `\n------------------\n*TOTAL: ${formatL(data.total)}*` +
@@ -3428,7 +3293,6 @@
         showToast('Agrega al menos un producto al carrito para guardar', 'error');
         return;
       }
-
       const clientId = document.getElementById('pos-client-select').value;
       const client = state.clients.find(c => c.id === clientId);
       const method = document.getElementById('pos-payment-method').value;
@@ -3436,10 +3300,7 @@
       const subtotal = getCartSubtotal();
       const total = Math.max(0, subtotal - discount);
 
-      const existing = activeSavedTicketId
-        ? (state.savedTickets || []).find(s => s.id === activeSavedTicketId)
-        : null;
-
+      const existing = activeSavedTicketId ? (state.savedTickets || []).find(s => s.id === activeSavedTicketId) : null;
       const defaultName = existing
         ? existing.name
         : client
@@ -3470,7 +3331,6 @@
     function confirmSaveTicket(e) {
       e.preventDefault();
       if (cart.length === 0) return;
-
       const customName = document.getElementById('save-ticket-custom-name').value.trim();
       if (!customName) return;
 
@@ -3496,10 +3356,7 @@
         items: JSON.parse(JSON.stringify(cart))
       };
 
-      const existingIdx = activeSavedTicketId
-        ? state.savedTickets.findIndex(s => s.id === activeSavedTicketId)
-        : -1;
-
+      const existingIdx = activeSavedTicketId ? state.savedTickets.findIndex(s => s.id === activeSavedTicketId) : -1;
       if (existingIdx !== -1) {
         state.savedTickets[existingIdx] = payload;
       } else {
@@ -3517,7 +3374,6 @@
     function openSavedTicketsModal() {
       const list = document.getElementById('saved-tickets-list');
       const saved = [...(state.savedTickets || [])].reverse();
-
       if (saved.length === 0) {
         list.innerHTML = `<div class="text-center text-slate-400 py-8">No tienes tickets guardados pendientes de cobro.</div>`;
       } else {
@@ -3544,11 +3400,9 @@
                   <button type="button" onclick="renameSavedTicket('${st.id}')" class="text-[10px] font-bold text-amber-700 hover:underline">Renombrar</button>
                 </div>
               </div>
-
               <div class="text-[11px] text-slate-600 bg-white border border-slate-100 rounded-lg px-2.5 py-1.5 line-clamp-2">
                 ${itemsPreview}
               </div>
-
               <div class="grid grid-cols-3 gap-2 pt-0.5">
                 <button type="button" onclick="loadSavedTicketToCart('${st.id}')" class="py-2 px-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
                   <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Abrir / Editar
@@ -3564,7 +3418,6 @@
           `;
         }).join('');
       }
-
       openModal('modal-saved-tickets');
     }
 
@@ -3639,7 +3492,8 @@
       if (!silent) {
         showToast(adjustedStock
           ? `Ticket "${st.name}" cargado (se ajustó cantidad por stock actual)`
-          : `Ticket "${st.name}" cargado en el carrito`);
+          : `Ticket "${st.name}" cargado en el carrito`
+        );
       }
       return true;
     }
@@ -3672,10 +3526,7 @@
       const stockFilter = document.getElementById('inv-stock-filter').value;
 
       const filtered = sortProductsAlpha(state.products.filter(p => {
-        const matchQ =
-          p.name.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q) ||
-          (p.barcode || '').toLowerCase().includes(q);
+        const matchQ = p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q);
         const matchCat = !cat || p.category === cat;
         const matchStock = stockFilter === 'all' ? true : stockFilter === 'low' ? p.stock <= p.minStock : p.stock === 0;
         return matchQ && matchCat && matchStock;
@@ -3831,7 +3682,6 @@
       const q = (document.getElementById('restock-search')?.value || '').toLowerCase().trim();
       const sel = document.getElementById('restock-product');
       const currentId = preserveSelectedId || sel.value;
-
       const sortedFiltered = sortProductsAlpha(state.products.filter(p =>
         !q ||
         p.name.toLowerCase().includes(q) ||
@@ -3945,7 +3795,6 @@
       const qty = parseInt(document.getElementById('restock-qty').value, 10) || 0;
       const unitCost = Number(document.getElementById('restock-cost').value) || 0;
       const payment = document.getElementById('restock-payment').value;
-
       const prod = state.products.find(p => p.id === prodId);
       if (!prod) return;
 
@@ -3959,13 +3808,11 @@
           showToast('Selecciona o crea un proveedor para compra mixta', 'error');
           return;
         }
-
         const paidToday = Math.max(0, Number(document.getElementById('restock-paid-today').value) || 0);
         if (paidToday > totalAmount + 0.009) {
           showToast(`El pago de hoy (${formatL(paidToday)}) no puede superar el total (${formatL(totalAmount)})`, 'error');
           return;
         }
-
         const cashSource = document.getElementById('restock-cash-source').value || 'Efectivo';
         const creditBalance = Math.max(0, Number((totalAmount - paidToday).toFixed(2)));
 
@@ -4142,7 +3989,6 @@
       const quickBox = document.getElementById('cc-quick-box');
       const denomBox = document.getElementById('cc-denom-box');
       const quickInput = document.getElementById('cc-counted-quick');
-
       if (mode === 'denom') {
         quickBox.classList.add('hidden');
         denomBox.classList.remove('hidden');
@@ -4173,8 +4019,8 @@
       const diff = counted - f.expectedCash;
       const banner = document.getElementById('cc-diff-banner');
       const valEl = document.getElementById('cc-diff-val');
-
       valEl.textContent = (diff > 0 ? '+' : '') + formatL(diff);
+
       if (Math.abs(diff) < 0.01) {
         banner.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center text-xs font-bold text-emerald-900';
       } else if (diff > 0) {
@@ -4189,7 +4035,6 @@
       const f = computeFinancials();
       const counted = Number(document.getElementById('cc-counted-quick').value) || 0;
       const diff = counted - f.expectedCash;
-
       state.cashCounts = state.cashCounts || [];
       state.cashCounts.push({
         id: 'cc_' + Date.now(),
@@ -4199,7 +4044,6 @@
         diff,
         notes: document.getElementById('cc-notes').value.trim()
       });
-
       saveState();
       playSound('sale');
       closeModal('modal-cash-count');
@@ -4227,16 +4071,17 @@
       if (type === 'Ingreso') {
         catSelect.innerHTML = `
           <option value="Otros Ingresos">Otros Ingresos</option>
-          <option value="Ventas">Ventas Directas</option>
+          <option value="Ventas">Venta Directa</option>
+          <option value="Ajuste Capital / Inventario">Ajuste Capital / Inventario</option>
         `;
       } else {
         catSelect.innerHTML = `
-          <option value="Servicios Públicos">Servicios Públicos (Luz/Agua/Tel)</option>
-          <option value="Alquiler de Local">Alquiler de Local</option>
-          <option value="Transporte y Fletes">Transporte y Fletes</option>
+          <option value="Servicios Básicos (Luz/Agua/Internet)">Servicios Básicos (Luz/Agua/Internet)</option>
+          <option value="Alquiler / Local">Alquiler / Local</option>
           <option value="Sueldos y Salarios">Sueldos y Salarios</option>
-          <option value="Mantenimiento y Varios">Mantenimiento y Varios</option>
+          <option value="Transporte / Combustible">Transporte / Combustible</option>
           <option value="Compra de Mercadería">Compra de Mercadería</option>
+          <option value="Mantenimiento y Varios">Mantenimiento y Varios</option>
         `;
       }
       openModal('modal-movement');
@@ -4270,35 +4115,29 @@
     }
 
     // =========================================================================
-    // CLIENTES Y FIADOS
+    // FIADOS (CLIENTES - CRUD COMPLETO + WHATSAPP)
     // =========================================================================
     function renderFiados() {
       const f = computeFinancials();
-      const activeDebtors = state.clients.filter(c => getClientStats(c).pending > 0).length;
-
+      const activeDebtors = state.clients.filter(c => getClientStats(c).pending > 0);
       document.getElementById('fiados-summary-banner').innerHTML = `
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <span class="text-xs font-bold uppercase text-slate-400">Total por Cobrar (Fiados)</span>
+          <span class="text-xs font-bold uppercase text-slate-400">Total por Cobrar</span>
           <div class="text-2xl font-extrabold text-orange-600 tabular-nums mt-1">${formatL(f.totalReceivable)}</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <span class="text-xs font-bold uppercase text-slate-400">Clientes con Saldo</span>
-          <div class="text-2xl font-extrabold text-slate-900 mt-1">${activeDebtors} <span class="text-sm font-medium text-slate-400">de ${state.clients.length}</span></div>
+          <span class="text-xs font-bold uppercase text-slate-400">Clientes con Saldo Pendiente</span>
+          <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">${activeDebtors.length} de ${state.clients.length}</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase text-slate-400">Cobro Rápido</span>
-            <p class="text-xs text-slate-500 mt-0.5">Abono parcial o total a caja/banco</p>
-          </div>
-          <button onclick="openQuickFiadoAbono()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs">
-            + Registrar Abono
-          </button>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <span class="text-xs font-bold uppercase text-slate-400">Límite Global Asignado</span>
+          <div class="text-2xl font-extrabold text-slate-700 tabular-nums mt-1">${formatL(state.clients.reduce((s, c) => s + (Number(c.limit) || 0), 0))}</div>
         </div>
       `;
 
       const grid = document.getElementById('clients-grid');
       if (state.clients.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay clientes registrados. Haz clic en "Nuevo Cliente" para agregar uno con su fiado inicial.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay clientes registrados. Crea el primero con "Nuevo Cliente".</div>`;
         return;
       }
 
@@ -4306,79 +4145,82 @@
         const st = getClientStats(c);
         const pct = c.limit > 0 ? Math.min(100, (st.pending / c.limit) * 100) : 0;
         const waPhone = formatWhatsAppPhone(c.phone);
-        const bizName = state.businessName || 'Control de Negocio HN';
-        const waMsg = encodeURIComponent(`Hola ${c.name}, le saludamos de *${bizName}* para recordarle que su saldo pendiente de fiado es de ${formatL(st.pending)}. ¡Muchas gracias!`);
-        const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${waMsg}` : `https://wa.me/?text=${waMsg}`;
-
+        const waMsg = encodeURIComponent(`Hola ${c.name}, le saludamos de ${state.businessName || 'nuestro negocio'}. Le recordamos amablemente su saldo pendiente de fiado por ${formatL(st.pending)}. ¡Muchas gracias!`);
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between space-y-4">
             <div>
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <h4 class="font-extrabold text-base text-slate-900 truncate">${c.name}</h4>
-                  <span class="text-xs text-slate-400 block">${c.phone || 'Sin teléfono'}${c.address ? ` • ${c.address}` : ''}</span>
-                  ${c.notes ? `<span class="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded mt-1 inline-block">${c.notes}</span>` : ''}
+                  <p class="text-xs text-slate-500">${c.phone || 'Sin teléfono'}${c.address ? ` • ${c.address}` : ''}</p>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button onclick="openClientModal('${c.id}')" title="Editar cliente / fiado inicial" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition">
+                  <button onclick="openClientModal('${c.id}')" title="Editar cliente" class="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                   </button>
-                  <button onclick="confirmDeleteClient('${c.id}', '${c.name.replace(/'/g, "\\'")}')" title="Eliminar cliente" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                  <button onclick="confirmDeleteClient('${c.id}', '${c.name.replace(/'/g, "\\'")}')" title="Eliminar cliente" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                   </button>
                 </div>
               </div>
 
-              <div class="mt-3 bg-slate-50 rounded-xl p-3 border border-slate-100">
-                <div class="flex justify-between items-baseline">
-                  <span class="text-xs font-semibold text-slate-500">Saldo Pendiente</span>
-                  <span class="text-xl font-extrabold tabular-nums ${st.pending > 0 ? 'text-orange-600' : 'text-emerald-700'}">${formatL(st.pending)}</span>
+              <div class="mt-3 flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">Saldo Pendiente:</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold tabular-nums ${st.pending > 0 ? 'bg-orange-100 text-orange-800' : 'bg-emerald-100 text-emerald-800'}">
+                  ${st.pending > 0 ? formatL(st.pending) : 'Solvente (L 0.00)'}
+                </span>
+              </div>
+
+              <div class="mt-3 space-y-1">
+                <div class="flex justify-between text-[11px] font-semibold text-slate-500">
+                  <span>Crédito usado</span>
+                  <span class="tabular-nums">${formatL(st.pending)} / ${formatL(c.limit)}</span>
                 </div>
-                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-2">
-                  <div class="h-full ${pct > 85 ? 'bg-rose-500' : 'bg-orange-500'}" style="width: ${pct}%"></div>
-                </div>
-                <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 tabular-nums">
-                  <span>Fiado inicial: ${formatL(st.initialDebt)}</span>
-                  <span>Límite: ${formatL(c.limit)}</span>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${pct >= 90 ? 'bg-rose-500' : 'bg-amber-500'} rounded-full" style="width: ${pct}%"></div>
                 </div>
               </div>
+              ${st.initialDebt > 0 ? `<p class="text-[11px] text-amber-800 font-semibold mt-2">Fiado inicial registrado: ${formatL(st.initialDebt)}</p>` : ''}
+              ${c.notes ? `<p class="text-xs text-slate-500 mt-1 italic">"${c.notes}"</p>` : ''}
             </div>
 
-            <div class="grid grid-cols-3 gap-2 pt-1">
-              <button onclick="openQuickFiadoAbono('${c.id}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1">
-                <i data-lucide="hand-coins" class="w-3.5 h-3.5"></i> Abonar
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+              <button onclick="openClientAbonoModal('${c.id}')" ${st.pending <= 0 ? 'disabled' : ''} class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white transition">
+                Abonar
               </button>
-              <button onclick="openClientHistory('${c.id}')" class="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
-                <i data-lucide="list" class="w-3.5 h-3.5"></i> Historial
+              <button onclick="openClientHistoryModal('${c.id}')" class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Historial
               </button>
-              <a href="${waUrl}" target="_blank" rel="noopener" class="py-2 px-2 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
-                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Cobrar
-              </a>
+              ${waPhone ? `
+                <a href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank" rel="noopener" title="Enviar estado de cuenta por WhatsApp" class="py-2 px-3 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center gap-1 transition">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </a>
+              ` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function openClientModal(clientId = null) {
-      document.getElementById('client-id').value = clientId || '';
-      if (clientId) {
-        const c = state.clients.find(x => x.id === clientId);
+    function openClientModal(id = null) {
+      document.getElementById('client-id').value = id || '';
+      if (id) {
+        const c = state.clients.find(x => x.id === id);
         if (c) {
-          document.getElementById('modal-client-title').textContent = 'Editar Cliente y Fiado Inicial';
-          document.getElementById('client-name').value = c.name || '';
+          document.getElementById('modal-client-title').textContent = 'Editar Cliente';
+          document.getElementById('client-name').value = c.name;
           document.getElementById('client-phone').value = c.phone || '';
-          document.getElementById('client-address').value = c.address || '';
           document.getElementById('client-limit').value = c.limit ?? 1000;
-          document.getElementById('client-initial-debt').value = c.initialDebt ?? 0;
+          document.getElementById('client-address').value = c.address || '';
+          document.getElementById('client-initial-debt').value = Number(c.initialDebt) || 0;
           document.getElementById('client-notes').value = c.notes || '';
         }
       } else {
         document.getElementById('modal-client-title').textContent = 'Nuevo Cliente';
         document.getElementById('client-name').value = '';
         document.getElementById('client-phone').value = '';
-        document.getElementById('client-address').value = '';
         document.getElementById('client-limit').value = 1000;
+        document.getElementById('client-address').value = '';
         document.getElementById('client-initial-debt').value = 0;
         document.getElementById('client-notes').value = '';
       }
@@ -4391,18 +4233,15 @@
       const payload = {
         name: document.getElementById('client-name').value.trim(),
         phone: document.getElementById('client-phone').value.trim(),
-        address: document.getElementById('client-address').value.trim(),
         limit: Number(document.getElementById('client-limit').value) || 0,
+        address: document.getElementById('client-address').value.trim(),
         initialDebt: Math.max(0, Number(document.getElementById('client-initial-debt').value) || 0),
         notes: document.getElementById('client-notes').value.trim()
       };
-
       if (id) {
         const idx = state.clients.findIndex(c => c.id === id);
-        if (idx !== -1) {
-          state.clients[idx] = { ...state.clients[idx], ...payload };
-          showToast('Cliente actualizado');
-        }
+        if (idx !== -1) state.clients[idx] = { ...state.clients[idx], ...payload };
+        showToast('Cliente actualizado');
       } else {
         state.clients.push({
           id: 'c_' + Date.now(),
@@ -4411,14 +4250,13 @@
         });
         showToast('Cliente registrado');
       }
-
       saveState();
       closeModal('modal-client');
       renderAll();
     }
 
     function confirmDeleteClient(id, name) {
-      askConfirm('Eliminar cliente', `¿Deseas eliminar a "${name}" y su registro de fiados?`, () => {
+      askConfirm('Eliminar cliente', `¿Deseas eliminar a "${name}" y su historial de fiados?`, () => {
         state.clients = state.clients.filter(c => c.id !== id);
         saveState();
         renderAll();
@@ -4426,17 +4264,22 @@
       });
     }
 
-    function openQuickFiadoAbono(clientId = null) {
-      if (state.clients.length === 0) {
-        showToast('Primero crea un cliente', 'warning');
+    function openQuickFiadoAbono() {
+      const debtors = state.clients.filter(c => getClientStats(c).pending > 0);
+      if (debtors.length === 0) {
+        showToast('Ningún cliente tiene saldo pendiente', 'warning');
         return;
       }
-      const sel = document.getElementById('abono-client-select');
-      sel.innerHTML = state.clients.map(c => {
+      openClientAbonoModal(debtors[0].id);
+    }
+
+    function openClientAbonoModal(clientId) {
+      const select = document.getElementById('abono-client-select');
+      select.innerHTML = state.clients.map(c => {
         const st = getClientStats(c);
-        return `<option value="${c.id}">${c.name} (Saldo: ${formatL(st.pending)})</option>`;
+        return `<option value="${c.id}">${c.name} (Debe: ${formatL(st.pending)})</option>`;
       }).join('');
-      if (clientId) sel.value = clientId;
+      if (clientId) select.value = clientId;
       updateClientAbonoBalance();
       openModal('modal-client-abono');
     }
@@ -4444,9 +4287,9 @@
     function updateClientAbonoBalance() {
       const id = document.getElementById('abono-client-select').value;
       const client = state.clients.find(c => c.id === id);
-      const st = client ? getClientStats(client) : { pending: 0 };
-      document.getElementById('abono-client-pending').textContent = formatL(st.pending);
-      document.getElementById('abono-client-amount').value = st.pending > 0 ? st.pending.toFixed(2) : '';
+      const pending = client ? getClientStats(client).pending : 0;
+      document.getElementById('abono-client-pending').textContent = formatL(pending);
+      document.getElementById('abono-client-amount').value = pending > 0 ? pending.toFixed(2) : '';
     }
 
     function saveClientAbono(e) {
@@ -4455,7 +4298,13 @@
       const amount = Number(document.getElementById('abono-client-amount').value) || 0;
       const method = document.getElementById('abono-client-method').value;
       const client = state.clients.find(c => c.id === id);
-      if (!client) return;
+      if (!client || amount <= 0) return;
+
+      const st = getClientStats(client);
+      if (amount > st.pending + 0.01) {
+        showToast('El abono supera el saldo pendiente', 'error');
+        return;
+      }
 
       const dateStr = todayISO();
       client.history = client.history || [];
@@ -4472,7 +4321,7 @@
         date: dateStr,
         type: 'Ingreso',
         subtype: 'Abono Fiado',
-        concept: `Abono de cliente: ${client.name}`,
+        concept: `Abono Fiado - ${client.name}`,
         category: 'Cobro de Fiados',
         method,
         amount,
@@ -4483,77 +4332,67 @@
       playSound('sale');
       closeModal('modal-client-abono');
       renderAll();
-      showToast(`Abono de ${formatL(amount)} registrado`);
+      showToast(`Abono de ${formatL(amount)} registrado a ${client.name}`);
     }
 
-    function openClientHistory(clientId) {
+    function openClientHistoryModal(clientId) {
       const client = state.clients.find(c => c.id === clientId);
       if (!client) return;
       const st = getClientStats(client);
       document.getElementById('history-client-name').textContent = client.name;
-      document.getElementById('history-client-sub').textContent = `Saldo pendiente: ${formatL(st.pending)} • Fiado inicial: ${formatL(st.initialDebt)} • Abonado: ${formatL(st.totalAbonado)}`;
+      document.getElementById('history-client-sub').textContent = `Saldo pendiente: ${formatL(st.pending)} • Total fiado: ${formatL(st.totalFiado)} • Abonado: ${formatL(st.totalAbonado)}`;
 
       const list = document.getElementById('history-client-list');
       const items = [...(client.history || [])].reverse();
-      if (items.length === 0 && st.initialDebt === 0) {
-        list.innerHTML = `<div class="text-center text-slate-400 py-6">Sin movimientos registrados para este cliente.</div>`;
-      } else {
-        const initRow = st.initialDebt > 0 ? `
-          <div class="flex items-center justify-between p-3 rounded-xl bg-amber-50/70 border border-amber-200/70">
-            <div>
-              <span class="text-xs font-bold text-amber-900">Fiado Inicial</span>
-              <p class="text-xs text-amber-800 mt-0.5">Saldo pendiente al registrar/editar cliente</p>
-            </div>
-            <span class="font-extrabold text-xs tabular-nums text-amber-900">+${formatL(st.initialDebt)}</span>
-          </div>
-        ` : '';
+      const initCard = st.initialDebt > 0
+        ? `<div class="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <div><span class="text-xs font-extrabold text-amber-900">Fiado Inicial de Arranque</span></div>
+            <span class="font-extrabold tabular-nums text-amber-900">+${formatL(st.initialDebt)}</span>
+          </div>`
+        : '';
 
-        list.innerHTML = initRow + items.map(h => `
+      if (items.length === 0 && !initCard) {
+        list.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">Sin historial de movimientos.</div>`;
+      } else {
+        list.innerHTML = items.map(h => `
           <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
             <div>
-              <span class="text-xs font-bold ${h.type === 'Abono' ? 'text-emerald-700' : 'text-orange-700'}">${h.type}</span>
-              <span class="text-[11px] text-slate-400 ml-2">${h.date}</span>
-              <p class="text-xs text-slate-700 mt-0.5">${h.detail}</p>
+              <span class="text-[11px] font-bold text-slate-400">${h.date}</span>
+              <div class="text-xs font-bold text-slate-800">${h.detail}</div>
             </div>
-            <span class="font-extrabold text-xs tabular-nums ${h.type === 'Abono' ? 'text-emerald-600' : 'text-orange-600'}">
+            <span class="text-xs font-extrabold tabular-nums ${h.type === 'Abono' ? 'text-emerald-600' : 'text-orange-600'}">
               ${h.type === 'Abono' ? '-' : '+'}${formatL(h.amount)}
             </span>
           </div>
-        `).join('');
+        `).join('') + initCard;
       }
       openModal('modal-client-history');
     }
 
     // =========================================================================
-    // PROVEEDORES
+    // PROVEEDORES (CRUD COMPLETO + COMPRA DE INVENTARIO MULTI-PRODUCTO)
     // =========================================================================
     function renderSuppliers() {
       const f = computeFinancials();
-      const pendingCount = state.suppliers.filter(s => getSupplierStats(s).pending > 0).length;
-
+      const activeSuppliers = state.suppliers.filter(s => getSupplierStats(s).pending > 0);
       document.getElementById('suppliers-summary-banner').innerHTML = `
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <span class="text-xs font-bold uppercase text-slate-400">Total por Pagar</span>
+          <span class="text-xs font-bold uppercase text-slate-400">Deuda Total a Proveedores</span>
           <div class="text-2xl font-extrabold text-rose-600 tabular-nums mt-1">${formatL(f.totalPayable)}</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <span class="text-xs font-bold uppercase text-slate-400">Proveedores con Deuda</span>
-          <div class="text-2xl font-extrabold text-slate-900 mt-1">${pendingCount} <span class="text-sm font-medium text-slate-400">de ${state.suppliers.length}</span></div>
+          <span class="text-xs font-bold uppercase text-slate-400">Proveedores con Saldo</span>
+          <div class="text-2xl font-extrabold text-slate-900 tabular-nums mt-1">${activeSuppliers.length} de ${state.suppliers.length}</div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase text-slate-400">Pago a Proveedor</span>
-            <p class="text-xs text-slate-500 mt-0.5">Descuenta de Caja o Banco</p>
-          </div>
-          <button onclick="openQuickSupplierAbono()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs">
-            + Abonar Deuda
-          </button>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <span class="text-xs font-bold uppercase text-slate-400">Liquidez Disponible</span>
+          <div class="text-2xl font-extrabold text-emerald-600 tabular-nums mt-1">${formatL(f.totalLiquidity)}</div>
         </div>
       `;
 
       const grid = document.getElementById('suppliers-grid');
       if (state.suppliers.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay proveedores registrados. Haz clic en "Nuevo Proveedor" para agregar uno con su deuda inicial.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay proveedores registrados. Crea uno con "Nuevo Proveedor".</div>`;
         return;
       }
 
@@ -4565,40 +4404,40 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <h4 class="font-extrabold text-base text-slate-900 truncate">${s.name}</h4>
-                  <span class="text-xs text-slate-400 block">${s.phone || 'Sin contacto'}${s.address ? ` • ${s.address}` : ''}</span>
-                  ${s.notes ? `<span class="text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded mt-1 inline-block">${s.notes}</span>` : ''}
+                  <p class="text-xs text-slate-500">${s.phone || 'Sin teléfono'}${s.address ? ` • ${s.address}` : ''}</p>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button onclick="openSupplierModal('${s.id}')" title="Editar proveedor / deuda inicial" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition">
+                  <button onclick="openSupplierModal('${s.id}')" title="Editar proveedor" class="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                   </button>
-                  <button onclick="confirmDeleteSupplier('${s.id}', '${s.name.replace(/'/g, "\\'")}')" title="Eliminar proveedor" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                  <button onclick="confirmDeleteSupplier('${s.id}', '${s.name.replace(/'/g, "\\'")}')" title="Eliminar proveedor" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                   </button>
                 </div>
               </div>
 
-              <div class="mt-3 bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-1">
-                <div class="flex justify-between items-baseline">
-                  <span class="text-xs font-semibold text-slate-500">Saldo Pendiente</span>
-                  <span class="text-xl font-extrabold tabular-nums ${st.pending > 0 ? 'text-rose-600' : 'text-emerald-700'}">${formatL(st.pending)}</span>
-                </div>
-                <div class="flex justify-between text-[11px] text-slate-400 pt-1 tabular-nums">
-                  <span>Deuda inicial: ${formatL(st.initialDebt)}</span>
-                  <span>Pagado: ${formatL(st.totalPaid)}</span>
-                </div>
+              <div class="mt-3 flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">Deuda Pendiente:</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold tabular-nums ${st.pending > 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+                  ${st.pending > 0 ? formatL(st.pending) : 'Al día (L 0.00)'}
+                </span>
               </div>
+              <div class="mt-3 text-xs text-slate-500 space-y-1">
+                ${st.initialDebt > 0 ? `<div class="flex justify-between text-rose-800 font-semibold"><span>Deuda inicial:</span><span class="tabular-nums">${formatL(st.initialDebt)}</span></div>` : ''}
+                <div class="flex justify-between"><span>Total comprado crédito:</span><span class="font-bold text-slate-700 tabular-nums">${formatL(st.totalCredit)}</span></div>
+                <div class="flex justify-between"><span>Total abonado:</span><span class="font-bold text-emerald-600 tabular-nums">${formatL(st.totalPaid)}</span></div>
+              </div>
+              ${s.notes ? `<p class="text-xs text-slate-500 mt-2 italic">"${s.notes}"</p>` : ''}
             </div>
-
-            <div class="grid grid-cols-3 gap-1.5 pt-1">
-              <button onclick="openSupplierInventoryPurchaseModal('${s.id}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> Comprar
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+              <button onclick="openSupplierInventoryPurchaseModal('${s.id}')" class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                + Surtir Stock
               </button>
-              <button onclick="openQuickSupplierAbono('${s.id}')" class="py-2 px-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="banknote" class="w-3.5 h-3.5 text-amber-400"></i> Abonar
+              <button onclick="openSupplierAbonoModal('${s.id}')" ${st.pending <= 0 ? 'disabled' : ''} class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white transition">
+                Abonar
               </button>
-              <button onclick="openSupplierPurchaseModal('${s.id}')" class="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i> Crédito
+              <button onclick="openSupplierPurchaseModal('${s.id}')" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                + Factura
               </button>
             </div>
           </div>
@@ -4606,16 +4445,16 @@
       }).join('');
     }
 
-    function openSupplierModal(supId = null) {
-      document.getElementById('sup-id').value = supId || '';
-      if (supId) {
-        const s = state.suppliers.find(x => x.id === supId);
+    function openSupplierModal(id = null) {
+      document.getElementById('sup-id').value = id || '';
+      if (id) {
+        const s = state.suppliers.find(x => x.id === id);
         if (s) {
-          document.getElementById('modal-supplier-title').textContent = 'Editar Proveedor y Deuda Inicial';
-          document.getElementById('sup-name').value = s.name || '';
+          document.getElementById('modal-supplier-title').textContent = 'Editar Proveedor';
+          document.getElementById('sup-name').value = s.name;
           document.getElementById('sup-phone').value = s.phone || '';
           document.getElementById('sup-address').value = s.address || '';
-          document.getElementById('sup-initial-debt').value = s.initialDebt ?? 0;
+          document.getElementById('sup-initial-debt').value = Number(s.initialDebt) || 0;
           document.getElementById('sup-notes').value = s.notes || '';
         }
       } else {
@@ -4639,29 +4478,25 @@
         initialDebt: Math.max(0, Number(document.getElementById('sup-initial-debt').value) || 0),
         notes: document.getElementById('sup-notes').value.trim()
       };
-
       if (id) {
         const idx = state.suppliers.findIndex(s => s.id === id);
-        if (idx !== -1) {
-          state.suppliers[idx] = { ...state.suppliers[idx], ...payload };
-          showToast('Proveedor actualizado');
-        }
+        if (idx !== -1) state.suppliers[idx] = { ...state.suppliers[idx], ...payload };
+        showToast('Proveedor actualizado');
       } else {
         state.suppliers.push({
           id: 's_' + Date.now(),
           ...payload,
           history: []
         });
-        showToast('Proveedor guardado');
+        showToast('Proveedor agregado');
       }
-
       saveState();
       closeModal('modal-supplier');
       renderAll();
     }
 
     function confirmDeleteSupplier(id, name) {
-      askConfirm('Eliminar proveedor', `¿Deseas eliminar a "${name}" y su historial de crédito?`, () => {
+      askConfirm('Eliminar proveedor', `¿Deseas eliminar a "${name}" y su historial de compras?`, () => {
         state.suppliers = state.suppliers.filter(s => s.id !== id);
         saveState();
         renderAll();
@@ -4669,55 +4504,22 @@
       });
     }
 
-    function openSupplierPurchaseModal(supId = null) {
+    // =========================================================================
+    // COMPRA DE INVENTARIO MULTI-PRODUCTO A PROVEEDOR (ORDEN ALFABÉTICO)
+    // =========================================================================
+    function openSupplierInventoryPurchaseModal(preselectedSupplierId = null) {
       if (state.suppliers.length === 0) {
-        showToast('Primero crea un proveedor', 'warning');
-        return;
-      }
-      const sel = document.getElementById('sup-purch-select');
-      sel.innerHTML = state.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-      if (supId) sel.value = supId;
-      document.getElementById('sup-purch-note').value = '';
-      document.getElementById('sup-purch-amount').value = '';
-      openModal('modal-supplier-purchase');
-    }
-
-    function saveSupplierCreditPurchase(e) {
-      e.preventDefault();
-      const id = document.getElementById('sup-purch-select').value;
-      const note = document.getElementById('sup-purch-note').value.trim();
-      const amount = Number(document.getElementById('sup-purch-amount').value) || 0;
-      const sup = state.suppliers.find(s => s.id === id);
-      if (!sup) return;
-
-      sup.history = sup.history || [];
-      sup.history.push({
-        id: 'sh_' + Date.now(),
-        date: todayISO(),
-        type: 'Compra Crédito',
-        detail: note,
-        amount
-      });
-
-      saveState();
-      closeModal('modal-supplier-purchase');
-      renderAll();
-      showToast(`Deuda de ${formatL(amount)} registrada a ${sup.name}`);
-    }
-
-    function openSupplierInventoryPurchaseModal(supId = null) {
-      if (state.suppliers.length === 0) {
-        showToast('Primero crea un proveedor', 'warning');
+        showToast('Primero crea un proveedor en esta sección', 'warning');
         return;
       }
       if (state.products.length === 0) {
-        showToast('Primero crea productos en Inventario', 'warning');
+        showToast('Primero crea productos en Inventario para surtirlos', 'warning');
         return;
       }
 
       const supSel = document.getElementById('sup-inv-supplier');
       supSel.innerHTML = state.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-      if (supId) supSel.value = supId;
+      if (preselectedSupplierId) supSel.value = preselectedSupplierId;
 
       document.getElementById('sup-inv-payment').value = 'Transferencia';
       document.getElementById('sup-inv-date').value = todayISO();
@@ -4732,30 +4534,30 @@
 
     function renderSupInvProductOptions() {
       const q = (document.getElementById('sup-inv-search')?.value || '').toLowerCase().trim();
-      const sel = document.getElementById('sup-inv-product-select');
-      const hint = document.getElementById('sup-inv-catalog-hint');
-
-      const sorted = sortProductsAlpha(state.products.filter(p =>
+      const sortedFiltered = sortProductsAlpha(state.products.filter(p =>
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         (p.barcode || '').toLowerCase().includes(q)
       ));
 
-      if (hint) hint.textContent = `${sorted.length} disponibles`;
+      const hintEl = document.getElementById('sup-inv-catalog-hint');
+      if (hintEl) hintEl.textContent = `${sortedFiltered.length} producto${sortedFiltered.length === 1 ? '' : 's'}`;
 
-      if (sorted.length === 0) {
-        sel.innerHTML = `<option value="">Sin coincidencias...</option>`;
+      const select = document.getElementById('sup-inv-product-select');
+      if (sortedFiltered.length === 0) {
+        select.innerHTML = `<option value="">Sin productos coincidentes...</option>`;
         return;
       }
 
-      sel.innerHTML = sorted.map(p =>
+      select.innerHTML = sortedFiltered.map(p =>
         `<option value="${p.id}">${p.name} (Stock: ${p.stock} • Costo: ${formatL(p.cost)})</option>`
       ).join('');
     }
 
     function addProductToSupInvCart() {
       const prodId = document.getElementById('sup-inv-product-select').value;
+      if (!prodId) return;
       const prod = state.products.find(p => p.id === prodId);
       if (!prod) return;
 
@@ -4767,80 +4569,82 @@
           productId: prod.id,
           name: prod.name,
           sku: prod.sku,
+          currentStock: prod.stock,
           prevCost: Number(prod.cost) || 0,
-          unitCost: Number(prod.cost) || 0,
           salePrice: Number(prod.price) || 0,
-          qty: 1
+          qty: 1,
+          unitCost: Number(prod.cost) || 0
         });
       }
       renderSupInvCart();
     }
 
-    function updateSupInvItemQty(idx, rawVal) {
-      if (!supInvCart[idx]) return;
-      const qty = Math.max(1, parseInt(rawVal, 10) || 1);
-      supInvCart[idx].qty = qty;
+    function updateSupInvCartItem(productId, field, rawVal) {
+      const item = supInvCart.find(x => x.productId === productId);
+      if (!item) return;
+      if (field === 'qty') {
+        item.qty = Math.max(1, parseInt(rawVal, 10) || 1);
+      } else if (field === 'unitCost') {
+        item.unitCost = Math.max(0, Number(rawVal) || 0);
+      }
       renderSupInvCart();
     }
 
-    function updateSupInvItemCost(idx, rawVal) {
-      if (!supInvCart[idx]) return;
-      const cost = Math.max(0, Number(rawVal) || 0);
-      supInvCart[idx].unitCost = cost;
-      renderSupInvCart();
-    }
-
-    function removeSupInvItem(idx) {
-      supInvCart.splice(idx, 1);
+    function removeSupInvCartItem(productId) {
+      supInvCart = supInvCart.filter(x => x.productId !== productId);
       renderSupInvCart();
     }
 
     function renderSupInvCart() {
       const list = document.getElementById('sup-inv-items-list');
       const countEl = document.getElementById('sup-inv-items-count');
-      if (countEl) {
-        countEl.textContent = `${supInvCart.length} producto${supInvCart.length === 1 ? '' : 's'}`;
-      }
+      countEl.textContent = `${supInvCart.length} producto${supInvCart.length === 1 ? '' : 's'}`;
 
       if (supInvCart.length === 0) {
-        list.innerHTML = `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-5 text-center text-xs text-slate-400">Busca y selecciona productos arriba para armar la compra de inventario.</div>`;
+        list.innerHTML = `
+          <div class="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400">
+            Selecciona productos arriba (ordenados alfabéticamente) y presiona <strong>+ Agregar</strong>.
+          </div>
+        `;
         updateSupInvPurchaseSummary();
         return;
       }
 
-      list.innerHTML = supInvCart.map((item, idx) => {
-        const sub = item.qty * item.unitCost;
-        const diff = item.unitCost - item.prevCost;
-        let diffTag = `<span class="text-[10px] text-slate-400">Igual al costo anterior</span>`;
-        if (diff > 0.005) {
-          diffTag = `<span class="text-[10px] font-extrabold text-rose-600">▲ Subió +${formatL(diff)}</span>`;
-        } else if (diff < -0.005) {
-          diffTag = `<span class="text-[10px] font-extrabold text-emerald-600">▼ Bajó -${formatL(Math.abs(diff))}</span>`;
-        }
+      list.innerHTML = supInvCart.map(item => {
+        const lineTotal = item.qty * item.unitCost;
+        const costDiff = item.unitCost - item.prevCost;
+        const diffTag = Math.abs(costDiff) < 0.005
+          ? `<span class="text-slate-400">Igual que antes</span>`
+          : costDiff > 0
+          ? `<span class="text-rose-600 font-bold">▲ +${formatL(costDiff)} vs anterior (${formatL(item.prevCost)})</span>`
+          : `<span class="text-emerald-600 font-bold">▼ -${formatL(Math.abs(costDiff))} vs anterior (${formatL(item.prevCost)})</span>`;
 
         return `
-          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
+          <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="font-bold text-xs sm:text-sm text-slate-900 truncate">${item.name}</div>
-                <div class="text-[11px] text-slate-500">Costo anterior: ${formatL(item.prevCost)} • Venta: ${formatL(item.salePrice)} • ${diffTag}</div>
+                <div class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${item.name}</div>
+                <div class="text-[11px] text-slate-500">
+                  Stock actual: <strong>${item.currentStock}</strong> → Nuevo: <strong class="text-emerald-700">${item.currentStock + item.qty}</strong> • Venta: ${formatL(item.salePrice)}
+                </div>
+                <div class="text-[10px] mt-0.5">${diffTag}</div>
               </div>
-              <button type="button" onclick="removeSupInvItem(${idx})" title="Quitar producto" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg shrink-0">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <button type="button" onclick="removeSupInvCartItem('${item.productId}')" title="Quitar línea" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg">
+                <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>
-            <div class="grid grid-cols-3 gap-2 items-end">
+            <div class="grid grid-cols-3 gap-2 items-end pt-1 border-t border-slate-200/60">
               <div>
-                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Cantidad</label>
-                <input type="number" min="1" step="1" value="${item.qty}" onchange="updateSupInvItemQty(${idx}, this.value)" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold tabular-nums text-center" />
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Cantidad (+)</label>
+                <input type="number" min="1" step="1" value="${item.qty}" onchange="updateSupInvCartItem('${item.productId}', 'qty', this.value)" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold tabular-nums text-center" />
               </div>
               <div>
-                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Precio Costo (L)</label>
-                <input type="number" min="0" step="0.01" value="${item.unitCost.toFixed(2)}" onchange="updateSupInvItemCost(${idx}, this.value)" class="w-full px-2.5 py-1.5 bg-amber-50/80 border border-amber-300 rounded-lg text-xs font-extrabold tabular-nums text-right" />
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Nuevo Costo (L)</label>
+                <input type="number" min="0" step="0.01" value="${item.unitCost.toFixed(2)}" onchange="updateSupInvCartItem('${item.productId}', 'unitCost', this.value)" class="w-full px-2.5 py-1.5 bg-amber-50/70 border border-amber-300 rounded-lg text-xs font-extrabold tabular-nums text-right" />
               </div>
-              <div class="text-right pb-1">
-                <span class="block text-[10px] font-bold uppercase text-slate-400">Subtotal</span>
-                <span class="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">${formatL(sub)}</span>
+              <div class="text-right">
+                <span class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Subtotal</span>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">${formatL(lineTotal)}</span>
               </div>
             </div>
           </div>
@@ -4853,26 +4657,24 @@
 
     function updateSupInvPurchaseSummary() {
       const total = supInvCart.reduce((acc, item) => acc + (item.qty * item.unitCost), 0);
-      const payment = document.getElementById('sup-inv-payment')?.value || 'Transferencia';
-      const totalEl = document.getElementById('sup-inv-total');
+      document.getElementById('sup-inv-total').textContent = formatL(total);
+
+      const method = document.getElementById('sup-inv-payment').value;
       const box = document.getElementById('sup-inv-summary-box');
-      const impactEl = document.getElementById('sup-inv-impact-text');
+      const impact = document.getElementById('sup-inv-impact-text');
 
-      if (totalEl) totalEl.textContent = formatL(total);
-      if (!box || !impactEl) return;
-
-      if (payment === 'Credito') {
-        box.className = 'bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1.5 text-xs';
-        impactEl.className = 'font-semibold text-rose-800';
-        impactEl.textContent = 'Sumará el stock, actualizará costos y cargará el total a Cuentas por Pagar (Deuda con el proveedor). No descuenta caja/banco hoy.';
-      } else if (payment === 'Efectivo') {
-        box.className = 'bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1.5 text-xs';
-        impactEl.className = 'font-semibold text-amber-900';
-        impactEl.textContent = 'Sumará el stock, actualizará costos y descontará el total de Efectivo en Caja.';
-      } else {
+      if (method === 'Transferencia') {
+        box.className = 'bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-1.5 text-xs';
+        impact.className = 'font-semibold text-sky-900';
+        impact.textContent = 'Se sumará el stock al inventario, se actualizarán los precios de costo y se descontará de Banco / Transferencias.';
+      } else if (method === 'Efectivo') {
         box.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-1.5 text-xs';
-        impactEl.className = 'font-semibold text-emerald-800';
-        impactEl.textContent = 'Sumará el stock, actualizará costos y descontará el total de Banco / Transferencias.';
+        impact.className = 'font-semibold text-emerald-900';
+        impact.textContent = 'Se sumará el stock al inventario, se actualizarán los precios de costo y se descontará de Efectivo en Caja.';
+      } else {
+        box.className = 'bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1.5 text-xs';
+        impact.className = 'font-semibold text-rose-900';
+        impact.textContent = 'Se sumará el stock al inventario, se actualizarán los precios de costo y se agregará como Deuda al Crédito con este proveedor.';
       }
     }
 
@@ -4886,12 +4688,9 @@
 
       const supId = document.getElementById('sup-inv-supplier').value;
       const sup = state.suppliers.find(s => s.id === supId);
-      if (!sup) {
-        showToast('Selecciona un proveedor válido', 'error');
-        return;
-      }
+      if (!sup) return;
 
-      const payment = document.getElementById('sup-inv-payment').value;
+      const method = document.getElementById('sup-inv-payment').value;
       const dateStr = document.getElementById('sup-inv-date').value || todayISO();
       const refNote = document.getElementById('sup-inv-note').value.trim();
 
@@ -4900,29 +4699,18 @@
 
       supInvCart.forEach(item => {
         const prod = state.products.find(p => p.id === item.productId);
-        const lineTotal = item.qty * item.unitCost;
-        totalAmount += lineTotal;
-        summaryParts.push(`${item.qty}x ${item.name} (${formatL(item.unitCost)})`);
-
         if (prod) {
           prod.stock = Math.max(0, (Number(prod.stock) || 0) + item.qty);
-          prod.cost = Number(item.unitCost) || 0;
+          prod.cost = item.unitCost;
         }
+        const lineTotal = item.qty * item.unitCost;
+        totalAmount += lineTotal;
+        summaryParts.push(`${item.qty}x ${item.name} (${formatL(item.unitCost)} c/u)`);
       });
 
-      totalAmount = Number(totalAmount.toFixed(2));
-      const detailText = `${refNote ? refNote + ' • ' : ''}${summaryParts.join(', ')}`;
+      const detailStr = (refNote ? `${refNote}: ` : '') + summaryParts.join(', ');
 
-      if (payment === 'Credito') {
-        sup.history = sup.history || [];
-        sup.history.push({
-          id: 'sh_' + Date.now(),
-          date: dateStr,
-          type: 'Compra Crédito',
-          detail: `Compra inventario: ${detailText}`,
-          amount: totalAmount
-        });
-      } else {
+      if (method === 'Transferencia' || method === 'Efectivo') {
         state.movements.push({
           id: 'm_' + Date.now(),
           date: dateStr,
@@ -4930,30 +4718,75 @@
           subtype: 'Compra Mercadería',
           concept: `Compra a ${sup.name}${refNote ? ` (${refNote})` : ''}: ${summaryParts.join(', ')}`,
           category: 'Compra de Mercadería',
-          method: payment,
+          method,
           amount: totalAmount,
           cost: 0
         });
+      } else {
+        sup.history = sup.history || [];
+        sup.history.push({
+          id: 'sh_' + Date.now(),
+          date: dateStr,
+          type: 'Compra Crédito',
+          detail: detailStr,
+          amount: totalAmount
+        });
       }
 
-      supInvCart = [];
       saveState();
       playSound('sale');
+      supInvCart = [];
       closeModal('modal-supplier-inv-purchase');
       renderAll();
-
-      if (payment === 'Credito') {
-        showToast(`Compra al crédito registrada: ${formatL(totalAmount)} sumados a deuda de ${sup.name}`);
-      } else {
-        showToast(`Compra pagada por ${payment}: ${formatL(totalAmount)} descontados e inventario actualizado`);
-      }
+      showToast(`Compra por ${formatL(totalAmount)} aplicada a inventario (${method})`);
     }
 
-    function openQuickSupplierAbono(supId = null) {
+    function openSupplierPurchaseModal(preselectedId = null) {
       if (state.suppliers.length === 0) {
         showToast('Primero crea un proveedor', 'warning');
         return;
       }
+      const sel = document.getElementById('sup-purch-select');
+      sel.innerHTML = state.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      if (preselectedId) sel.value = preselectedId;
+      document.getElementById('sup-purch-note').value = '';
+      document.getElementById('sup-purch-amount').value = '';
+      openModal('modal-supplier-purchase');
+    }
+
+    function saveSupplierCreditPurchase(e) {
+      e.preventDefault();
+      const supId = document.getElementById('sup-purch-select').value;
+      const note = document.getElementById('sup-purch-note').value.trim();
+      const amount = Number(document.getElementById('sup-purch-amount').value) || 0;
+      const sup = state.suppliers.find(s => s.id === supId);
+      if (!sup || amount <= 0) return;
+
+      sup.history = sup.history || [];
+      sup.history.push({
+        id: 'sh_' + Date.now(),
+        date: todayISO(),
+        type: 'Compra Crédito',
+        detail: note,
+        amount
+      });
+
+      saveState();
+      closeModal('modal-supplier-purchase');
+      renderAll();
+      showToast(`Deuda de ${formatL(amount)} registrada con ${sup.name}`);
+    }
+
+    function openQuickSupplierAbono() {
+      const debtors = state.suppliers.filter(s => getSupplierStats(s).pending > 0);
+      if (debtors.length === 0) {
+        showToast('No tienes deudas pendientes con proveedores', 'warning');
+        return;
+      }
+      openSupplierAbonoModal(debtors[0].id);
+    }
+
+    function openSupplierAbonoModal(supId) {
       const sel = document.getElementById('abono-sup-select');
       sel.innerHTML = state.suppliers.map(s => {
         const st = getSupplierStats(s);
@@ -4967,9 +4800,9 @@
     function updateSupAbonoBalance() {
       const id = document.getElementById('abono-sup-select').value;
       const sup = state.suppliers.find(s => s.id === id);
-      const st = sup ? getSupplierStats(sup) : { pending: 0 };
-      document.getElementById('abono-sup-pending').textContent = formatL(st.pending);
-      document.getElementById('abono-sup-amount').value = st.pending > 0 ? st.pending.toFixed(2) : '';
+      const pending = sup ? getSupplierStats(sup).pending : 0;
+      document.getElementById('abono-sup-pending').textContent = formatL(pending);
+      document.getElementById('abono-sup-amount').value = pending > 0 ? pending.toFixed(2) : '';
     }
 
     function saveSupplierAbono(e) {
@@ -4978,7 +4811,13 @@
       const amount = Number(document.getElementById('abono-sup-amount').value) || 0;
       const method = document.getElementById('abono-sup-method').value;
       const sup = state.suppliers.find(s => s.id === id);
-      if (!sup) return;
+      if (!sup || amount <= 0) return;
+
+      const st = getSupplierStats(sup);
+      if (amount > st.pending + 0.01) {
+        showToast('El pago supera el saldo pendiente', 'error');
+        return;
+      }
 
       const dateStr = todayISO();
       sup.history = sup.history || [];
@@ -4986,7 +4825,7 @@
         id: 'sh_' + Date.now(),
         date: dateStr,
         type: 'Abono',
-        detail: `Pago a proveedor (${method})`,
+        detail: `Pago realizado (${method})`,
         amount
       });
 
@@ -5006,132 +4845,187 @@
       playSound('sale');
       closeModal('modal-supplier-abono');
       renderAll();
-      showToast(`Pago a ${sup.name} por ${formatL(amount)} registrado`);
+      showToast(`Pago de ${formatL(amount)} registrado a ${sup.name}`);
     }
 
     // =========================================================================
-    // REPORTES, DATOS DEL NEGOCIO, SALDOS INICIALES Y CIERRES MENSUALES
+    // REPORTES FINANCIEROS + CIERRE MENSUAL Y ARRASTRE DE SALDOS
     // =========================================================================
     function renderReports() {
       const f = computeFinancials();
-      const marginPct = f.totalSales > 0 ? ((f.netProfit / f.totalSales) * 100).toFixed(1) : '0.0';
 
       document.getElementById('income-statement-body').innerHTML = `
         <div class="flex justify-between py-2 border-b border-slate-100">
-          <span class="font-semibold text-slate-700">(+) Ingresos por Ventas Totales</span>
+          <span class="font-medium text-slate-600">(+) Ingresos por Ventas (Contado + Fiado)</span>
           <span class="font-bold text-slate-900 tabular-nums">${formatL(f.totalSales)}</span>
         </div>
         <div class="flex justify-between py-2 border-b border-slate-100">
-          <span class="text-slate-600">(-) Costo de Mercancía Vendida</span>
-          <span class="font-semibold text-rose-600 tabular-nums">-${formatL(f.totalCOGS)}</span>
+          <span class="font-medium text-slate-600">(-) Costo de Ventas (Mercadería vendida)</span>
+          <span class="font-bold text-rose-600 tabular-nums">-${formatL(f.totalCOGS)}</span>
         </div>
-        <div class="flex justify-between py-2.5 px-3 rounded-xl bg-slate-50 font-bold">
-          <span class="text-slate-800">(=) Utilidad Bruta en Ventas</span>
+        <div class="flex justify-between py-2.5 bg-slate-50 px-3 rounded-xl font-bold">
+          <span class="text-slate-800">= Utilidad Bruta en Ventas</span>
           <span class="text-slate-900 tabular-nums">${formatL(f.grossProfit)}</span>
         </div>
         <div class="flex justify-between py-2 border-b border-slate-100">
-          <span class="text-slate-600">(-) Gastos Operativos</span>
-          <span class="font-semibold text-rose-600 tabular-nums">-${formatL(f.operatingExpenses)}</span>
+          <span class="font-medium text-slate-600">(-) Gastos Operativos del Negocio</span>
+          <span class="font-bold text-rose-600 tabular-nums">-${formatL(f.operatingExpenses)}</span>
         </div>
-        <div class="flex justify-between py-3 px-4 rounded-xl ${f.netProfit >= 0 ? 'bg-emerald-50 text-emerald-950' : 'bg-rose-50 text-rose-950'} font-extrabold text-base">
-          <span>(=) Utilidad / Pérdida Neta</span>
+        <div class="flex justify-between py-3 px-4 rounded-xl font-extrabold text-base ${f.netProfit >= 0 ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900'}">
+          <span>= UTILIDAD NETA DEL PERÍODO</span>
           <span class="tabular-nums">${formatL(f.netProfit)}</span>
         </div>
-        <div class="text-xs text-slate-500 pt-1">Margen neto sobre ventas: <strong>${marginPct}%</strong></div>
       `;
-
-      const balanced = Math.abs(f.balanceDiff) < 0.02;
 
       document.getElementById('balance-sheet-body').innerHTML = `
         <div class="space-y-1.5">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Activos</div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Efectivo en Caja</span>
-            <span class="font-semibold tabular-nums">${formatL(f.cashBalance)}</span>
-          </div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Saldo en Banco / Transferencias</span>
-            <span class="font-semibold tabular-nums">${formatL(f.bankBalance)}</span>
-          </div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Cuentas por Cobrar (Fiados)</span>
-            <span class="font-semibold tabular-nums">${formatL(f.totalReceivable)}</span>
-          </div>
-          <div class="flex justify-between py-1 border-b border-slate-100 pb-2">
-            <span class="text-slate-600">Inventario (al Costo)</span>
-            <span class="font-semibold tabular-nums">${formatL(f.invCostValue)}</span>
-          </div>
-          <div class="flex justify-between py-1.5 font-extrabold text-slate-900">
-            <span>Total Activos</span>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Activos (Lo que tiene el negocio)</div>
+          <div class="flex justify-between text-xs py-1"><span>Efectivo en Caja</span><span class="font-bold tabular-nums">${formatL(f.cashBalance)}</span></div>
+          <div class="flex justify-between text-xs py-1"><span>Bancos / Transferencias</span><span class="font-bold tabular-nums">${formatL(f.bankBalance)}</span></div>
+          <div class="flex justify-between text-xs py-1"><span>Cuentas por Cobrar (Fiados)</span><span class="font-bold tabular-nums">${formatL(f.totalReceivable)}</span></div>
+          <div class="flex justify-between text-xs py-1"><span>Inventario de Mercadería (Costo)</span><span class="font-bold tabular-nums">${formatL(f.invCostValue)}</span></div>
+          <div class="flex justify-between py-2 px-3 bg-blue-50/70 rounded-xl font-extrabold text-blue-950">
+            <span>TOTAL ACTIVOS</span>
             <span class="tabular-nums">${formatL(f.totalAssets)}</span>
           </div>
         </div>
 
         <div class="space-y-1.5 pt-2">
           <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Pasivos y Patrimonio</div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Cuentas por Pagar (Proveedores)</span>
-            <span class="font-semibold text-rose-600 tabular-nums">${formatL(f.totalPayable)}</span>
-          </div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Capital Base / Saldos Iniciales</span>
-            <span class="font-semibold tabular-nums">${formatL(f.baseCapital)}</span>
-          </div>
-          <div class="flex justify-between py-1 border-b border-slate-100 pb-2">
-            <span class="text-slate-600">Utilidad Neta del Período</span>
-            <span class="font-semibold tabular-nums ${f.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatL(f.netProfit)}</span>
-          </div>
-          <div class="flex justify-between py-1.5 font-extrabold text-slate-900">
-            <span>Total Pasivo + Patrimonio</span>
+          <div class="flex justify-between text-xs py-1"><span>Cuentas por Pagar (Proveedores)</span><span class="font-bold text-rose-600 tabular-nums">${formatL(f.totalPayable)}</span></div>
+          <div class="flex justify-between text-xs py-1"><span>Capital Base (Inicial + Inventario + Fiados - Deudas)</span><span class="font-bold tabular-nums">${formatL(f.baseCapital)}</span></div>
+          <div class="flex justify-between text-xs py-1"><span>Utilidad Retenida / Período</span><span class="font-bold text-emerald-600 tabular-nums">${formatL(f.netProfit)}</span></div>
+          <div class="flex justify-between py-2 px-3 bg-slate-900 text-white rounded-xl font-extrabold">
+            <span>TOTAL PASIVO + PATRIMONIO</span>
             <span class="tabular-nums">${formatL(f.totalPayable + f.equity)}</span>
-          </div>
-          <div class="mt-2 px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${balanced ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
-            <span>${balanced ? 'Ecuación Contable Cuadrada' : 'Diferencia de Ajuste'}</span>
-            <span class="tabular-nums">${formatL(f.balanceDiff)}</span>
           </div>
         </div>
       `;
 
-      const curLabel = document.getElementById('current-period-label');
-      if (curLabel) curLabel.textContent = `Período actual: ${state.periodLabel || 'Mes Actual'}`;
-
+      document.getElementById('current-period-label').textContent = `Activo: ${state.periodLabel || 'Mes Actual'}`;
       const closedList = document.getElementById('closed-periods-list');
       const periods = [...(state.closedPeriods || [])].reverse();
       if (periods.length === 0) {
-        closedList.innerHTML = `<div class="col-span-full text-center text-slate-400 py-6">Aún no se han realizado cierres mensuales.</div>`;
+        closedList.innerHTML = `<div class="col-span-full text-center text-slate-400 py-4">Aún no has cerrado ningún mes. Cuando finalice el mes, usa "Cerrar Mes y Pasar Saldos".</div>`;
       } else {
         closedList.innerHTML = periods.map(p => `
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-extrabold text-sm text-slate-900">${p.periodLabel}</span>
-              <span class="text-[11px] font-bold text-slate-400">Cerrado: ${p.closedAt}</span>
+              <span class="font-extrabold text-sm text-slate-900">${p.label}</span>
+              <span class="text-[11px] text-slate-400">Cerrado: ${p.closedAt}</span>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 text-slate-600 tabular-nums">
-              <div>Ventas: <strong class="text-slate-900">${formatL(p.totalSales)}</strong></div>
-              <div>Utilidad Neta: <strong class="${p.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(p.netProfit)}</strong></div>
-              <div>Caja final: <strong class="text-slate-900">${formatL(p.cashBalance)}</strong></div>
-              <div>Banco final: <strong class="text-slate-900">${formatL(p.bankBalance)}</strong></div>
+            <div class="flex justify-between"><span>Ventas totales:</span><strong>${formatL(p.totalSales)}</strong></div>
+            <div class="flex justify-between"><span>Utilidad neta:</span><strong class="${p.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(p.netProfit)}</strong></div>
+            <div class="pt-1.5 border-t border-slate-200 text-[11px] text-slate-600 space-y-0.5">
+              <div>Saldo inicial siguiente mes:</div>
+              <div>Caja: <strong>${formatL(p.carriedCash)}</strong> • Banco: <strong>${formatL(p.carriedBank)}</strong></div>
+              <div>Fiados: <strong>${formatL(p.carriedReceivable)}</strong> • Prov: <strong>${formatL(p.carriedPayable)}</strong></div>
             </div>
           </div>
         `).join('');
       }
     }
 
-    function openCapitalModal(focusBusinessName = false) {
+    function openMonthlyClosingModal() {
+      const f = computeFinancials();
+      document.getElementById('close-period-label').value = state.periodLabel || 'Mes Actual';
+      document.getElementById('close-confirm-check').checked = false;
+
+      document.getElementById('close-preview-box').innerHTML = `
+        <div class="font-extrabold text-slate-900 pb-1 border-b border-slate-200">Resumen del Período a Cerrar</div>
+        <div class="flex justify-between"><span>Ventas acumuladas:</span><strong>${formatL(f.totalSales)}</strong></div>
+        <div class="flex justify-between"><span>Utilidad neta del mes:</span><strong class="${f.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(f.netProfit)}</strong></div>
+        <div class="font-extrabold text-slate-900 pt-2 pb-1 border-b border-slate-200">Saldos que pasarán como INICIALES al nuevo mes</div>
+        <div class="flex justify-between"><span>Efectivo inicial nuevo mes:</span><strong class="text-emerald-700">${formatL(Math.max(0, f.cashBalance))}</strong></div>
+        <div class="flex justify-between"><span>Banco inicial nuevo mes:</span><strong class="text-emerald-700">${formatL(Math.max(0, f.bankBalance))}</strong></div>
+        <div class="flex justify-between"><span>Fiados pendientes por cobrar:</span><strong>${formatL(f.totalReceivable)}</strong></div>
+        <div class="flex justify-between"><span>Deudas pendientes a proveedores:</span><strong>${formatL(f.totalPayable)}</strong></div>
+        <div class="flex justify-between"><span>Inventario físico:</span><strong>Se conserva intacto (${formatL(f.invCostValue)})</strong></div>
+      `;
+
+      openModal('modal-monthly-close');
+    }
+
+    function getNextPeriodName(currentLabel) {
+      const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      for (let i = 0; i < months.length; i++) {
+        if (currentLabel.toLowerCase().includes(months[i].toLowerCase())) {
+          const yearMatch = currentLabel.match(/\d{4}/);
+          let year = yearMatch ? parseInt(yearMatch[0], 10) : new Date().getFullYear();
+          const nextIdx = (i + 1) % 12;
+          if (nextIdx === 0) year += 1;
+          return `${months[nextIdx]} ${year}`;
+        }
+      }
+      return 'Nuevo Período';
+    }
+
+    function executeMonthlyClosing(e) {
+      e.preventDefault();
+      const label = document.getElementById('close-period-label').value.trim();
+      const f = computeFinancials();
+
+      state.closedPeriods = state.closedPeriods || [];
+      state.closedPeriods.push({
+        id: 'cp_' + Date.now(),
+        label,
+        closedAt: todayISO(),
+        totalSales: f.totalSales,
+        totalCOGS: f.totalCOGS,
+        operatingExpenses: f.operatingExpenses,
+        netProfit: f.netProfit,
+        carriedCash: Math.max(0, f.cashBalance),
+        carriedBank: Math.max(0, f.bankBalance),
+        carriedReceivable: f.totalReceivable,
+        carriedPayable: f.totalPayable,
+        carriedInventory: f.invCostValue
+      });
+
+      state.clients.forEach(c => {
+        const pending = getClientStats(c).pending;
+        c.initialDebt = pending;
+        c.history = [];
+      });
+
+      state.suppliers.forEach(s => {
+        const pending = getSupplierStats(s).pending;
+        s.initialDebt = pending;
+        s.history = [];
+      });
+
+      state.capital.cash = Math.max(0, f.cashBalance);
+      state.capital.bank = Math.max(0, f.bankBalance);
+      state.capital.extraCapital = 0;
+      state.movements = [];
+      state.cashCounts = [];
+      state.tickets = [];
+      state.periodLabel = getNextPeriodName(label);
+
+      saveState();
+      playSound('sale');
+      closeModal('modal-monthly-close');
+      renderAll();
+      showToast(`Mes "${label}" cerrado. Nuevo período: ${state.periodLabel}`);
+    }
+
+    function openCapitalModal(focusName = false) {
       document.getElementById('cap-business-name').value = state.businessName || 'Control de Negocio HN';
-      document.getElementById('cap-cash').value = state.capital.cash ?? 0;
-      document.getElementById('cap-bank').value = state.capital.bank ?? 0;
-      document.getElementById('cap-extra').value = state.capital.extraCapital ?? 0;
+      document.getElementById('cap-cash').value = state.capital.cash;
+      document.getElementById('cap-bank').value = state.capital.bank;
+      document.getElementById('cap-extra').value = state.capital.extraCapital || 0;
       openModal('modal-capital');
-      if (focusBusinessName) {
-        setTimeout(() => document.getElementById('cap-business-name').focus(), 60);
+      if (focusName) {
+        setTimeout(() => {
+          const inp = document.getElementById('cap-business-name');
+          inp.focus();
+          inp.select();
+        }, 50);
       }
     }
 
     function saveCapital(e) {
       e.preventDefault();
-      const bizInput = document.getElementById('cap-business-name').value.trim();
-      state.businessName = bizInput || 'Control de Negocio HN';
+      state.businessName = document.getElementById('cap-business-name').value.trim() || 'Control de Negocio HN';
       state.capital.cash = Number(document.getElementById('cap-cash').value) || 0;
       state.capital.bank = Number(document.getElementById('cap-bank').value) || 0;
       state.capital.extraCapital = Number(document.getElementById('cap-extra').value) || 0;
@@ -5141,134 +5035,68 @@
       showToast('Datos del negocio y saldos actualizados');
     }
 
-    function openMonthlyClosingModal() {
-      const f = computeFinancials();
-      document.getElementById('close-period-label').value = state.periodLabel || todayISO().slice(0, 7);
-      document.getElementById('close-confirm-check').checked = false;
-      document.getElementById('close-preview-box').innerHTML = `
-        <div class="font-extrabold text-slate-900 text-sm mb-1">Resumen del Período a Cerrar</div>
-        <div class="flex justify-between"><span>Ventas Totales:</span><strong class="tabular-nums">${formatL(f.totalSales)}</strong></div>
-        <div class="flex justify-between"><span>Utilidad Neta del Mes:</span><strong class="tabular-nums ${f.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(f.netProfit)}</strong></div>
-        <div class="flex justify-between pt-1.5 border-t border-slate-200 text-emerald-900 font-bold">
-          <span>Efectivo final pasará como inicial:</span>
-          <span class="tabular-nums">${formatL(f.cashBalance)}</span>
-        </div>
-        <div class="flex justify-between text-emerald-900 font-bold">
-          <span>Banco final pasará como inicial:</span>
-          <span class="tabular-nums">${formatL(f.bankBalance)}</span>
-        </div>
-        <p class="text-[11px] text-slate-500 pt-1">Los saldos de clientes (fiados), proveedores e inventario se conservan intactos; los movimientos, cortes de caja y tickets del mes se archivan en el cierre y se limpian para iniciar el nuevo mes en cero.</p>
-      `;
-      openModal('modal-monthly-close');
-    }
-
-    function executeMonthlyClosing(e) {
-      e.preventDefault();
-      const f = computeFinancials();
-      const closedLabel = document.getElementById('close-period-label').value.trim() || 'Período Cerrado';
-
-      state.closedPeriods = state.closedPeriods || [];
-      state.closedPeriods.push({
-        id: 'cp_' + Date.now(),
-        periodLabel: closedLabel,
-        closedAt: todayISO(),
-        totalSales: f.totalSales,
-        totalCOGS: f.totalCOGS,
-        operatingExpenses: f.operatingExpenses,
-        netProfit: f.netProfit,
-        cashBalance: f.cashBalance,
-        bankBalance: f.bankBalance,
-        totalReceivable: f.totalReceivable,
-        totalPayable: f.totalPayable,
-        invCostValue: f.invCostValue
-      });
-
-      state.capital.cash = Number(f.cashBalance.toFixed(2));
-      state.capital.bank = Number(f.bankBalance.toFixed(2));
-      state.capital.extraCapital = 0;
-
-      state.clients.forEach(c => {
-        const st = getClientStats(c);
-        c.initialDebt = Number(st.pending.toFixed(2));
-        c.history = [];
-      });
-
-      state.suppliers.forEach(s => {
-        const st = getSupplierStats(s);
-        s.initialDebt = Number(st.pending.toFixed(2));
-        s.history = [];
-      });
-
-      state.movements = [];
-      state.cashCounts = [];
-      state.tickets = [];
-
-      const now = new Date();
-      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-      const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-      state.periodLabel = `${meses[nextMonth.getMonth()]} ${nextMonth.getFullYear()}`;
-
-      saveState();
-      playSound('sale');
-      closeModal('modal-monthly-close');
-      renderAll();
-      showToast(`Cierre "${closedLabel}" completado. Nuevo período: ${state.periodLabel}`);
-    }
-
     // =========================================================================
-    // RESPALDO JSON, CSV Y LIMPIEZA
+    // RESPALDO JSON / CSV / RESET SEGURO
     // =========================================================================
     function exportJSON() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `respaldo-negocio-hn-${todayISO()}.json`;
+      a.download = `respaldo_negocio_${todayISO()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Respaldo JSON descargado');
+      showToast('Archivo de respaldo JSON descargado');
     }
 
-    function importJSON(event) {
-      const file = event.target.files[0];
+    function importJSON(e) {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = function(evt) {
         try {
-          const parsed = JSON.parse(e.target.result);
+          const parsed = JSON.parse(evt.target.result);
+          if (!parsed.products || !parsed.movements) throw new Error('Formato inválido');
           state = normalizeState(parsed);
           saveState();
           closeModal('modal-backup');
           renderAll();
-          showToast('Respaldo restaurado con éxito');
+          showToast('Datos restaurados correctamente');
         } catch (err) {
-          showToast('Archivo JSON inválido', 'error');
+          showToast('El archivo JSON no es válido', 'error');
         }
       };
       reader.readAsText(file);
-      event.target.value = '';
+      e.target.value = '';
     }
 
     function exportCSV() {
-      const rows = [['Fecha', 'Tipo', 'Subtipo', 'Concepto', 'Categoria', 'Metodo', 'Monto_L', 'Costo_L']];
-      state.movements.forEach(m => {
-        rows.push([m.date, m.type, m.subtype || '', `"${(m.concept || '').replace(/"/g, '""')}"`, m.category, m.method, m.amount, m.cost || 0]);
-      });
-      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
-      const encodedUri = encodeURI(csvContent);
+      const headers = ['Fecha', 'Tipo', 'Subtipo', 'Concepto', 'Categoria', 'Metodo', 'Monto_L', 'Costo_L'];
+      const rows = state.movements.map(m => [
+        m.date,
+        m.type,
+        m.subtype || '',
+        `"${(m.concept || '').replace(/"/g, '""')}"`,
+        `"${(m.category || '').replace(/"/g, '""')}"`,
+        m.method,
+        m.amount,
+        m.cost || 0
+      ].join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.setAttribute('href', encodedUri);
-      a.setAttribute('download', `movimientos-negocio-hn-${todayISO()}.csv`);
-      document.body.appendChild(a);
+      a.href = url;
+      a.download = `movimientos_negocio_${todayISO()}.csv`;
       a.click();
-      document.body.removeChild(a);
-      showToast('CSV exportado');
+      URL.revokeObjectURL(url);
+      showToast('Reporte CSV exportado');
     }
 
     function clearAllData() {
       askConfirm(
         'Vaciar todo para empezar limpio',
-        'Se borrarán productos, clientes, proveedores, movimientos y saldos actuales para empezar desde cero. ¿Continuar?',
+        'Se borrarán productos, clientes, proveedores, movimientos y saldos iniciales (quedará en L 0.00). Descarga tu respaldo JSON antes si deseas conservarlos.',
         () => {
           state = {
             businessName: state.businessName || 'Control de Negocio HN',
@@ -5285,31 +5113,29 @@
             closedPeriods: []
           };
           cart = [];
+          activeSavedTicketId = null;
           saveState();
           closeModal('modal-backup');
           renderAll();
-          showToast('Sistema vaciado. Listo para iniciar desde cero.');
+          showToast('Sistema limpio y listo para tus datos reales');
         }
       );
     }
 
     function resetDemoData() {
-      askConfirm(
-        'Cargar datos de referencia',
-        'Esto reemplazará los datos actuales por los ejemplos de referencia de Honduras. ¿Continuar?',
-        () => {
-          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-          cart = [];
-          saveState();
-          closeModal('modal-backup');
-          renderAll();
-          showToast('Datos de referencia cargados');
-        }
-      );
+      askConfirm('Cargar datos de referencia', '¿Deseas reemplazar los datos actuales por los valores de referencia en Lempiras?', () => {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        cart = [];
+        activeSavedTicketId = null;
+        saveState();
+        closeModal('modal-backup');
+        renderAll();
+        showToast('Datos de referencia cargados');
+      });
     }
 
     // =========================================================================
-    // MODALES Y ARRANQUE
+    // MODALES Y RENDER GLOBAL
     // =========================================================================
     function openModal(id) {
       document.getElementById(id).classList.remove('hidden');
@@ -5324,29 +5150,23 @@
       updateSidebarCash();
       populateCategoryDropdowns();
       populatePOSClients();
-      renderDashboard();
-      renderPOSCatalog();
-      renderCart();
-      renderInventory();
-      renderMovements();
-      renderFiados();
-      renderSuppliers();
-      renderReports();
       updateSavedTicketsUI();
-      updateSoundButtonsUI();
+      if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'pos') { renderPOSCatalog(); renderCart(); }
+      if (currentView === 'inventory') renderInventory();
+      if (currentView === 'movements') renderMovements();
+      if (currentView === 'fiados') renderFiados();
+      if (currentView === 'suppliers') renderSuppliers();
+      if (currentView === 'reports') renderReports();
       lucide.createIcons();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       initNavigation();
+      updateSoundButtonsUI();
+      handlePOSPaymentChange();
       switchView('dashboard');
       initSupabaseAuthListener();
-
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('sw.js').catch(() => {});
-        });
-      }
     });
   </script>
 </body>
