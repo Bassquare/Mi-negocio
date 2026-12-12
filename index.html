@@ -48,6 +48,10 @@
     }
 
     @media print {
+      body.printing-report * { visibility: visible !important; }
+      body.printing-report header, body.printing-report nav, body.printing-report aside,
+      body.printing-report .no-print, body.printing-report #toast-container { display: none !important; }
+      body.printing-report details { break-inside: avoid; }
       body * { visibility: hidden; }
       #receipt-printable, #receipt-printable * { visibility: visible; }
       #receipt-printable {
@@ -187,81 +191,63 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7">
 
       <!-- VISTA 1: DASHBOARD / RESUMEN -->
-      <section id="view-dashboard" class="space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Resumen del Negocio</h2>
-              <span id="dashboard-period-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Período Activo</span>
-            </div>
-            <p class="text-sm text-slate-500">Estado financiero, caja, fiados, deudas e inventario en tiempo real</p>
+      <section id="view-dashboard" class="hidden">
+        <div class="max-w-4xl mx-auto space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-period="today" onclick="setDashPeriod('today')" class="dash-period-btn py-2 rounded-xl border text-xs font-extrabold">Hoy</button>
+            <button type="button" data-period="week" onclick="setDashPeriod('week')" class="dash-period-btn py-2 rounded-xl border text-xs font-extrabold">Semana</button>
+            <button type="button" data-period="month" onclick="setDashPeriod('month')" class="dash-period-btn py-2 rounded-xl border text-xs font-extrabold">Mes</button>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="switchView('pos')" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="shopping-cart" class="w-4 h-4"></i> Nueva Venta
+          <div id="dashboard-period-card" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="switchView('pos')" class="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm py-3 rounded-xl shadow-sm">
+              <i data-lucide="shopping-cart" class="w-4 h-4"></i> Nueva venta
             </button>
-            <button onclick="openCashCountModal()" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition">
-              <i data-lucide="calculator" class="w-4 h-4 text-emerald-600"></i> Corte de Caja
-            </button>
-            <button onclick="openMovementModal('Gasto')" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition">
+            <button onclick="openMovementModal('Gasto')" class="flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm py-3 rounded-xl shadow-sm">
               <i data-lucide="minus-circle" class="w-4 h-4"></i> Gasto
             </button>
-            <button onclick="openQuickFiadoAbono()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="hand-coins" class="w-4 h-4"></i> Abono Fiado
-            </button>
-            <button onclick="openQuickSupplierAbono()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="truck" class="w-4 h-4"></i> Abono Prov.
-            </button>
           </div>
-        </div>
+          <div id="dashboard-kpis" class="grid grid-cols-2 gap-2"></div>
 
-        <!-- KPIs -->
-        <div id="dashboard-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-
-        <!-- Gráficos -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h3 class="font-bold text-slate-900">Flujo de Ingresos vs Gastos</h3>
-                <p class="text-xs text-slate-500">Movimientos registrados (no mezcla saldo inicial con ventas)</p>
-              </div>
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Lempiras (L)</span>
-            </div>
-            <div class="h-64 relative">
-              <canvas id="chart-cashflow"></canvas>
-            </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+            <h3 class="font-bold text-slate-900">Gráfica</h3>
+            <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-mode="sales" onclick="setChartMode('sales')" class="chart-mode-btn py-2 rounded-xl border text-xs font-extrabold">Ventas</button>
+            <button type="button" data-mode="money" onclick="setChartMode('money')" class="chart-mode-btn py-2 rounded-xl border text-xs font-extrabold">Entradas y salidas</button>
+          </div>
+            <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-group="day" onclick="setChartGroup('day')" class="chart-group-btn py-2 rounded-xl border text-xs font-extrabold">Día</button>
+            <button type="button" data-group="week" onclick="setChartGroup('week')" class="chart-group-btn py-2 rounded-xl border text-xs font-extrabold">Semana</button>
+            <button type="button" data-group="month" onclick="setChartGroup('month')" class="chart-group-btn py-2 rounded-xl border text-xs font-extrabold">Mes</button>
+            <button type="button" data-group="custom" onclick="setChartGroup('custom')" class="chart-group-btn py-2 rounded-xl border text-xs font-extrabold">Fechas</button>
+          </div>
+            <div id="chart-dates" class="hidden grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-500">
+            <label>Desde<input type="date" id="chart-from" onchange="renderCashflowChart()" class="w-full mt-1 px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs" /></label>
+            <label>Hasta<input type="date" id="chart-to" onchange="renderCashflowChart()" class="w-full mt-1 px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs" /></label>
+          </div>
+            <p id="chart-summary" class="text-xs font-bold text-slate-600 tabular-nums"></p>
+            <div class="h-64 relative"><canvas id="chart-cashflow"></canvas></div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col">
-            <div class="mb-4">
-              <h3 class="font-bold text-slate-900">Top Productos / Margen</h3>
-              <p class="text-xs text-slate-500">Rendimiento de catálogo en Lempiras</p>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900">Inventario bajo</h3>
+              <button id="dashboard-low-count" onclick="switchView('inventory')" class="text-xs font-semibold text-amber-600">Ver todo</button>
             </div>
-            <div id="top-products-list" class="flex-1 space-y-3 overflow-y-auto"></div>
-          </div>
-        </div>
-
-        <!-- Alertas de Stock + Últimos Movimientos -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i> Alertas de Inventario Bajo
-              </h3>
-              <button onclick="switchView('inventory')" class="text-xs font-semibold text-amber-600 hover:underline">Ver todo</button>
-            </div>
-            <div id="dashboard-low-stock" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            <div id="dashboard-low-stock" class="space-y-2"></div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="clock" class="w-4 h-4 text-slate-500"></i> Últimos Movimientos
-              </h3>
-              <button onclick="switchView('movements')" class="text-xs font-semibold text-amber-600 hover:underline">Ver historial</button>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+            <h3 id="top-products-title" class="font-bold text-slate-900">Lo más vendido</h3>
+            <div id="top-products-list" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900">Últimos movimientos</h3>
+              <button onclick="switchView('movements')" class="text-xs font-semibold text-amber-600">Ver historial</button>
             </div>
-            <div id="dashboard-recent-movements" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            <div id="dashboard-recent-movements" class="space-y-2"></div>
           </div>
         </div>
       </section>
@@ -624,59 +610,61 @@
       </section>
 
       <!-- VISTA 7: REPORTES FINANCIEROS Y CIERRES MENSUALES -->
-      <section id="view-reports" class="hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Reportes y Cierre Mensual</h2>
-            <p class="text-sm text-slate-500">Estado de Resultados, Balance General, cierres por mes y arrastre de saldos</p>
+      <section id="view-reports" class="hidden">
+        <div class="max-w-3xl mx-auto space-y-3">
+          <div class="no-print grid grid-cols-5 gap-2">
+            <button type="button" data-period="today" onclick="setReportPeriod('today')" class="report-period-btn py-2 rounded-xl border text-xs font-extrabold">Hoy</button>
+            <button type="button" data-period="week" onclick="setReportPeriod('week')" class="report-period-btn py-2 rounded-xl border text-xs font-extrabold">Semana</button>
+            <button type="button" data-period="month" onclick="setReportPeriod('month')" class="report-period-btn py-2 rounded-xl border text-xs font-extrabold">Mes</button>
+            <button type="button" data-period="all" onclick="setReportPeriod('all')" class="report-period-btn py-2 rounded-xl border text-xs font-extrabold">Actual</button>
+            <button type="button" data-period="custom" onclick="setReportPeriod('custom')" class="report-period-btn py-2 rounded-xl border text-xs font-extrabold">Fechas</button>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="openMonthlyClosingModal()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="calendar-check" class="w-4 h-4"></i> Cerrar Mes y Pasar Saldos
-            </button>
-            <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition">
-              <i data-lucide="download" class="w-4 h-4"></i> Exportar CSV
-            </button>
-            <button onclick="openCapitalModal()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="landmark" class="w-4 h-4 text-amber-400"></i> Negocio y Saldos
-            </button>
+          <div id="report-dates" class="no-print hidden grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-500">
+            <label>Desde<input type="date" id="report-from" onchange="renderReports()" class="w-full mt-1 px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs" /></label>
+            <label>Hasta<input type="date" id="report-to" onchange="renderReports()" class="w-full mt-1 px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs" /></label>
           </div>
-        </div>
+          <p id="report-period-text" class="text-xs font-bold text-slate-500"></p>
+          <div class="no-print grid grid-cols-3 gap-2">
+            <button type="button" onclick="shareReport()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-green-50 border border-green-200 text-green-700"><i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp</button>
+            <button type="button" onclick="printReport()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-800"><i data-lucide="file-text" class="w-4 h-4"></i> PDF</button>
+            <button type="button" onclick="exportCSV()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-800"><i data-lucide="download" class="w-4 h-4"></i> CSV</button>
+          </div>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm" open>
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Resultados</summary>
+            <div id="income-statement-body" class="space-y-2 pt-3 text-sm"></div>
+          </details>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Ventas por forma de pago</summary>
+            <div id="report-methods" class="space-y-2 pt-3 text-sm"></div>
+          </details>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Productos</summary>
+            <div id="report-products" class="space-y-2 pt-3 text-sm"></div>
+          </details>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Gastos por categoría</summary>
+            <div id="report-expenses" class="space-y-2 pt-3 text-sm"></div>
+          </details>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Quién te debe más (hoy)</summary>
+            <div id="report-debtors" class="space-y-2 pt-3 text-sm"></div>
+          </details>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Lo que tengo y lo que debo (hoy)</summary>
+            <div id="balance-sheet-body" class="space-y-2 pt-3 text-sm"></div>
+          </details>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 class="font-extrabold text-lg text-slate-900">Estado de Resultados</h3>
-                <p class="text-xs text-slate-500">Rentabilidad operativa del período actual</p>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Cierre de mes</summary>
+            <div class="space-y-3 pt-3 text-xs">
+              <span id="current-period-label" class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold"></span>
+              <div class="no-print grid grid-cols-2 gap-2">
+            <button type="button" onclick="openMonthlyClosingModal()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950"><i data-lucide="calendar-check" class="w-4 h-4"></i> Cerrar mes</button>
+            <button type="button" onclick="openCapitalModal()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white"><i data-lucide="landmark" class="w-4 h-4"></i> Negocio y saldos</button>
               </div>
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">P&L</span>
+              <div id="closed-periods-list" class="space-y-2"></div>
             </div>
-            <div id="income-statement-body" class="space-y-2.5 text-sm"></div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 class="font-extrabold text-lg text-slate-900">Balance General</h3>
-                <p class="text-xs text-slate-500">Activos vs Pasivos y Patrimonio</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Ecuación Contable</span>
-            </div>
-            <div id="balance-sheet-body" class="space-y-3 text-sm"></div>
-          </div>
-        </div>
-
-        <!-- Historial de Cierres Mensuales -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h3 class="font-extrabold text-lg text-slate-900">Historial de Cierres Mensuales</h3>
-              <p class="text-xs text-slate-500">Períodos cerrados y saldos arrastrados como iniciales al mes siguiente</p>
-            </div>
-            <span id="current-period-label" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold"></span>
-          </div>
-          <div id="closed-periods-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs"></div>
+          </details>
         </div>
       </section>
 
@@ -2001,7 +1989,8 @@
     }
 
     function todayISO() {
-      return new Date().toISOString().split('T')[0];
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function formatWhatsAppPhone(rawPhone) {
@@ -2238,7 +2227,7 @@
         </button>
       `).join('');
 
-      const mainIds = ['dashboard', 'pos', 'inventory', 'fiados'];
+      const mainIds = ['pos', 'inventory', 'fiados', 'suppliers'];
       const navButton = item => `
         <button onclick="closeMobileMenus(); switchView('${item.id}')" id="nav-mob-${item.id}"
           class="flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-bold text-slate-500 transition">
@@ -2290,7 +2279,7 @@
     function switchView(viewId) {
       currentView = viewId;
       if (viewId !== 'pos') closePOSCheckout();
-      const inMore = ['movements', 'suppliers', 'reports'].includes(viewId);
+      const inMore = ['dashboard', 'movements', 'reports'].includes(viewId);
       const moreBtn = document.getElementById('nav-mob-more');
       moreBtn?.classList.toggle('text-amber-600', inMore);
       moreBtn?.classList.toggle('text-slate-500', !inMore);
@@ -2335,171 +2324,262 @@
     // =========================================================================
     // DASHBOARD
     // =========================================================================
-    function renderDashboard() {
-      const f = computeFinancials();
+    // ---- Periodos (compartido por Resumen y Reportes) ----
+    let dashPeriod = 'today';
+    let chartGroup = 'day';
+    let chartMode = 'sales';
+    let reportPeriod = 'all';
 
-      const kpis = [
-        {
-          title: 'Ventas Totales',
-          value: formatL(f.totalSales),
-          sub: `Costo vendido: ${formatL(f.totalCOGS)}`,
-          icon: 'trending-up',
-          badgeBg: 'bg-blue-50 text-blue-600'
-        },
-        {
-          title: 'Utilidad Neta',
-          value: formatL(f.netProfit),
-          sub: `Margen bruto: ${formatL(f.grossProfit)}`,
-          icon: 'sparkles',
-          badgeBg: f.netProfit >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600',
-          valColor: f.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
-        },
-        {
-          title: 'Caja y Bancos',
-          value: formatL(f.totalLiquidity),
-          sub: `Efectivo: ${formatL(f.cashBalance)} • Banco: ${formatL(f.bankBalance)}`,
-          icon: 'wallet',
-          badgeBg: 'bg-amber-50 text-amber-600'
-        },
-        {
-          title: 'Por Cobrar (Fiados)',
-          value: formatL(f.totalReceivable),
-          sub: `${state.clients.filter(c => getClientStats(c).pending > 0).length} clientes con saldo`,
-          icon: 'hand-coins',
-          badgeBg: 'bg-orange-50 text-orange-600',
-          valColor: 'text-orange-600'
-        },
-        {
-          title: 'Por Pagar (Proveedores)',
-          value: formatL(f.totalPayable),
-          sub: `${state.suppliers.filter(s => getSupplierStats(s).pending > 0).length} cuentas pendientes`,
-          icon: 'truck',
-          badgeBg: 'bg-rose-50 text-rose-600',
-          valColor: f.totalPayable > 0 ? 'text-rose-600' : 'text-slate-900'
-        },
-        {
-          title: 'Valor Inventario (Costo)',
-          value: formatL(f.invCostValue),
-          sub: `Valor venta est.: ${formatL(f.invRetailValue)}`,
-          icon: 'package',
-          badgeBg: 'bg-purple-50 text-purple-600'
+    function localISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseISO(text) {
+      const [y, m, d] = String(text).split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function shortDate(text) {
+      return parseISO(text).toLocaleDateString('es-HN', { day: 'numeric', month: 'short' });
+    }
+
+    // Movimientos del periodo abierto más los guardados en los cierres
+    function allMovements() {
+      return (state.closedPeriods || []).flatMap(p => p.movements || []).concat(state.movements);
+    }
+
+    // 'all' = periodo abierto (desde el último cierre)
+    function getRange(kind, prefix) {
+      const today = new Date();
+      const to = localISO(today);
+      if (kind === 'today') return { from: to, to };
+      if (kind === 'week') {
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+        return { from: localISO(monday), to };
+      }
+      if (kind === 'month') return { from: localISO(new Date(today.getFullYear(), today.getMonth(), 1)), to };
+      if (kind === 'custom') {
+        let from = document.getElementById(`${prefix}-from`).value || to;
+        let until = document.getElementById(`${prefix}-to`).value || to;
+        if (from > until) [from, until] = [until, from];
+        return { from, to: until };
+      }
+      return null;
+    }
+
+    function movementsIn(range) {
+      if (!range) return state.movements;
+      return allMovements().filter(m => m.date >= range.from && m.date <= range.to);
+    }
+
+    const isSale = m => m.subtype === 'Venta Contado' || m.subtype === 'Venta Fiado';
+    const isMoney = m => m.method !== 'Fiado' && m.method !== 'Credito';
+    // Mismo criterio que la utilidad: sin compras de mercadería ni pagos a proveedores
+    const isExpense = m => m.type === 'Gasto' &&
+      m.category !== 'Compra de Mercadería' && m.subtype !== 'Compra Mercadería' &&
+      m.category !== 'Pago a Proveedores' && m.subtype !== 'Abono Proveedor';
+
+    function summarize(movs) {
+      const r = { sales: 0, cogs: 0, expenses: 0, count: 0, moneyIn: 0, moneyOut: 0, byMethod: {}, byCategory: {}, products: {} };
+      movs.forEach(m => {
+        const amt = Number(m.amount) || 0;
+        if (isSale(m)) {
+          r.sales += amt;
+          r.cogs += Number(m.cost) || 0;
+          r.count += 1;
+          r.byMethod[m.method] = (r.byMethod[m.method] || 0) + amt;
+          (m.items || []).forEach(it => {
+            const p = r.products[it.id] || (r.products[it.id] = { name: it.name, qty: 0, revenue: 0, profit: 0 });
+            const revenue = getCartItemLineTotal(it);
+            p.qty += Number(it.qty) || 0;
+            p.revenue += revenue;
+            p.profit += revenue - (Number(it.cost) || 0) * (Number(it.qty) || 0);
+          });
         }
-      ];
+        if (isExpense(m)) {
+          r.expenses += amt;
+          r.byCategory[m.category] = (r.byCategory[m.category] || 0) + amt;
+        }
+        if (isMoney(m)) {
+          if (m.type === 'Ingreso') r.moneyIn += amt;
+          else r.moneyOut += amt;
+        }
+      });
+      r.gross = r.sales - r.cogs;
+      r.net = r.gross - r.expenses;
+      return r;
+    }
 
-      document.getElementById('dashboard-kpis').innerHTML = kpis.map(k => `
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-start justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">${k.title}</span>
-            <div class="text-2xl font-extrabold mt-1 tabular-nums ${k.valColor || 'text-slate-900'}">${k.value}</div>
-            <p class="text-xs text-slate-500 mt-1">${k.sub}</p>
+    function paintChips(selector, attr, value) {
+      document.querySelectorAll(selector).forEach(btn => {
+        const active = btn.dataset[attr] === value;
+        ['bg-slate-900', 'border-slate-900', 'text-white'].forEach(k => btn.classList.toggle(k, active));
+        ['bg-white', 'border-slate-200', 'text-slate-600'].forEach(k => btn.classList.toggle(k, !active));
+      });
+    }
+
+    function barRows(rows, empty) {
+      if (!rows.length) return `<div class="text-xs text-slate-400 py-3 text-center">${empty}</div>`;
+      const max = Math.max(...rows.map(r => r.value), 1);
+      return rows.map(r => `
+        <div class="space-y-1">
+          <div class="flex justify-between gap-2 text-xs font-bold">
+            <span class="text-slate-700 truncate">${r.label}</span>
+            <span class="text-slate-900 tabular-nums shrink-0">${r.text}</span>
           </div>
-          <div class="w-10 h-10 rounded-xl ${k.badgeBg} flex items-center justify-center shrink-0">
-            <i data-lucide="${k.icon}" class="w-5 h-5"></i>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-amber-500 rounded-full" style="width: ${Math.max(0, (r.value / max) * 100)}%"></div>
           </div>
         </div>
       `).join('');
+    }
 
-      const lowProducts = state.products.filter(p => p.stock <= p.minStock).sort((a, b) => a.stock - b.stock);
-      const lowEl = document.getElementById('dashboard-low-stock');
-      if (lowProducts.length === 0) {
-        lowEl.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">Sin alertas de inventario bajo.</div>`;
-      } else {
-        lowEl.innerHTML = lowProducts.map(p => `
-          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-            <div>
-              <span class="text-xs font-bold text-slate-800 block">${p.name}</span>
-              <span class="text-[11px] text-slate-400">SKU: ${p.sku}${p.barcode ? ` • Cod: ${p.barcode}` : ''} • Mínimo: ${p.minStock}</span>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums ${p.stock === 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">
-              ${p.stock === 0 ? 'Agotado (0)' : `${p.stock} uds`}
-            </span>
+    // ---- Resumen ----
+    function setDashPeriod(kind) {
+      dashPeriod = kind;
+      renderDashboard();
+      lucide.createIcons();
+    }
+
+    function setChartGroup(group) {
+      chartGroup = group;
+      document.getElementById('chart-dates').classList.toggle('hidden', group !== 'custom');
+      renderCashflowChart();
+    }
+
+    function setChartMode(mode) {
+      chartMode = mode;
+      renderCashflowChart();
+    }
+
+    function renderDashboard() {
+      const f = computeFinancials();
+      const s = summarize(movementsIn(getRange(dashPeriod)));
+      paintChips('.dash-period-btn', 'period', dashPeriod);
+
+      const label = { today: 'hoy', week: 'esta semana', month: 'este mes' }[dashPeriod];
+      const sign = s.net >= 0 ? 'text-emerald-600' : 'text-rose-600';
+      document.getElementById('dashboard-period-card').innerHTML = `
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase text-slate-400">Vendido ${label}</span>
+            <div class="text-2xl font-extrabold text-slate-900 tabular-nums">${formatL(s.sales)}</div>
+            <span class="text-[11px] text-slate-500">${s.count} venta${s.count === 1 ? '' : 's'}</span>
           </div>
-        `).join('');
-      }
+          <div>
+            <span class="text-[11px] font-bold uppercase text-slate-400">Utilidad ${label}</span>
+            <div class="text-2xl font-extrabold tabular-nums ${sign}">${formatL(s.net)}</div>
+            <span class="text-[11px] text-slate-500">${s.net >= 0 ? 'Vas ganando' : 'Vas perdiendo'}</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 border-t border-slate-100 mt-3 pt-2 tabular-nums">Ganancia en ventas ${formatL(s.gross)} − Gastos ${formatL(s.expenses)}</p>
+      `;
 
-      const recent = [...state.movements].reverse().slice(0, 6);
-      const recEl = document.getElementById('dashboard-recent-movements');
-      if (recent.length === 0) {
-        recEl.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">Aún no hay movimientos registrados.</div>`;
-      } else {
-        recEl.innerHTML = recent.map(m => `
+      const card = (title, value, sub, view, color = 'text-slate-900') => `
+        <button type="button" onclick="switchView('${view}')" class="text-left bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm min-w-0">
+          <span class="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">${title}<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+          <span class="block text-lg font-extrabold tabular-nums ${color}">${value}</span>
+          <span class="block text-[11px] text-slate-500">${sub}</span>
+        </button>`;
+      const debtors = state.clients.filter(c => getClientStats(c).pending > 0).length;
+      const owed = state.suppliers.filter(x => getSupplierStats(x).pending > 0).length;
+      document.getElementById('dashboard-kpis').innerHTML =
+        card('Caja y banco', formatL(f.totalLiquidity), `Efectivo ${formatL(f.cashBalance)}<br>Banco ${formatL(f.bankBalance)}`, 'movements') +
+        card('Por cobrar', formatL(f.totalReceivable), `${debtors} cliente${debtors === 1 ? '' : 's'}`, 'fiados', 'text-orange-600') +
+        card('Por pagar', formatL(f.totalPayable), `${owed} proveedor${owed === 1 ? '' : 'es'}`, 'suppliers', f.totalPayable > 0 ? 'text-rose-600' : 'text-slate-900') +
+        card('Inventario', formatL(f.invCostValue), `A la venta ${formatL(f.invRetailValue)}`, 'inventory');
+
+      const low = state.products.filter(p => p.stock <= p.minStock).sort((a, b) => a.stock - b.stock);
+      document.getElementById('dashboard-low-count').textContent = low.length ? `Ver todo (${low.length})` : 'Ver todo';
+      document.getElementById('dashboard-low-stock').innerHTML = low.length === 0
+        ? `<div class="text-xs text-slate-400 py-4 text-center">Sin alertas de inventario bajo.</div>`
+        : low.slice(0, 5).map(p => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="text-xs font-bold text-slate-800 truncate">${p.name}</span>
+            <span class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-extrabold tabular-nums ${p.stock === 0 ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${p.stock === 0 ? 'Agotado' : `${p.stock} uds`}</span>
+          </div>`).join('');
+
+      const recent = [...state.movements].reverse().slice(0, 5);
+      document.getElementById('dashboard-recent-movements').innerHTML = recent.length === 0
+        ? `<div class="text-xs text-slate-400 py-4 text-center">Aún no hay movimientos registrados.</div>`
+        : recent.map(m => `
           <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
             <div class="min-w-0 pr-2">
               <span class="text-xs font-bold text-slate-800 block truncate">${m.concept}</span>
               <span class="text-[11px] text-slate-400">${m.date} • ${m.method}</span>
             </div>
-            <span class="text-xs font-extrabold tabular-nums shrink-0 ${m.type === 'Ingreso' ? 'text-emerald-600' : 'text-rose-600'}">
-              ${m.type === 'Ingreso' ? '+' : '-'}${formatL(m.amount)}
-            </span>
-          </div>
-        `).join('');
-      }
+            <span class="text-xs font-extrabold tabular-nums shrink-0 ${m.type === 'Ingreso' ? 'text-emerald-600' : 'text-rose-600'}">${m.type === 'Ingreso' ? '+' : '-'}${formatL(m.amount)}</span>
+          </div>`).join('');
 
-      const productRevenue = {};
-      state.products.forEach(p => { productRevenue[p.name] = 0; });
-      state.movements.forEach(m => {
-        if (m.items && Array.isArray(m.items)) {
-          m.items.forEach(it => {
-            productRevenue[it.name] = (productRevenue[it.name] || 0) + getCartItemLineTotal(it);
-          });
-        }
-      });
-      const topEntries = Object.entries(productRevenue).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      const topEl = document.getElementById('top-products-list');
-      if (topEntries.length === 0) {
-        topEl.innerHTML = state.products.length > 0
-          ? state.products.slice(0, 5).map(p => `
-              <div class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
-                <div>
-                  <span class="font-bold text-slate-800 block">${p.name}</span>
-                  <span class="text-[11px] text-slate-400">Stock: ${p.stock} • Venta: ${formatL(p.price)}</span>
-                </div>
-                <span class="font-bold text-slate-600 tabular-nums">+${formatL(p.price - p.cost)} gan.</span>
-              </div>
-            `).join('')
-          : `<div class="text-xs text-slate-400 py-6 text-center">Agrega productos en Inventario.</div>`;
-      } else {
-        const maxVal = topEntries[0][1] || 1;
-        topEl.innerHTML = topEntries.map(([name, total]) => `
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs font-bold">
-              <span class="text-slate-700 truncate pr-2">${name}</span>
-              <span class="text-slate-900 tabular-nums">${formatL(total)}</span>
-            </div>
-            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-amber-500 rounded-full" style="width: ${(total / maxVal) * 100}%"></div>
-            </div>
-          </div>
-        `).join('');
-      }
+      const top = Object.values(s.products).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+      document.getElementById('top-products-title').textContent = `Lo más vendido ${label}`;
+      document.getElementById('top-products-list').innerHTML = barRows(
+        top.map(p => ({ label: p.name, value: p.revenue, text: formatL(p.revenue) })), 'Sin ventas en este periodo.');
 
       renderCashflowChart();
+    }
+
+    function chartBuckets() {
+      const today = new Date();
+      let group = chartGroup;
+      let start;
+      let end = today;
+      if (group === 'custom') {
+        const range = getRange('custom', 'chart');
+        start = parseISO(range.from);
+        end = parseISO(range.to);
+        const days = Math.round((end - start) / 86400000) + 1;
+        group = days <= 31 ? 'day' : days <= 180 ? 'week' : 'month';
+      } else if (group === 'day') {
+        start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+      } else if (group === 'week') {
+        start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - 35);
+      } else {
+        start = new Date(today.getFullYear(), today.getMonth() - 5, 1);
+      }
+
+      const buckets = [];
+      let cursor = start;
+      while (cursor <= end && buckets.length < 400) {
+        let next;
+        if (group === 'day') next = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+        else if (group === 'week') next = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7 - ((cursor.getDay() + 6) % 7));
+        else next = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+        const last = new Date(Math.min(new Date(next.getFullYear(), next.getMonth(), next.getDate() - 1), end));
+        const from = localISO(cursor);
+        buckets.push({
+          from,
+          to: localISO(last),
+          label: group === 'month' ? cursor.toLocaleDateString('es-HN', { month: 'short', year: '2-digit' }) : shortDate(from)
+        });
+        cursor = next;
+      }
+      return buckets;
     }
 
     function renderCashflowChart() {
       const ctx = document.getElementById('chart-cashflow');
       if (!ctx) return;
+      paintChips('.chart-group-btn', 'group', chartGroup);
+      paintChips('.chart-mode-btn', 'mode', chartMode);
 
-      const grouped = {};
-      state.movements.forEach(m => {
-        if (!grouped[m.date]) grouped[m.date] = { in: 0, out: 0 };
-        if (m.type === 'Ingreso') grouped[m.date].in += Number(m.amount) || 0;
-        else grouped[m.date].out += Number(m.amount) || 0;
-      });
+      const buckets = chartBuckets();
+      const data = buckets.map(b => summarize(movementsIn(b)));
+      const total = key => data.reduce((acc, d) => acc + d[key], 0);
+      const sales = chartMode === 'sales';
+      const series = sales
+        ? [['Vendido', 'sales', '#f59e0b'], ['Ganancia en ventas', 'gross', '#10b981']]
+        : [['Entró', 'moneyIn', '#10b981'], ['Salió', 'moneyOut', '#f43f5e']];
 
-      const dates = Object.keys(grouped).sort().slice(-7);
-      const inData = dates.map(d => grouped[d].in);
-      const outData = dates.map(d => grouped[d].out);
+      document.getElementById('chart-summary').textContent = series.map(([name, key]) => `${name} ${formatL(total(key))}`).join(' · ');
 
       if (cashflowChart) cashflowChart.destroy();
       cashflowChart = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: dates,
-          datasets: [
-            { label: 'Ingresos / Ventas (L)', data: inData, backgroundColor: '#10b981', borderRadius: 6 },
-            { label: 'Gastos / Salidas (L)', data: outData, backgroundColor: '#f43f5e', borderRadius: 6 }
-          ]
+          labels: buckets.map(b => b.label),
+          datasets: series.map(([name, key, color]) => ({ label: name, data: data.map(d => Number(d[key].toFixed(2))), backgroundColor: color, borderRadius: 6 }))
         },
         options: {
           responsive: true,
@@ -4793,6 +4873,23 @@
       showToast(`Abono de ${formatL(amount)} registrado`);
     }
 
+    // Detalle de meses cerrados: solo consulta, ya está dentro del saldo inicial
+    function archivedHistoryHtml(key, id) {
+      const rows = (state.closedPeriods || []).flatMap(p =>
+        (p[key] || []).filter(x => x.id === id).flatMap(x => x.history.map(h => ({ ...h, period: p.periodLabel })))).reverse();
+      if (!rows.length) return '';
+      return `<h4 class="text-[11px] font-extrabold uppercase text-slate-400 pt-3">Meses cerrados (ya incluidos en el saldo inicial)</h4>` +
+        rows.map(h => `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-100 text-slate-500">
+            <div class="min-w-0">
+              <span class="text-xs font-bold">${h.type === 'Abono' ? 'Abono' : 'Crédito'}</span>
+              <span class="text-[11px] ml-2">${h.date} • ${h.period}</span>
+              <p class="text-xs mt-0.5">${h.detail}</p>
+            </div>
+            <span class="shrink-0 font-bold text-xs tabular-nums">${h.type === 'Abono' ? '-' : '+'}${formatL(h.amount)}</span>
+          </div>`).join('');
+    }
+
     function openClientHistory(clientId) {
       const client = state.clients.find(c => c.id === clientId);
       if (!client) return;
@@ -4828,6 +4925,7 @@
           </div>
         `).join('');
       }
+      list.insertAdjacentHTML('beforeend', archivedHistoryHtml('clientHistory', client.id));
       openModal('modal-client-history');
     }
 
@@ -4952,6 +5050,7 @@
             </div>
           `;
         }).join('');
+      document.getElementById('history-client-list').insertAdjacentHTML('beforeend', archivedHistoryHtml('supplierHistory', sup.id));
       openModal('modal-client-history');
     }
 
@@ -5361,109 +5460,157 @@
     // =========================================================================
     // REPORTES, DATOS DEL NEGOCIO, SALDOS INICIALES Y CIERRES MENSUALES
     // =========================================================================
+    // ---- Reportes ----
+    function setReportPeriod(kind) {
+      reportPeriod = kind;
+      document.getElementById('report-dates').classList.toggle('hidden', kind !== 'custom');
+      renderReports();
+    }
+
+    function reportMovements() {
+      return movementsIn(getRange(reportPeriod, 'report'));
+    }
+
+    function reportPeriodText() {
+      if (reportPeriod === 'all') return `Periodo actual (${state.periodLabel || 'Mes Actual'})`;
+      const r = getRange(reportPeriod, 'report');
+      return r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} al ${shortDate(r.to)}`;
+    }
+
+    function line(label, value, color = 'text-slate-900', strong = false) {
+      return `<div class="flex justify-between gap-3 py-1.5 ${strong ? 'font-extrabold border-t border-slate-200' : ''}">
+        <span class="text-slate-600">${label}</span><span class="font-bold tabular-nums shrink-0 ${color}">${value}</span></div>`;
+    }
+
+    function topDebtors() {
+      const archived = (state.closedPeriods || []).flatMap(p => p.clientHistory || []);
+      return state.clients
+        .map(c => {
+          const history = archived.filter(a => a.id === c.id).flatMap(a => a.history).concat(c.history || []);
+          const dates = history.filter(h => h.type === 'Abono').map(h => h.date).sort();
+          return { name: c.name, pending: getClientStats(c).pending, last: dates[dates.length - 1] };
+        })
+        .filter(c => c.pending > 0)
+        .sort((a, b) => b.pending - a.pending);
+    }
+
+    function sinceText(date) {
+      if (!date) return 'sin abonos registrados';
+      const days = Math.round((parseISO(todayISO()) - parseISO(date)) / 86400000);
+      return days <= 0 ? 'abonó hoy' : days === 1 ? 'abonó ayer' : `último abono hace ${days} días`;
+    }
+
     function renderReports() {
       const f = computeFinancials();
-      const marginPct = f.totalSales > 0 ? ((f.netProfit / f.totalSales) * 100).toFixed(1) : '0.0';
+      const s = summarize(reportMovements());
+      paintChips('.report-period-btn', 'period', reportPeriod);
+      document.getElementById('report-period-text').textContent = reportPeriodText();
+      const margin = s.sales > 0 ? ((s.net / s.sales) * 100).toFixed(1) : '0.0';
 
-      document.getElementById('income-statement-body').innerHTML = `
-        <div class="flex justify-between py-2 border-b border-slate-100">
-          <span class="font-semibold text-slate-700">(+) Ingresos por Ventas Totales</span>
-          <span class="font-bold text-slate-900 tabular-nums">${formatL(f.totalSales)}</span>
-        </div>
-        <div class="flex justify-between py-2 border-b border-slate-100">
-          <span class="text-slate-600">(-) Costo de Mercancía Vendida</span>
-          <span class="font-semibold text-rose-600 tabular-nums">-${formatL(f.totalCOGS)}</span>
-        </div>
-        <div class="flex justify-between py-2.5 px-3 rounded-xl bg-slate-50 font-bold">
-          <span class="text-slate-800">(=) Utilidad Bruta en Ventas</span>
-          <span class="text-slate-900 tabular-nums">${formatL(f.grossProfit)}</span>
-        </div>
-        <div class="flex justify-between py-2 border-b border-slate-100">
-          <span class="text-slate-600">(-) Gastos Operativos</span>
-          <span class="font-semibold text-rose-600 tabular-nums">-${formatL(f.operatingExpenses)}</span>
-        </div>
-        <div class="flex justify-between py-3 px-4 rounded-xl ${f.netProfit >= 0 ? 'bg-emerald-50 text-emerald-950' : 'bg-rose-50 text-rose-950'} font-extrabold text-base">
-          <span>(=) Utilidad / Pérdida Neta</span>
-          <span class="tabular-nums">${formatL(f.netProfit)}</span>
-        </div>
-        <div class="text-xs text-slate-500 pt-1">Margen neto sobre ventas: <strong>${marginPct}%</strong></div>
-      `;
+      document.getElementById('income-statement-body').innerHTML =
+        line('Vendido', formatL(s.sales)) +
+        line('− Lo que costó la mercadería', formatL(s.cogs), 'text-rose-600') +
+        line('Ganancia en ventas', formatL(s.gross), 'text-slate-900', true) +
+        line('− Gastos', formatL(s.expenses), 'text-rose-600') +
+        line(s.net >= 0 ? 'Utilidad' : 'Pérdida', formatL(s.net), s.net >= 0 ? 'text-emerald-600' : 'text-rose-600', true) +
+        `<p class="text-[11px] text-slate-500">De cada L 100 vendidos te ${s.net >= 0 ? 'quedan' : 'faltan'} L ${Math.abs(Number(margin)).toFixed(1)}.</p>`;
 
-      const balanced = Math.abs(f.balanceDiff) < 0.02;
+      const names = { Fiado: 'Crédito' };
+      document.getElementById('report-methods').innerHTML = barRows(
+        ['Efectivo', 'Transferencia', 'Tarjeta', 'Fiado']
+          .concat(Object.keys(s.byMethod).filter(k => !['Efectivo', 'Transferencia', 'Tarjeta', 'Fiado'].includes(k)))
+          .filter(k => s.byMethod[k])
+          .map(k => ({ label: names[k] || k, value: s.byMethod[k], text: `${formatL(s.byMethod[k])} (${Math.round((s.byMethod[k] / s.sales) * 100)}%)` })),
+        'Sin ventas en este periodo.');
 
-      document.getElementById('balance-sheet-body').innerHTML = `
-        <div class="space-y-1.5">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Activos</div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Efectivo en Caja</span>
-            <span class="font-semibold tabular-nums">${formatL(f.cashBalance)}</span>
-          </div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Saldo en Banco / Transferencias</span>
-            <span class="font-semibold tabular-nums">${formatL(f.bankBalance)}</span>
-          </div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Cuentas por Cobrar (Fiados)</span>
-            <span class="font-semibold tabular-nums">${formatL(f.totalReceivable)}</span>
-          </div>
-          <div class="flex justify-between py-1 border-b border-slate-100 pb-2">
-            <span class="text-slate-600">Inventario (al Costo)</span>
-            <span class="font-semibold tabular-nums">${formatL(f.invCostValue)}</span>
-          </div>
-          <div class="flex justify-between py-1.5 font-extrabold text-slate-900">
-            <span>Total Activos</span>
-            <span class="tabular-nums">${formatL(f.totalAssets)}</span>
-          </div>
-        </div>
+      const sold = Object.values(s.products);
+      const idle = state.products.filter(p => p.stock > 0 && !s.products[p.id]);
+      const heading = t => `<h4 class="text-[11px] font-extrabold uppercase text-slate-400 pt-2">${t}</h4>`;
+      document.getElementById('report-products').innerHTML =
+        heading('Más vendidos') +
+        barRows([...sold].sort((a, b) => b.qty - a.qty).slice(0, 5).map(p => ({ label: p.name, value: p.qty, text: `${p.qty} uds` })), 'Sin ventas en este periodo.') +
+        heading('Dejan más ganancia') +
+        barRows([...sold].sort((a, b) => b.profit - a.profit).slice(0, 5).map(p => ({ label: p.name, value: p.profit, text: formatL(p.profit) })), 'Sin ventas en este periodo.') +
+        heading(`Sin vender en este periodo (${idle.length})`) +
+        (idle.length
+          ? `<p class="text-xs text-slate-600">${idle.slice(0, 15).map(p => `${p.name} (${p.stock})`).join(', ')}${idle.length > 15 ? ` y ${idle.length - 15} más` : ''}</p>`
+          : `<p class="text-xs text-slate-400">Todo lo que tienes se vendió.</p>`);
 
-        <div class="space-y-1.5 pt-2">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Pasivos y Patrimonio</div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Cuentas por Pagar (Proveedores)</span>
-            <span class="font-semibold text-rose-600 tabular-nums">${formatL(f.totalPayable)}</span>
-          </div>
-          <div class="flex justify-between py-1">
-            <span class="text-slate-600">Capital Base / Saldos Iniciales</span>
-            <span class="font-semibold tabular-nums">${formatL(f.baseCapital)}</span>
-          </div>
-          <div class="flex justify-between py-1 border-b border-slate-100 pb-2">
-            <span class="text-slate-600">Utilidad Neta del Período</span>
-            <span class="font-semibold tabular-nums ${f.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatL(f.netProfit)}</span>
-          </div>
-          <div class="flex justify-between py-1.5 font-extrabold text-slate-900">
-            <span>Total Pasivo + Patrimonio</span>
-            <span class="tabular-nums">${formatL(f.totalPayable + f.equity)}</span>
-          </div>
-          <div class="mt-2 px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between ${balanced ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
-            <span>${balanced ? 'Ecuación Contable Cuadrada' : 'Diferencia de Ajuste'}</span>
-            <span class="tabular-nums">${formatL(f.balanceDiff)}</span>
-          </div>
-        </div>
-      `;
+      document.getElementById('report-expenses').innerHTML = barRows(
+        Object.entries(s.byCategory).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value, text: formatL(value) })),
+        'Sin gastos en este periodo.');
+
+      const debtors = topDebtors();
+      document.getElementById('report-debtors').innerHTML = debtors.length === 0
+        ? `<p class="text-xs text-slate-400 text-center py-3">Nadie te debe.</p>`
+        : debtors.slice(0, 8).map(c => `
+          <div class="flex justify-between gap-3 py-1.5 border-b border-slate-100">
+            <span class="min-w-0"><span class="block text-xs font-bold text-slate-800 truncate">${c.name}</span><span class="text-[11px] text-slate-400">${sinceText(c.last)}</span></span>
+            <span class="text-sm font-extrabold text-orange-600 tabular-nums shrink-0">${formatL(c.pending)}</span>
+          </div>`).join('');
+
+      document.getElementById('balance-sheet-body').innerHTML =
+        `<h4 class="text-[11px] font-extrabold uppercase text-slate-400">Lo que tengo</h4>` +
+        line('Efectivo en caja', formatL(f.cashBalance)) +
+        line('En el banco', formatL(f.bankBalance)) +
+        line('Me deben los clientes', formatL(f.totalReceivable)) +
+        line('Mercadería (al costo)', formatL(f.invCostValue)) +
+        line('Total que tengo', formatL(f.totalAssets), 'text-slate-900', true) +
+        `<h4 class="text-[11px] font-extrabold uppercase text-slate-400 pt-2">Lo que debo</h4>` +
+        line('A proveedores', formatL(f.totalPayable), 'text-rose-600') +
+        line('Lo que es mío', formatL(f.totalAssets - f.totalPayable), f.totalAssets >= f.totalPayable ? 'text-emerald-700' : 'text-rose-600', true);
 
       const curLabel = document.getElementById('current-period-label');
-      if (curLabel) curLabel.textContent = `Período actual: ${state.periodLabel || 'Mes Actual'}`;
+      curLabel.textContent = `Periodo actual: ${state.periodLabel || 'Mes Actual'}`;
 
-      const closedList = document.getElementById('closed-periods-list');
       const periods = [...(state.closedPeriods || [])].reverse();
-      if (periods.length === 0) {
-        closedList.innerHTML = `<div class="col-span-full text-center text-slate-400 py-6">Aún no se han realizado cierres mensuales.</div>`;
-      } else {
-        closedList.innerHTML = periods.map(p => `
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+      document.getElementById('closed-periods-list').innerHTML = periods.length === 0
+        ? `<div class="text-center text-slate-400 py-3">Aún no se han realizado cierres mensuales.</div>`
+        : periods.map(p => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
             <div class="flex items-center justify-between">
               <span class="font-extrabold text-sm text-slate-900">${p.periodLabel}</span>
               <span class="text-[11px] font-bold text-slate-400">Cerrado: ${p.closedAt}</span>
             </div>
             <div class="grid grid-cols-2 gap-1.5 text-slate-600 tabular-nums">
               <div>Ventas: <strong class="text-slate-900">${formatL(p.totalSales)}</strong></div>
-              <div>Utilidad Neta: <strong class="${p.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(p.netProfit)}</strong></div>
+              <div>Utilidad: <strong class="${p.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(p.netProfit)}</strong></div>
               <div>Caja final: <strong class="text-slate-900">${formatL(p.cashBalance)}</strong></div>
               <div>Banco final: <strong class="text-slate-900">${formatL(p.bankBalance)}</strong></div>
             </div>
-          </div>
-        `).join('');
-      }
+            ${p.movements ? `<button type="button" onclick="exportCSV('${p.id}')" class="text-xs font-bold text-amber-700">Descargar detalle (CSV)</button>` : ''}
+          </div>`).join('');
+    }
+
+    function shareReport() {
+      const f = computeFinancials();
+      const s = summarize(reportMovements());
+      const text = [
+        `*${state.businessName || 'Control de Negocio HN'}*`,
+        `Reporte: ${reportPeriodText()}`,
+        `Vendido: ${formatL(s.sales)}`,
+        `Ganancia en ventas: ${formatL(s.gross)}`,
+        `Gastos: ${formatL(s.expenses)}`,
+        `Utilidad: ${formatL(s.net)}`,
+        '',
+        `Caja: ${formatL(f.cashBalance)} | Banco: ${formatL(f.bankBalance)}`,
+        `Por cobrar: ${formatL(f.totalReceivable)}`,
+        `Por pagar: ${formatL(f.totalPayable)}`
+      ].join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    // "Guardar como PDF" desde la ventana de impresión del teléfono
+    function printReport() {
+      const sections = [...document.querySelectorAll('#view-reports details')];
+      const wasOpen = sections.map(d => d.open);
+      sections.forEach(d => { d.open = true; });
+      document.body.classList.add('printing-report');
+      window.addEventListener('afterprint', () => {
+        document.body.classList.remove('printing-report');
+        sections.forEach((d, i) => { d.open = wasOpen[i]; });
+      }, { once: true });
+      window.print();
     }
 
     function openCapitalModal(focusBusinessName = false) {
@@ -5490,31 +5637,46 @@
       showToast('Datos del negocio y saldos actualizados');
     }
 
+    const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+    // En los primeros 7 días se entiende que estás cerrando el mes anterior
+    function monthBeingClosed() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth() - (now.getDate() <= 7 ? 1 : 0), 1);
+    }
+
+    function monthName(d) {
+      return `${MESES[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
     function openMonthlyClosingModal() {
       const f = computeFinancials();
-      document.getElementById('close-period-label').value = state.periodLabel || todayISO().slice(0, 7);
+      document.getElementById('close-period-label').value = monthName(monthBeingClosed());
       document.getElementById('close-confirm-check').checked = false;
       document.getElementById('close-preview-box').innerHTML = `
         <div class="font-extrabold text-slate-900 text-sm mb-1">Resumen del Período a Cerrar</div>
         <div class="flex justify-between"><span>Ventas Totales:</span><strong class="tabular-nums">${formatL(f.totalSales)}</strong></div>
         <div class="flex justify-between"><span>Utilidad Neta del Mes:</span><strong class="tabular-nums ${f.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${formatL(f.netProfit)}</strong></div>
-        <div class="flex justify-between pt-1.5 border-t border-slate-200 text-emerald-900 font-bold">
-          <span>Efectivo final pasará como inicial:</span>
-          <span class="tabular-nums">${formatL(f.cashBalance)}</span>
-        </div>
-        <div class="flex justify-between text-emerald-900 font-bold">
-          <span>Banco final pasará como inicial:</span>
-          <span class="tabular-nums">${formatL(f.bankBalance)}</span>
-        </div>
-        <p class="text-[11px] text-slate-500 pt-1">Los saldos de clientes (fiados), proveedores e inventario se conservan intactos; los movimientos, cortes de caja y tickets del mes se archivan en el cierre y se limpian para iniciar el nuevo mes en cero.</p>
+        <p class="pt-1.5 border-t border-slate-200 font-bold text-emerald-900">Pasa igual al mes nuevo: caja ${formatL(f.cashBalance)}, banco ${formatL(f.bankBalance)}, por cobrar ${formatL(f.totalReceivable)}, por pagar ${formatL(f.totalPayable)} e inventario.</p>
+        <p class="font-bold text-slate-700">Empieza en cero: ventas, gastos y utilidad.</p>
+        <p class="text-slate-500">Movimientos, tickets, cortes de caja e historial de clientes y proveedores se guardan dentro del cierre.</p>
       `;
       openModal('modal-monthly-close');
     }
 
     function executeMonthlyClosing(e) {
       e.preventDefault();
+      exportJSON(); // copia de respaldo antes de tocar nada
       const f = computeFinancials();
       const closedLabel = document.getElementById('close-period-label').value.trim() || 'Período Cerrado';
+      const closedMonth = monthBeingClosed();
+      const copy = data => JSON.parse(JSON.stringify(data));
+      // Sin imágenes, para que el archivo no llene el almacenamiento
+      const lighten = list => copy(list).map(x => {
+        (x.items || []).forEach(it => delete it.image);
+        return x;
+      });
+      const histories = list => copy(list.filter(x => (x.history || []).length).map(x => ({ id: x.id, name: x.name, history: x.history })));
 
       state.closedPeriods = state.closedPeriods || [];
       state.closedPeriods.push({
@@ -5529,7 +5691,12 @@
         bankBalance: f.bankBalance,
         totalReceivable: f.totalReceivable,
         totalPayable: f.totalPayable,
-        invCostValue: f.invCostValue
+        invCostValue: f.invCostValue,
+        movements: lighten(state.movements),
+        tickets: lighten(state.tickets || []),
+        cashCounts: copy(state.cashCounts || []),
+        clientHistory: histories(state.clients),
+        supplierHistory: histories(state.suppliers)
       });
 
       state.capital.cash = Number(f.cashBalance.toFixed(2));
@@ -5551,11 +5718,7 @@
       state.movements = [];
       state.cashCounts = [];
       state.tickets = [];
-
-      const now = new Date();
-      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-      const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-      state.periodLabel = `${meses[nextMonth.getMonth()]} ${nextMonth.getFullYear()}`;
+      state.periodLabel = monthName(new Date(closedMonth.getFullYear(), closedMonth.getMonth() + 1, 1));
 
       saveState();
       playSound('sale');
@@ -5598,9 +5761,11 @@
       event.target.value = '';
     }
 
-    function exportCSV() {
+    function exportCSV(periodId = null) {
+      const closed = (state.closedPeriods || []).find(p => p.id === periodId);
+      const list = closed ? closed.movements || [] : reportMovements();
       const rows = [['Fecha', 'Tipo', 'Subtipo', 'Concepto', 'Categoria', 'Metodo', 'Monto_L', 'Costo_L']];
-      state.movements.forEach(m => {
+      list.forEach(m => {
         rows.push([m.date, m.type, m.subtype || '', `"${(m.concept || '').replace(/"/g, '""')}"`, m.category, m.method, m.amount, m.cost || 0]);
       });
       const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
@@ -5688,7 +5853,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       initNavigation();
-      switchView('dashboard');
+      switchView('pos');
       updatePOSPaymentButtons();
       initSupabaseAuthListener();
 
