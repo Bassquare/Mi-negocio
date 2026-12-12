@@ -602,28 +602,25 @@
       </section>
 
       <!-- VISTA 6: PROVEEDORES (CUENTAS POR PAGAR) -->
-      <section id="view-suppliers" class="hidden space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Proveedores y Cuentas por Pagar</h2>
-            <p class="text-sm text-slate-500">Crea, edita o elimina proveedores, registra deudas iniciales, facturas y abonos</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="openSupplierInventoryPurchaseModal()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="shopping-bag" class="w-4 h-4"></i> Compra de Inventario
-            </button>
-            <button onclick="openSupplierPurchaseModal()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="file-plus" class="w-4 h-4"></i> Factura Crédito
-            </button>
-            <button onclick="openSupplierModal()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
-              <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Proveedor
+      <section id="view-suppliers" class="hidden">
+        <div class="max-w-3xl mx-auto space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="text-xs font-bold uppercase text-slate-400">Por pagar</span>
+              <div id="suppliers-total" class="text-2xl font-extrabold text-rose-600 tabular-nums leading-tight">L 0.00</div>
+              <span id="suppliers-count" class="text-xs font-semibold text-slate-500"></span>
+            </div>
+            <button type="button" onclick="openSupplierModal()" class="shrink-0 inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-4 py-3 rounded-xl shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nuevo
             </button>
           </div>
+
+          <button type="button" onclick="openSupplierInventoryPurchaseModal()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm px-4 py-3.5 rounded-xl shadow-sm transition">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i> Comprar mercadería
+          </button>
+
+          <div id="suppliers-grid" class="space-y-2"></div>
         </div>
-
-        <div id="suppliers-summary-banner" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
-
-        <div id="suppliers-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
 
       <!-- VISTA 7: REPORTES FINANCIEROS Y CIERRES MENSUALES -->
@@ -1268,7 +1265,7 @@
     </div>
   </div>
 
-  <!-- Modal Historial de Cliente -->
+  <!-- Modal Historial (clientes y proveedores) -->
   <div id="modal-client-history" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1324,7 +1321,7 @@
   <div id="modal-supplier-purchase" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-extrabold text-lg text-slate-900">Registrar Factura / Deuda a Proveedor</h3>
+        <h3 class="font-extrabold text-lg text-slate-900">Sumar Deuda a Proveedor</h3>
         <button onclick="closeModal('modal-supplier-purchase')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form onsubmit="saveSupplierCreditPurchase(event)" class="space-y-3">
@@ -1337,7 +1334,7 @@
           <input type="text" id="sup-purch-note" required placeholder="Ej. Factura #1045 Surtido bebidas" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Monto Total al Crédito (L)</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Monto de la deuda (L)</label>
           <input type="number" id="sup-purch-amount" min="0.01" step="0.01" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
@@ -4837,83 +4834,125 @@
     // =========================================================================
     // PROVEEDORES
     // =========================================================================
+    let openSupplierId = null;
+
     function renderSuppliers() {
       const f = computeFinancials();
       const pendingCount = state.suppliers.filter(s => getSupplierStats(s).pending > 0).length;
+      document.getElementById('suppliers-total').textContent = formatL(f.totalPayable);
+      document.getElementById('suppliers-count').textContent = `${pendingCount} de ${state.suppliers.length} con deuda`;
+      renderSupplierList();
+    }
 
-      document.getElementById('suppliers-summary-banner').innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <span class="text-xs font-bold uppercase text-slate-400">Total por Pagar</span>
-          <div class="text-2xl font-extrabold text-rose-600 tabular-nums mt-1">${formatL(f.totalPayable)}</div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-          <span class="text-xs font-bold uppercase text-slate-400">Proveedores con Deuda</span>
-          <div class="text-2xl font-extrabold text-slate-900 mt-1">${pendingCount} <span class="text-sm font-medium text-slate-400">de ${state.suppliers.length}</span></div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase text-slate-400">Pago a Proveedor</span>
-            <p class="text-xs text-slate-500 mt-0.5">Descuenta de Caja o Banco</p>
-          </div>
-          <button onclick="openQuickSupplierAbono()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs">
-            + Abonar Deuda
-          </button>
-        </div>
-      `;
+    function toggleSupplierRow(id) {
+      openSupplierId = openSupplierId === id ? null : id;
+      renderSupplierList();
+    }
 
+    function renderSupplierList() {
       const grid = document.getElementById('suppliers-grid');
       if (state.suppliers.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay proveedores registrados. Haz clic en "Nuevo Proveedor" para agregar uno con su deuda inicial.</div>`;
+        grid.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-400 border border-slate-200">No hay proveedores registrados. Toca "Nuevo" para agregar el primero.</div>`;
         return;
       }
 
-      grid.innerHTML = state.suppliers.map(s => {
-        const st = getSupplierStats(s);
+      const rows = state.suppliers
+        .map(s => ({ s, st: getSupplierStats(s) }))
+        .sort((x, y) => (y.st.pending - x.st.pending) || x.s.name.localeCompare(y.s.name, 'es'));
+
+      grid.innerHTML = rows.map(({ s, st }) => {
+        const open = s.id === openSupplierId;
+        const debt = st.pending > 0;
         return `
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between space-y-4">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <h4 class="font-extrabold text-base text-slate-900 truncate">${s.name}</h4>
-                  <span class="text-xs text-slate-400 block">${s.phone || 'Sin contacto'}${s.address ? ` • ${s.address}` : ''}</span>
-                  ${s.notes ? `<span class="text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded mt-1 inline-block">${s.notes}</span>` : ''}
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button onclick="openSupplierModal('${s.id}')" title="Editar proveedor / deuda inicial" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition">
-                    <i data-lucide="pencil" class="w-4 h-4"></i>
-                  </button>
-                  <button onclick="confirmDeleteSupplier('${s.id}', '${s.name.replace(/'/g, "\\'")}')" title="Eliminar proveedor" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </div>
-
-              <div class="mt-3 bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-1">
-                <div class="flex justify-between items-baseline">
-                  <span class="text-xs font-semibold text-slate-500">Saldo Pendiente</span>
-                  <span class="text-xl font-extrabold tabular-nums ${st.pending > 0 ? 'text-rose-600' : 'text-emerald-700'}">${formatL(st.pending)}</span>
-                </div>
-                <div class="flex justify-between text-[11px] text-slate-400 pt-1 tabular-nums">
-                  <span>Deuda inicial: ${formatL(st.initialDebt)}</span>
-                  <span>Pagado: ${formatL(st.totalPaid)}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-1.5 pt-1">
-              <button onclick="openSupplierInventoryPurchaseModal('${s.id}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> Comprar
-              </button>
-              <button onclick="openQuickSupplierAbono('${s.id}')" class="py-2 px-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="banknote" class="w-3.5 h-3.5 text-amber-400"></i> Abonar
-              </button>
-              <button onclick="openSupplierPurchaseModal('${s.id}')" class="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i> Crédito
-              </button>
-            </div>
+          <div class="bg-white rounded-2xl border ${open ? 'border-amber-500' : 'border-slate-200/80'} shadow-sm overflow-hidden">
+            <button type="button" onclick="toggleSupplierRow('${s.id}')" aria-expanded="${open}" class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left">
+              <span class="font-extrabold text-sm text-slate-900 truncate">${s.name}</span>
+              <span class="flex items-center gap-2 shrink-0">
+                <span class="font-extrabold text-sm tabular-nums ${debt ? 'text-rose-600' : 'text-emerald-700'}">${debt ? formatL(st.pending) : 'Al día'}</span>
+                <i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+              </span>
+            </button>
+            ${open ? supplierDetailHtml(s, st) : ''}
           </div>
         `;
       }).join('');
+      lucide.createIcons();
+    }
+
+    function supplierDetailHtml(s, st) {
+      const waPhone = formatWhatsAppPhone(s.phone);
+      const bizName = state.businessName || 'Control de Negocio HN';
+      const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(`Hola ${s.name}, le saludamos de *${bizName}*. Quisiéramos hacer un pedido.`)}`;
+      const action = 'py-2.5 px-1 rounded-xl text-xs font-bold flex items-center justify-center gap-1';
+
+      return `
+        <div class="px-4 pb-4 pt-3 border-t border-slate-100 space-y-3">
+          <div class="text-xs text-slate-500">
+            <span class="block">${s.phone || 'Sin contacto'}${s.address ? ` • ${s.address}` : ''}</span>
+            ${s.notes ? `<span class="text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded mt-1 inline-block">${s.notes}</span>` : ''}
+          </div>
+
+          <div class="flex justify-between gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100 text-[11px] text-slate-500 tabular-nums">
+            <span>Deuda inicial: ${formatL(st.initialDebt)}</span>
+            <span>Pagado: ${formatL(st.totalPaid)}</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="openSupplierInventoryPurchaseModal('${s.id}')" class="${action} bg-emerald-600 hover:bg-emerald-700 text-white">
+              <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> Comprar
+            </button>
+            <button type="button" onclick="openQuickSupplierAbono('${s.id}')" class="${action} bg-slate-900 hover:bg-slate-800 text-white">
+              <i data-lucide="banknote" class="w-3.5 h-3.5 text-amber-400"></i> Abonar
+            </button>
+            <button type="button" onclick="openSupplierPurchaseModal('${s.id}')" class="${action} bg-slate-100 hover:bg-slate-200 text-slate-800">
+              <i data-lucide="file-plus" class="w-3.5 h-3.5"></i> Sumar deuda
+            </button>
+          </div>
+
+          <div class="grid ${waPhone ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+            <button type="button" onclick="openSupplierHistory('${s.id}')" class="${action} bg-slate-100 hover:bg-slate-200 text-slate-800">
+              <i data-lucide="list" class="w-3.5 h-3.5"></i> Historial de deuda
+            </button>
+            ${waPhone ? `<a href="${waUrl}" target="_blank" rel="noopener" class="${action} bg-green-50 hover:bg-green-100 text-green-700 border border-green-200"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>` : ''}
+          </div>
+
+          <div class="flex justify-between">
+            <button type="button" onclick="openSupplierModal('${s.id}')" class="text-xs font-bold text-amber-700 flex items-center gap-1 py-1">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar
+            </button>
+            <button type="button" onclick="confirmDeleteSupplier('${s.id}', '${s.name.replace(/'/g, "\\'")}')" class="text-xs font-bold text-rose-600 flex items-center gap-1 py-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Usa la misma ventana de historial que los clientes
+    function openSupplierHistory(supId) {
+      const sup = state.suppliers.find(s => s.id === supId);
+      if (!sup) return;
+      const st = getSupplierStats(sup);
+      document.getElementById('history-client-name').textContent = sup.name;
+      document.getElementById('history-client-sub').textContent = `Por pagar: ${formatL(st.pending)} • Deuda inicial: ${formatL(st.initialDebt)} • Pagado: ${formatL(st.totalPaid)}`;
+
+      const items = [...(sup.history || [])].reverse();
+      document.getElementById('history-client-list').innerHTML = items.length === 0
+        ? `<div class="text-center text-slate-400 py-6">Sin compras al crédito ni pagos registrados.</div>`
+        : items.map(h => {
+          const paid = h.type === 'Abono';
+          return `
+            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="min-w-0">
+                <span class="text-xs font-bold ${paid ? 'text-emerald-700' : 'text-rose-700'}">${paid ? 'Pago' : 'Deuda'}</span>
+                <span class="text-[11px] text-slate-400 ml-2">${h.date}</span>
+                <p class="text-xs text-slate-700 mt-0.5">${h.detail}</p>
+              </div>
+              <span class="shrink-0 font-extrabold text-xs tabular-nums ${paid ? 'text-emerald-600' : 'text-rose-600'}">${paid ? '-' : '+'}${formatL(h.amount)}</span>
+            </div>
+          `;
+        }).join('');
+      openModal('modal-client-history');
     }
 
     function openSupplierModal(supId = null) {
