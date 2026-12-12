@@ -535,6 +535,9 @@
             <p class="text-sm text-slate-500">Crea, edita o elimina proveedores, registra deudas iniciales, facturas y abonos</p>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button onclick="openSupplierInventoryPurchaseModal()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i> Compra de Inventario
+            </button>
             <button onclick="openSupplierPurchaseModal()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="file-plus" class="w-4 h-4"></i> Factura Crédito
             </button>
@@ -953,9 +956,13 @@
         <button onclick="closeModal('modal-restock')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form onsubmit="saveRestock(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Producto</label>
-          <select id="restock-product" required onchange="prefillRestockCost(); updateRestockMixedPreview();" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-600">Buscar y Seleccionar Producto (Orden A-Z)</label>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="restock-search" oninput="filterRestockProducts()" placeholder="Filtrar por nombre, SKU o código..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <select id="restock-product" required onchange="prefillRestockCost(); updateRestockMixedPreview();" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -963,9 +970,16 @@
             <input type="number" id="restock-qty" step="1" required oninput="updateRestockMixedPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Costo Unitario (L)</label>
-            <input type="number" id="restock-cost" min="0" step="0.01" required oninput="updateRestockMixedPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-600">Precio Costo (L)</label>
+              <span id="restock-cost-diff" class="text-[10px] font-extrabold"></span>
+            </div>
+            <input type="number" id="restock-cost" min="0" step="0.01" required oninput="updateRestockMixedPreview()" class="w-full px-3 py-2 bg-amber-50/70 border border-amber-300 rounded-xl text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Costo actual: <strong id="restock-prev-cost" class="text-slate-800 tabular-nums">L 0.00</strong> • Venta: <strong id="restock-sale-price" class="text-slate-800 tabular-nums">L 0.00</strong></span>
+          <span class="font-bold text-slate-700 tabular-nums">Total: <strong id="restock-line-total" class="text-emerald-700">L 0.00</strong></span>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Tipo de Operación</label>
@@ -1215,6 +1229,94 @@
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('modal-supplier-purchase')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white">Registrar Deuda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Compra de Inventario Multi-Producto a Proveedor -->
+  <div id="modal-supplier-inv-purchase" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Compra de Inventario a Proveedor</h3>
+          <p class="text-xs text-slate-500">Agrega varios productos, ajusta precios de costo y elige Transferencia, Efectivo o Crédito</p>
+        </div>
+        <button onclick="closeModal('modal-supplier-inv-purchase')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="saveSupplierInventoryPurchase(event)" class="flex-1 overflow-y-auto space-y-4 pr-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Proveedor</label>
+            <select id="sup-inv-supplier" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Forma de Pago</label>
+            <select id="sup-inv-payment" onchange="updateSupInvPurchaseSummary()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800">
+              <option value="Transferencia">Transferencia / Banco (Descuenta Banco)</option>
+              <option value="Credito">Crédito con Proveedor (Suma Deuda por Pagar)</option>
+              <option value="Efectivo">Efectivo (Descuenta Caja)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha de Compra</label>
+            <input type="date" id="sup-inv-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">No. Factura / Referencia (Opcional)</label>
+            <input type="text" id="sup-inv-note" placeholder="Ej. Factura #2048" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <!-- Buscador para agregar productos (en orden alfabético) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Agregar Productos a la Compra (Orden A-Z)</span>
+            <span id="sup-inv-catalog-hint" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="sup-inv-search" oninput="renderSupInvProductOptions()" placeholder="Buscar producto por nombre o código..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div class="flex gap-2 flex-1">
+              <select id="sup-inv-product-select" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800"></select>
+              <button type="button" onclick="addProductToSupInvCart()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-xl text-xs font-extrabold shrink-0 flex items-center gap-1">
+                <i data-lucide="plus" class="w-4 h-4"></i> Agregar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de productos agregados a la compra -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Detalle de Productos en Compra</span>
+            <span id="sup-inv-items-count" class="text-xs font-bold text-slate-500">0 productos</span>
+          </div>
+          <div id="sup-inv-items-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <!-- Resumen contable -->
+        <div id="sup-inv-summary-box" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700">Total de la Compra:</span>
+            <span id="sup-inv-total" class="text-lg font-extrabold text-slate-900 tabular-nums">L 0.00</span>
+          </div>
+          <div id="sup-inv-impact-text" class="font-semibold text-emerald-800">
+            Se sumará el stock al inventario, se actualizarán los precios de costo y se descontará de Banco / Transferencias.
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-supplier-inv-purchase')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Confirmar Compra
+          </button>
         </div>
       </form>
     </div>
@@ -1511,6 +1613,13 @@
 
     let state = loadState();
     let cart = [];
+    let supInvCart = [];
+
+    function sortProductsAlpha(list) {
+      return [...(list || [])].sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base', numeric: true })
+      );
+    }
     let currentView = 'dashboard';
     let cashflowChart = null;
     let lastReceiptText = '';
@@ -2241,14 +2350,14 @@
       const q = document.getElementById('pos-search').value.toLowerCase().trim();
       const cat = document.getElementById('pos-category-filter').value;
 
-      const filtered = state.products.filter(p => {
+      const filtered = sortProductsAlpha(state.products.filter(p => {
         const matchQ =
           p.name.toLowerCase().includes(q) ||
           p.sku.toLowerCase().includes(q) ||
           (p.barcode || '').toLowerCase().includes(q);
         const matchCat = !cat || p.category === cat;
         return matchQ && matchCat;
-      });
+      }));
 
       const countEl = document.getElementById('pos-catalog-count');
       if (countEl) countEl.textContent = `${filtered.length} producto${filtered.length === 1 ? '' : 's'}`;
@@ -3178,7 +3287,7 @@
       const cat = document.getElementById('inv-category').value;
       const stockFilter = document.getElementById('inv-stock-filter').value;
 
-      const filtered = state.products.filter(p => {
+      const filtered = sortProductsAlpha(state.products.filter(p => {
         const matchQ =
           p.name.toLowerCase().includes(q) ||
           p.sku.toLowerCase().includes(q) ||
@@ -3186,7 +3295,7 @@
         const matchCat = !cat || p.category === cat;
         const matchStock = stockFilter === 'all' ? true : stockFilter === 'low' ? p.stock <= p.minStock : p.stock === 0;
         return matchQ && matchCat && matchStock;
-      });
+      }));
 
       const tbody = document.getElementById('inventory-table-body');
       if (filtered.length === 0) {
@@ -3334,13 +3443,42 @@
       });
     }
 
+    function filterRestockProducts(preserveSelectedId = null) {
+      const q = (document.getElementById('restock-search')?.value || '').toLowerCase().trim();
+      const sel = document.getElementById('restock-product');
+      const currentId = preserveSelectedId || sel.value;
+
+      const sortedFiltered = sortProductsAlpha(state.products.filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.barcode || '').toLowerCase().includes(q)
+      ));
+
+      if (sortedFiltered.length === 0) {
+        sel.innerHTML = `<option value="">Sin productos coincidentes...</option>`;
+        return;
+      }
+
+      sel.innerHTML = sortedFiltered.map(p =>
+        `<option value="${p.id}">${p.name} (Stock: ${p.stock} • Costo: ${formatL(p.cost)})</option>`
+      ).join('');
+
+      if (currentId && sortedFiltered.some(p => p.id === currentId)) {
+        sel.value = currentId;
+      }
+      prefillRestockCost();
+      updateRestockMixedPreview();
+    }
+
     function openStockRestockModal() {
       if (state.products.length === 0) {
         showToast('Primero crea un producto en el inventario', 'warning');
         return;
       }
-      const sel = document.getElementById('restock-product');
-      sel.innerHTML = state.products.map(p => `<option value="${p.id}">${p.name} (Stock actual: ${p.stock})</option>`).join('');
+      const searchInput = document.getElementById('restock-search');
+      if (searchInput) searchInput.value = '';
+      filterRestockProducts();
       const supSel = document.getElementById('restock-supplier');
       supSel.innerHTML = state.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
       document.getElementById('restock-qty').value = 1;
@@ -3355,7 +3493,14 @@
     function prefillRestockCost() {
       const id = document.getElementById('restock-product').value;
       const prod = state.products.find(p => p.id === id);
-      if (prod) document.getElementById('restock-cost').value = prod.cost;
+      if (prod) {
+        document.getElementById('restock-cost').value = Number(prod.cost || 0).toFixed(2);
+        const prevEl = document.getElementById('restock-prev-cost');
+        const saleEl = document.getElementById('restock-sale-price');
+        if (prevEl) prevEl.textContent = formatL(prod.cost);
+        if (saleEl) saleEl.textContent = formatL(prod.price);
+      }
+      updateRestockMixedPreview();
     }
 
     function toggleRestockSupplier() {
@@ -3383,6 +3528,26 @@
       const totalAmount = qty * unitCost;
       const paidToday = Math.max(0, Number(document.getElementById('restock-paid-today')?.value) || 0);
       const remainingCredit = Math.max(0, totalAmount - paidToday);
+
+      const lineTotalEl = document.getElementById('restock-line-total');
+      if (lineTotalEl) lineTotalEl.textContent = formatL(totalAmount);
+
+      const prodId = document.getElementById('restock-product')?.value;
+      const prod = state.products.find(p => p.id === prodId);
+      const diffBadge = document.getElementById('restock-cost-diff');
+      if (diffBadge && prod) {
+        const diff = unitCost - (Number(prod.cost) || 0);
+        if (Math.abs(diff) < 0.005) {
+          diffBadge.textContent = 'Sin cambio';
+          diffBadge.className = 'text-[10px] font-bold text-slate-400';
+        } else if (diff > 0) {
+          diffBadge.textContent = `▲ +${formatL(diff)}`;
+          diffBadge.className = 'text-[10px] font-extrabold text-rose-600';
+        } else {
+          diffBadge.textContent = `▼ -${formatL(Math.abs(diff))}`;
+          diffBadge.className = 'text-[10px] font-extrabold text-emerald-600';
+        }
+      }
 
       const totalEl = document.getElementById('restock-mixed-total');
       const creditEl = document.getElementById('restock-mixed-credit');
@@ -4041,12 +4206,15 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button onclick="openQuickSupplierAbono('${s.id}')" class="py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-                <i data-lucide="banknote" class="w-3.5 h-3.5 text-amber-400"></i> Abonar Pago
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <button onclick="openSupplierInventoryPurchaseModal('${s.id}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
+                <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> Comprar
               </button>
-              <button onclick="openSupplierPurchaseModal('${s.id}')" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nueva Factura
+              <button onclick="openQuickSupplierAbono('${s.id}')" class="py-2 px-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
+                <i data-lucide="banknote" class="w-3.5 h-3.5 text-amber-400"></i> Abonar
+              </button>
+              <button onclick="openSupplierPurchaseModal('${s.id}')" class="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1">
+                <i data-lucide="file-plus" class="w-3.5 h-3.5"></i> Crédito
               </button>
             </div>
           </div>
@@ -4151,6 +4319,250 @@
       closeModal('modal-supplier-purchase');
       renderAll();
       showToast(`Deuda de ${formatL(amount)} registrada a ${sup.name}`);
+    }
+
+    function openSupplierInventoryPurchaseModal(supId = null) {
+      if (state.suppliers.length === 0) {
+        showToast('Primero crea un proveedor', 'warning');
+        return;
+      }
+      if (state.products.length === 0) {
+        showToast('Primero crea productos en Inventario', 'warning');
+        return;
+      }
+
+      const supSel = document.getElementById('sup-inv-supplier');
+      supSel.innerHTML = state.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      if (supId) supSel.value = supId;
+
+      document.getElementById('sup-inv-payment').value = 'Transferencia';
+      document.getElementById('sup-inv-date').value = todayISO();
+      document.getElementById('sup-inv-note').value = '';
+      document.getElementById('sup-inv-search').value = '';
+
+      supInvCart = [];
+      renderSupInvProductOptions();
+      renderSupInvCart();
+      openModal('modal-supplier-inv-purchase');
+    }
+
+    function renderSupInvProductOptions() {
+      const q = (document.getElementById('sup-inv-search')?.value || '').toLowerCase().trim();
+      const sel = document.getElementById('sup-inv-product-select');
+      const hint = document.getElementById('sup-inv-catalog-hint');
+
+      const sorted = sortProductsAlpha(state.products.filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.barcode || '').toLowerCase().includes(q)
+      ));
+
+      if (hint) hint.textContent = `${sorted.length} disponibles`;
+
+      if (sorted.length === 0) {
+        sel.innerHTML = `<option value="">Sin coincidencias...</option>`;
+        return;
+      }
+
+      sel.innerHTML = sorted.map(p =>
+        `<option value="${p.id}">${p.name} (Stock: ${p.stock} • Costo: ${formatL(p.cost)})</option>`
+      ).join('');
+    }
+
+    function addProductToSupInvCart() {
+      const prodId = document.getElementById('sup-inv-product-select').value;
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+
+      const existing = supInvCart.find(item => item.productId === prod.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        supInvCart.push({
+          productId: prod.id,
+          name: prod.name,
+          sku: prod.sku,
+          prevCost: Number(prod.cost) || 0,
+          unitCost: Number(prod.cost) || 0,
+          salePrice: Number(prod.price) || 0,
+          qty: 1
+        });
+      }
+      renderSupInvCart();
+    }
+
+    function updateSupInvItemQty(idx, rawVal) {
+      if (!supInvCart[idx]) return;
+      const qty = Math.max(1, parseInt(rawVal, 10) || 1);
+      supInvCart[idx].qty = qty;
+      renderSupInvCart();
+    }
+
+    function updateSupInvItemCost(idx, rawVal) {
+      if (!supInvCart[idx]) return;
+      const cost = Math.max(0, Number(rawVal) || 0);
+      supInvCart[idx].unitCost = cost;
+      renderSupInvCart();
+    }
+
+    function removeSupInvItem(idx) {
+      supInvCart.splice(idx, 1);
+      renderSupInvCart();
+    }
+
+    function renderSupInvCart() {
+      const list = document.getElementById('sup-inv-items-list');
+      const countEl = document.getElementById('sup-inv-items-count');
+      if (countEl) {
+        countEl.textContent = `${supInvCart.length} producto${supInvCart.length === 1 ? '' : 's'}`;
+      }
+
+      if (supInvCart.length === 0) {
+        list.innerHTML = `<div class="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-5 text-center text-xs text-slate-400">Busca y selecciona productos arriba para armar la compra de inventario.</div>`;
+        updateSupInvPurchaseSummary();
+        return;
+      }
+
+      list.innerHTML = supInvCart.map((item, idx) => {
+        const sub = item.qty * item.unitCost;
+        const diff = item.unitCost - item.prevCost;
+        let diffTag = `<span class="text-[10px] text-slate-400">Igual al costo anterior</span>`;
+        if (diff > 0.005) {
+          diffTag = `<span class="text-[10px] font-extrabold text-rose-600">▲ Subió +${formatL(diff)}</span>`;
+        } else if (diff < -0.005) {
+          diffTag = `<span class="text-[10px] font-extrabold text-emerald-600">▼ Bajó -${formatL(Math.abs(diff))}</span>`;
+        }
+
+        return `
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-xs sm:text-sm text-slate-900 truncate">${item.name}</div>
+                <div class="text-[11px] text-slate-500">Costo anterior: ${formatL(item.prevCost)} • Venta: ${formatL(item.salePrice)} • ${diffTag}</div>
+              </div>
+              <button type="button" onclick="removeSupInvItem(${idx})" title="Quitar producto" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg shrink-0">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 items-end">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Cantidad</label>
+                <input type="number" min="1" step="1" value="${item.qty}" onchange="updateSupInvItemQty(${idx}, this.value)" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-extrabold tabular-nums text-center" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Precio Costo (L)</label>
+                <input type="number" min="0" step="0.01" value="${item.unitCost.toFixed(2)}" onchange="updateSupInvItemCost(${idx}, this.value)" class="w-full px-2.5 py-1.5 bg-amber-50/80 border border-amber-300 rounded-lg text-xs font-extrabold tabular-nums text-right" />
+              </div>
+              <div class="text-right pb-1">
+                <span class="block text-[10px] font-bold uppercase text-slate-400">Subtotal</span>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">${formatL(sub)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+      updateSupInvPurchaseSummary();
+    }
+
+    function updateSupInvPurchaseSummary() {
+      const total = supInvCart.reduce((acc, item) => acc + (item.qty * item.unitCost), 0);
+      const payment = document.getElementById('sup-inv-payment')?.value || 'Transferencia';
+      const totalEl = document.getElementById('sup-inv-total');
+      const box = document.getElementById('sup-inv-summary-box');
+      const impactEl = document.getElementById('sup-inv-impact-text');
+
+      if (totalEl) totalEl.textContent = formatL(total);
+      if (!box || !impactEl) return;
+
+      if (payment === 'Credito') {
+        box.className = 'bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1.5 text-xs';
+        impactEl.className = 'font-semibold text-rose-800';
+        impactEl.textContent = 'Sumará el stock, actualizará costos y cargará el total a Cuentas por Pagar (Deuda con el proveedor). No descuenta caja/banco hoy.';
+      } else if (payment === 'Efectivo') {
+        box.className = 'bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1.5 text-xs';
+        impactEl.className = 'font-semibold text-amber-900';
+        impactEl.textContent = 'Sumará el stock, actualizará costos y descontará el total de Efectivo en Caja.';
+      } else {
+        box.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-1.5 text-xs';
+        impactEl.className = 'font-semibold text-emerald-800';
+        impactEl.textContent = 'Sumará el stock, actualizará costos y descontará el total de Banco / Transferencias.';
+      }
+    }
+
+    function saveSupplierInventoryPurchase(e) {
+      e.preventDefault();
+      if (supInvCart.length === 0) {
+        playSound('error');
+        showToast('Agrega al menos un producto a la compra', 'error');
+        return;
+      }
+
+      const supId = document.getElementById('sup-inv-supplier').value;
+      const sup = state.suppliers.find(s => s.id === supId);
+      if (!sup) {
+        showToast('Selecciona un proveedor válido', 'error');
+        return;
+      }
+
+      const payment = document.getElementById('sup-inv-payment').value;
+      const dateStr = document.getElementById('sup-inv-date').value || todayISO();
+      const refNote = document.getElementById('sup-inv-note').value.trim();
+
+      let totalAmount = 0;
+      const summaryParts = [];
+
+      supInvCart.forEach(item => {
+        const prod = state.products.find(p => p.id === item.productId);
+        const lineTotal = item.qty * item.unitCost;
+        totalAmount += lineTotal;
+        summaryParts.push(`${item.qty}x ${item.name} (${formatL(item.unitCost)})`);
+
+        if (prod) {
+          prod.stock = Math.max(0, (Number(prod.stock) || 0) + item.qty);
+          prod.cost = Number(item.unitCost) || 0;
+        }
+      });
+
+      totalAmount = Number(totalAmount.toFixed(2));
+      const detailText = `${refNote ? refNote + ' • ' : ''}${summaryParts.join(', ')}`;
+
+      if (payment === 'Credito') {
+        sup.history = sup.history || [];
+        sup.history.push({
+          id: 'sh_' + Date.now(),
+          date: dateStr,
+          type: 'Compra Crédito',
+          detail: `Compra inventario: ${detailText}`,
+          amount: totalAmount
+        });
+      } else {
+        state.movements.push({
+          id: 'm_' + Date.now(),
+          date: dateStr,
+          type: 'Gasto',
+          subtype: 'Compra Mercadería',
+          concept: `Compra a ${sup.name}${refNote ? ` (${refNote})` : ''}: ${summaryParts.join(', ')}`,
+          category: 'Compra de Mercadería',
+          method: payment,
+          amount: totalAmount,
+          cost: 0
+        });
+      }
+
+      supInvCart = [];
+      saveState();
+      playSound('sale');
+      closeModal('modal-supplier-inv-purchase');
+      renderAll();
+
+      if (payment === 'Credito') {
+        showToast(`Compra al crédito registrada: ${formatL(totalAmount)} sumados a deuda de ${sup.name}`);
+      } else {
+        showToast(`Compra pagada por ${payment}: ${formatL(totalAmount)} descontados e inventario actualizado`);
+      }
     }
 
     function openQuickSupplierAbono(supId = null) {
