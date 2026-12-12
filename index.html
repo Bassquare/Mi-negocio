@@ -277,16 +277,26 @@
 
             <!-- Carrito -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20 flex flex-col lg:max-h-[calc(100vh-11rem)]">
-              <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 class="font-extrabold text-slate-900 flex items-center gap-2">
-                  <i data-lucide="shopping-bag" class="w-5 h-5 text-amber-500"></i> Carrito de Venta
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
+                <h3 class="font-extrabold text-slate-900 flex items-center gap-1.5 text-sm sm:text-base">
+                  <i data-lucide="shopping-bag" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0"></i>
+                  <span>Carrito</span>
                 </h3>
-                <div class="flex items-center gap-3">
-                  <button onclick="openTicketsHistoryModal()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                  <button type="button" onclick="openSavedTicketsModal()" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold flex items-center gap-1 transition">
+                    <i data-lucide="bookmark" class="w-3 h-3"></i>
+                    <span>Guardados</span>
+                    <span id="pos-saved-count-badge" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold tabular-nums">0</span>
+                  </button>
+                  <button type="button" onclick="openTicketsHistoryModal()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
                     <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Tickets
                   </button>
-                  <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Vaciar</button>
+                  <button type="button" onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Vaciar</button>
                 </div>
+              </div>
+              <div id="pos-editing-saved-banner" class="hidden mt-2 bg-amber-50 border border-amber-300 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                <span class="font-bold text-amber-950 truncate">Editando: <strong id="pos-editing-saved-name"></strong></span>
+                <button type="button" onclick="clearCart()" class="text-amber-800 hover:underline font-extrabold shrink-0">Nuevo</button>
               </div>
 
               <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2 min-h-[110px] max-h-[280px] lg:max-h-none"></div>
@@ -366,9 +376,16 @@
                   </div>
                 </div>
 
-                <button onclick="completeSale()" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl shadow-md flex items-center justify-center gap-2 transition">
-                  <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i> Confirmar Venta
-                </button>
+                <div class="grid grid-cols-5 gap-2">
+                  <button type="button" onclick="openSaveTicketPrompt()" class="col-span-2 py-3 px-3 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="bookmark-plus" class="w-4 h-4 shrink-0"></i>
+                    <span>Guardar</span>
+                  </button>
+                  <button type="button" onclick="completeSale()" class="col-span-3 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                    <span>Confirmar Venta</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -931,6 +948,46 @@
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">Confirmar Cierre Mensual</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Nombrar y Guardar Ticket Pendiente -->
+  <div id="modal-save-ticket-name" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Guardar Ticket Pendiente</h3>
+          <p class="text-xs text-slate-500">No descuenta inventario ni suma caja o fiado hasta que lo cobres</p>
+        </div>
+        <button onclick="closeModal('modal-save-ticket-name')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="confirmSaveTicket(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nombre / Etiqueta del Ticket</label>
+          <input type="text" id="save-ticket-custom-name" required placeholder="Ej. Mesa 2 / Pedido Juan / Compra Tarde..." class="w-full px-3 py-2.5 bg-amber-50/70 border border-amber-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div id="save-ticket-preview" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1 text-slate-700"></div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-save-ticket-name')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 flex items-center gap-1.5">
+            <i data-lucide="bookmark-check" class="w-4 h-4"></i> Guardar Ticket
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Lista de Tickets Guardados (Pendientes de Cobro) -->
+  <div id="modal-saved-tickets" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+        <div>
+          <h3 class="font-extrabold text-lg text-slate-900">Tickets Guardados (Sin Cobrar)</h3>
+          <p class="text-xs text-slate-500">Cárgalos al carrito para editar o cóbralos directo para afectar inventario y caja/fiado</p>
+        </div>
+        <button onclick="closeModal('modal-saved-tickets')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="saved-tickets-list" class="flex-1 overflow-y-auto space-y-2.5 text-xs"></div>
     </div>
   </div>
 
@@ -1608,11 +1665,13 @@
       ],
       cashCounts: [],
       tickets: [],
+      savedTickets: [],
       closedPeriods: []
     };
 
     let state = loadState();
     let cart = [];
+    let activeSavedTicketId = null;
     let supInvCart = [];
 
     function sortProductsAlpha(list) {
@@ -1657,6 +1716,7 @@
         movements: parsed.movements || [],
         cashCounts: parsed.cashCounts || [],
         tickets: parsed.tickets || [],
+        savedTickets: parsed.savedTickets || [],
         closedPeriods: parsed.closedPeriods || []
       };
     }
@@ -2928,8 +2988,10 @@
 
     function clearCart() {
       cart = [];
+      activeSavedTicketId = null;
       document.getElementById('pos-discount').value = 0;
       document.getElementById('pos-cash-received').value = '';
+      updateSavedTicketsUI();
       renderCart();
       renderPOSCatalog();
     }
@@ -3144,6 +3206,11 @@
       state.tickets = state.tickets || [];
       state.tickets.push(ticketObj);
 
+      if (activeSavedTicketId) {
+        state.savedTickets = (state.savedTickets || []).filter(st => st.id !== activeSavedTicketId);
+        activeSavedTicketId = null;
+      }
+
       saveState();
       playSound('sale');
       showTicketModal(ticketObj);
@@ -3277,6 +3344,266 @@
         }).join('');
       }
       openModal('modal-tickets-history');
+    }
+
+    function updateSavedTicketsUI() {
+      const saved = state.savedTickets || [];
+      const badge = document.getElementById('pos-saved-count-badge');
+      if (badge) badge.textContent = String(saved.length);
+
+      const banner = document.getElementById('pos-editing-saved-banner');
+      const nameEl = document.getElementById('pos-editing-saved-name');
+      if (banner && nameEl) {
+        const activeObj = activeSavedTicketId ? saved.find(s => s.id === activeSavedTicketId) : null;
+        if (activeObj) {
+          banner.classList.remove('hidden');
+          nameEl.textContent = activeObj.name;
+        } else {
+          banner.classList.add('hidden');
+          nameEl.textContent = '';
+        }
+      }
+    }
+
+    function openSaveTicketPrompt() {
+      if (cart.length === 0) {
+        playSound('error');
+        showToast('Agrega al menos un producto al carrito para guardar', 'error');
+        return;
+      }
+
+      const clientId = document.getElementById('pos-client-select').value;
+      const client = state.clients.find(c => c.id === clientId);
+      const method = document.getElementById('pos-payment-method').value;
+      const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
+      const subtotal = getCartSubtotal();
+      const total = Math.max(0, subtotal - discount);
+
+      const existing = activeSavedTicketId
+        ? (state.savedTickets || []).find(s => s.id === activeSavedTicketId)
+        : null;
+
+      const defaultName = existing
+        ? existing.name
+        : client
+        ? `${client.name}`
+        : `Pedido #${(state.savedTickets || []).length + 1}`;
+
+      const nameInput = document.getElementById('save-ticket-custom-name');
+      nameInput.value = defaultName;
+
+      const itemsCount = cart.reduce((sum, i) => sum + i.qty, 0);
+      document.getElementById('save-ticket-preview').innerHTML = `
+        <div class="flex justify-between"><span>Cliente:</span><strong>${client ? client.name : 'Consumidor Final'}</strong></div>
+        <div class="flex justify-between"><span>Forma de pago elegida:</span><strong>${method}</strong></div>
+        <div class="flex justify-between"><span>Artículos:</span><strong>${itemsCount} ud${itemsCount === 1 ? '' : 's'} (${cart.length} línea${cart.length === 1 ? '' : 's'})</strong></div>
+        <div class="flex justify-between pt-1 border-t border-slate-200 text-sm font-extrabold text-slate-900">
+          <span>Total estimado:</span>
+          <span class="tabular-nums text-amber-700">${formatL(total)}</span>
+        </div>
+      `;
+
+      openModal('modal-save-ticket-name');
+      setTimeout(() => {
+        nameInput.focus();
+        nameInput.select();
+      }, 60);
+    }
+
+    function confirmSaveTicket(e) {
+      e.preventDefault();
+      if (cart.length === 0) return;
+
+      const customName = document.getElementById('save-ticket-custom-name').value.trim();
+      if (!customName) return;
+
+      const clientId = document.getElementById('pos-client-select').value;
+      const client = state.clients.find(c => c.id === clientId);
+      const method = document.getElementById('pos-payment-method').value;
+      const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
+      const subtotal = getCartSubtotal();
+      const total = Math.max(0, subtotal - discount);
+
+      state.savedTickets = state.savedTickets || [];
+      const payload = {
+        id: activeSavedTicketId || ('st_' + Date.now()),
+        name: customName,
+        updatedAt: new Date().toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' }),
+        date: todayISO(),
+        clientId: client ? client.id : '',
+        clientName: client ? client.name : 'Consumidor Final',
+        method,
+        discount,
+        subtotal,
+        total,
+        items: JSON.parse(JSON.stringify(cart))
+      };
+
+      const existingIdx = activeSavedTicketId
+        ? state.savedTickets.findIndex(s => s.id === activeSavedTicketId)
+        : -1;
+
+      if (existingIdx !== -1) {
+        state.savedTickets[existingIdx] = payload;
+      } else {
+        state.savedTickets.push(payload);
+      }
+
+      saveState();
+      playSound('scan');
+      closeModal('modal-save-ticket-name');
+      clearCart();
+      renderAll();
+      showToast(`Ticket "${customName}" guardado (sin descontar inventario ni caja)`);
+    }
+
+    function openSavedTicketsModal() {
+      const list = document.getElementById('saved-tickets-list');
+      const saved = [...(state.savedTickets || [])].reverse();
+
+      if (saved.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-400 py-8">No tienes tickets guardados pendientes de cobro.</div>`;
+      } else {
+        list.innerHTML = saved.map(st => {
+          const itemsPreview = (st.items || []).map(i => {
+            const modText = i.modifier && i.modifier.name ? ` (+${i.modifier.name})` : '';
+            return `${i.qty}x ${i.name}${modText}`;
+          }).join(', ');
+
+          return `
+            <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-extrabold text-sm text-slate-900">${st.name}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold">${st.method}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">
+                    Cliente: <strong class="text-slate-700">${st.clientName}</strong> • Guardado: ${st.date} ${st.updatedAt || ''}
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="font-extrabold text-sm text-slate-900 tabular-nums block">${formatL(st.total)}</span>
+                  <button type="button" onclick="renameSavedTicket('${st.id}')" class="text-[10px] font-bold text-amber-700 hover:underline">Renombrar</button>
+                </div>
+              </div>
+
+              <div class="text-[11px] text-slate-600 bg-white border border-slate-100 rounded-lg px-2.5 py-1.5 line-clamp-2">
+                ${itemsPreview}
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-0.5">
+                <button type="button" onclick="loadSavedTicketToCart('${st.id}')" class="py-2 px-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Abrir / Editar
+                </button>
+                <button type="button" onclick="chargeSavedTicketNow('${st.id}')" class="py-2 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-1">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Cobrar Ya
+                </button>
+                <button type="button" onclick="deleteSavedTicket('${st.id}')" class="py-2 px-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      openModal('modal-saved-tickets');
+    }
+
+    function renameSavedTicket(savedId) {
+      const st = (state.savedTickets || []).find(s => s.id === savedId);
+      if (!st) return;
+      const nextName = window.prompt('Nuevo nombre para este ticket guardado:', st.name);
+      if (nextName && nextName.trim()) {
+        st.name = nextName.trim();
+        saveState();
+        updateSavedTicketsUI();
+        openSavedTicketsModal();
+        showToast('Nombre actualizado');
+      }
+    }
+
+    function loadSavedTicketToCart(savedId, silent = false) {
+      const st = (state.savedTickets || []).find(s => s.id === savedId);
+      if (!st) return false;
+
+      const restoredCart = [];
+      let adjustedStock = false;
+
+      (st.items || []).forEach(item => {
+        const prod = state.products.find(p => p.id === item.id);
+        if (!prod || prod.stock <= 0) {
+          adjustedStock = true;
+          return;
+        }
+        const safeQty = Math.min(item.qty, prod.stock);
+        if (safeQty < item.qty) adjustedStock = true;
+        restoredCart.push({
+          ...JSON.parse(JSON.stringify(item)),
+          qty: safeQty,
+          price: prod.price,
+          cost: prod.cost
+        });
+      });
+
+      if (restoredCart.length === 0) {
+        playSound('error');
+        showToast('Los productos de este ticket ya no tienen stock disponible', 'error');
+        return false;
+      }
+
+      cart = restoredCart;
+      activeSavedTicketId = st.id;
+
+      populatePOSClients();
+      const clientSel = document.getElementById('pos-client-select');
+      if (st.clientId && state.clients.some(c => c.id === st.clientId)) {
+        clientSel.value = st.clientId;
+      } else {
+        clientSel.value = '';
+      }
+
+      const paySel = document.getElementById('pos-payment-method');
+      paySel.value = st.method || 'Efectivo';
+      if (paySel.value === 'Fiado' && !clientSel.value) {
+        paySel.value = 'Efectivo';
+      }
+
+      document.getElementById('pos-discount').value = st.discount || 0;
+      document.getElementById('pos-cash-received').value = '';
+
+      handlePOSPaymentChange();
+      updateSavedTicketsUI();
+      renderCart();
+      renderPOSCatalog();
+      closeModal('modal-saved-tickets');
+
+      if (!silent) {
+        showToast(adjustedStock
+          ? `Ticket "${st.name}" cargado (se ajustó cantidad por stock actual)`
+          : `Ticket "${st.name}" cargado en el carrito`);
+      }
+      return true;
+    }
+
+    function chargeSavedTicketNow(savedId) {
+      const ok = loadSavedTicketToCart(savedId, true);
+      if (!ok) return;
+      completeSale();
+    }
+
+    function deleteSavedTicket(savedId) {
+      const st = (state.savedTickets || []).find(s => s.id === savedId);
+      if (!st) return;
+      askConfirm('Eliminar ticket guardado', `¿Deseas eliminar "${st.name}"? No afectará inventario ni caja.`, () => {
+        state.savedTickets = (state.savedTickets || []).filter(s => s.id !== savedId);
+        if (activeSavedTicketId === savedId) activeSavedTicketId = null;
+        saveState();
+        updateSavedTicketsUI();
+        openSavedTicketsModal();
+        showToast('Ticket guardado eliminado');
+      });
     }
 
     // =========================================================================
@@ -4897,6 +5224,7 @@
             movements: [],
             cashCounts: [],
             tickets: [],
+            savedTickets: [],
             closedPeriods: []
           };
           cart = [];
@@ -4947,6 +5275,7 @@
       renderFiados();
       renderSuppliers();
       renderReports();
+      updateSavedTicketsUI();
       updateSoundButtonsUI();
       lucide.createIcons();
     }
