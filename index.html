@@ -33,6 +33,20 @@
       transform-origin: center center;
     }
 
+    /* Celular: catálogo primero; el carrito se abre a pantalla completa al cobrar */
+    @media (max-width: 1023px) {
+      #pos-cart-panel { display: none; }
+      body.pos-checkout-open { overflow: hidden; }
+      body.pos-checkout-open #pos-cart-panel {
+        display: block; position: fixed; inset: 0; z-index: 40;
+        overflow-y: auto; border: 0; border-radius: 0; padding-bottom: 0;
+      }
+      body.pos-checkout-open #pos-checkout-footer {
+        position: sticky; bottom: 0; background: #fff;
+        padding: 8px 0 14px; border-top: 1px solid #f1f5f9;
+      }
+    }
+
     @media print {
       body * { visibility: hidden; }
       #receipt-printable, #receipt-printable * { visibility: visible; }
@@ -143,21 +157,28 @@
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
       <span id="mobile-cash-badge" class="text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full tabular-nums">L 0.00</span>
-      <button onclick="toggleSound()" id="mob-sound-btn" title="Activar / Silenciar sonidos" class="p-2 text-amber-400 hover:text-amber-300 rounded-lg bg-slate-800">
-        <i data-lucide="volume-2" class="w-4 h-4"></i>
-      </button>
       <button onclick="openCashCountModal()" title="Corte de Caja" class="p-2 text-emerald-300 hover:text-emerald-200 rounded-lg bg-slate-800">
         <i data-lucide="calculator" class="w-4 h-4"></i>
       </button>
-      <button onclick="openCapitalModal()" title="Negocio y Saldos Iniciales" class="p-2 text-amber-300 hover:text-amber-200 rounded-lg bg-slate-800">
-        <i data-lucide="landmark" class="w-4 h-4"></i>
-      </button>
-      <button onclick="openModal('modal-backup')" title="Respaldo" class="p-2 text-slate-300 hover:text-white rounded-lg bg-slate-800">
-        <i data-lucide="database" class="w-4 h-4"></i>
-      </button>
-      <button onclick="handleCloudLogout()" title="Cerrar Sesión" class="p-2 text-rose-300 hover:text-rose-200 rounded-lg bg-slate-800">
-        <i data-lucide="log-out" class="w-4 h-4"></i>
-      </button>
+      <div class="relative">
+        <button type="button" onclick="toggleMobileMenu('mobile-header-menu', event)" title="Más opciones" class="p-2 text-slate-200 rounded-lg bg-slate-800">
+          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        </button>
+        <div id="mobile-header-menu" onclick="closeMobileMenus()" class="mobile-menu hidden absolute right-0 top-11 w-56 bg-slate-900 border border-slate-700 rounded-2xl shadow-xl p-2 flex-col gap-1">
+          <button onclick="openCapitalModal()" class="w-full flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-bold text-amber-300 hover:bg-slate-800">
+            <i data-lucide="landmark" class="w-4 h-4"></i><span>Negocio y saldos</span>
+          </button>
+          <button onclick="toggleSound()" id="mob-sound-btn" class="w-full flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-bold text-slate-200 hover:bg-slate-800">
+            <i data-lucide="volume-2" class="w-4 h-4"></i><span>Sonido: activado</span>
+          </button>
+          <button onclick="openModal('modal-backup')" class="w-full flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-bold text-slate-200 hover:bg-slate-800">
+            <i data-lucide="database" class="w-4 h-4"></i><span>Respaldo</span>
+          </button>
+          <button onclick="handleCloudLogout()" class="w-full flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-bold text-rose-300 hover:bg-slate-800">
+            <i data-lucide="log-out" class="w-4 h-4"></i><span>Cerrar sesión</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -276,7 +297,10 @@
             </div>
 
             <!-- Carrito -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20 flex flex-col lg:max-h-[calc(100vh-11rem)]">
+            <div id="pos-cart-panel" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20 flex flex-col lg:max-h-[calc(100vh-11rem)]">
+              <button type="button" onclick="closePOSCheckout()" class="lg:hidden self-start mb-3 px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Seguir agregando
+              </button>
               <div class="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
                 <h3 class="font-extrabold text-slate-900 flex items-center gap-1.5 text-sm sm:text-base">
                   <i data-lucide="shopping-bag" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0"></i>
@@ -299,7 +323,7 @@
                 <button type="button" onclick="clearCart()" class="text-amber-800 hover:underline font-extrabold shrink-0">Nuevo</button>
               </div>
 
-              <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2 min-h-[110px] max-h-[280px] lg:max-h-none"></div>
+              <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2 shrink-0 lg:shrink lg:min-h-[110px] max-h-[280px] lg:max-h-none"></div>
 
               <div class="pt-3 border-t border-slate-100 space-y-3">
                 <div>
@@ -348,26 +372,26 @@
                     <input type="number" id="pos-cash-received" min="0" step="1" placeholder="0.00" oninput="updatePOSTotals()" class="w-28 text-right px-2 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold tabular-nums focus:outline-none" />
                   </div>
 
-                  <div class="flex flex-wrap gap-1.5 pt-0.5">
-                    <button type="button" onclick="setCashShortcut('exact')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition">
+                  <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+                    <button type="button" onclick="setCashShortcut('exact')" class="px-2 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition">
                       Exacto
                     </button>
-                    <button type="button" onclick="setCashShortcut(20)" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
+                    <button type="button" onclick="setCashShortcut(20)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
                       L 20
                     </button>
-                    <button type="button" onclick="setCashShortcut(50)" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
+                    <button type="button" onclick="setCashShortcut(50)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
                       L 50
                     </button>
-                    <button type="button" onclick="setCashShortcut(100)" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
+                    <button type="button" onclick="setCashShortcut(100)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
                       L 100
                     </button>
-                    <button type="button" onclick="setCashShortcut(200)" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
+                    <button type="button" onclick="setCashShortcut(200)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
                       L 200
                     </button>
-                    <button type="button" onclick="setCashShortcut(500)" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
+                    <button type="button" onclick="setCashShortcut(500)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
                       L 500
                     </button>
-                    <button type="button" onclick="setCashShortcut('clear')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+                    <button type="button" onclick="setCashShortcut('clear')" class="col-span-2 px-2 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
                       Limpiar
                     </button>
                   </div>
@@ -378,6 +402,7 @@
                   </div>
                 </div>
 
+                <div id="pos-checkout-footer" class="space-y-3">
                 <div class="space-y-1 pt-1">
                   <div class="flex justify-between text-xs text-slate-500">
                     <span>Subtotal</span>
@@ -394,13 +419,25 @@
                     <i data-lucide="bookmark-plus" class="w-4 h-4 shrink-0"></i>
                     <span>Guardar</span>
                   </button>
-                  <button type="button" onclick="completeSale()" class="col-span-3 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-1.5 transition">
+                  <button type="button" id="pos-confirm-btn" onclick="completeSale()" class="disabled:opacity-40 disabled:cursor-not-allowed col-span-3 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-1.5 transition">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400 shrink-0"></i>
                     <span>Confirmar Venta</span>
                   </button>
                 </div>
+                </div>
               </div>
             </div>
+          </div>
+        </div>
+        <!-- Barra fija de cobro (solo celular) -->
+        <div class="lg:hidden h-16"></div>
+        <div id="pos-checkout-bar" class="lg:hidden fixed bottom-16 inset-x-0 z-30 px-3 pb-2">
+          <div class="bg-slate-900 text-white rounded-2xl shadow-lg pl-4 pr-2 py-2 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span id="pos-bar-count" class="block text-[11px] text-slate-400 font-semibold">Carrito vacío</span>
+              <span id="pos-bar-total" class="block text-lg font-extrabold tabular-nums leading-tight">L 0.00</span>
+            </div>
+            <button type="button" id="pos-bar-btn" onclick="openPOSCheckout()" class="shrink-0 px-5 py-3 rounded-xl text-sm font-extrabold">Guardados y tickets</button>
           </div>
         </div>
       </section>
@@ -1600,10 +1637,7 @@
           : 'p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-500 transition shrink-0';
       }
       if (mobBtn) {
-        mobBtn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
-        mobBtn.className = soundEnabled
-          ? 'p-2 text-amber-400 hover:text-amber-300 rounded-lg bg-slate-800'
-          : 'p-2 text-slate-500 hover:text-slate-400 rounded-lg bg-slate-800';
+        mobBtn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i><span>Sonido: ${soundEnabled ? 'activado' : 'apagado'}</span>`;
       }
       lucide.createIcons();
     }
@@ -2107,17 +2141,62 @@
         </button>
       `).join('');
 
-      mobileNav.innerHTML = NAV_ITEMS.map(item => `
-        <button onclick="switchView('${item.id}')" id="nav-mob-${item.id}"
-          class="flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-bold text-slate-500 transition">
+      const mainIds = ['dashboard', 'pos', 'inventory', 'fiados'];
+      const navButton = item => `
+        <button onclick="closeMobileMenus(); switchView('${item.id}')" id="nav-mob-${item.id}"
+          class="flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-bold text-slate-500 transition">
           <i data-lucide="${item.icon}" class="w-5 h-5 mb-0.5"></i>
-          <span class="truncate max-w-[54px]">${item.label.split(' ')[0]}</span>
+          <span>${item.label.split(' ')[0]}</span>
         </button>
-      `).join('');
+      `;
+
+      mobileNav.innerHTML =
+        NAV_ITEMS.filter(i => mainIds.includes(i.id)).map(navButton).join('') + `
+        <button type="button" id="nav-mob-more" onclick="toggleMobileMenu('mobile-more-menu', event)"
+          class="flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-bold text-slate-500 transition">
+          <i data-lucide="menu" class="w-5 h-5 mb-0.5"></i>
+          <span>Más</span>
+        </button>
+        <div id="mobile-more-menu" class="mobile-menu hidden absolute bottom-[4.5rem] right-2 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 flex-col gap-1">
+          ${NAV_ITEMS.filter(i => !mainIds.includes(i.id)).map(item => `
+            <button onclick="closeMobileMenus(); switchView('${item.id}')" id="nav-mob-${item.id}"
+              class="w-full flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100">
+              <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+              <span>${item.label}</span>
+            </button>
+          `).join('')}
+        </div>`;
+
+      document.addEventListener('click', e => {
+        if (!e.target.closest('.mobile-menu')) closeMobileMenus();
+      });
+    }
+
+    function toggleMobileMenu(id, event) {
+      event.stopPropagation();
+      const menu = document.getElementById(id);
+      const open = menu.classList.contains('hidden');
+      closeMobileMenus();
+      if (open) {
+        menu.classList.remove('hidden');
+        menu.classList.add('flex');
+      }
+    }
+
+    function closeMobileMenus() {
+      document.querySelectorAll('.mobile-menu').forEach(m => {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
     }
 
     function switchView(viewId) {
       currentView = viewId;
+      if (viewId !== 'pos') closePOSCheckout();
+      const inMore = ['movements', 'suppliers', 'reports'].includes(viewId);
+      const moreBtn = document.getElementById('nav-mob-more');
+      moreBtn?.classList.toggle('text-amber-600', inMore);
+      moreBtn?.classList.toggle('text-slate-500', !inMore);
       NAV_ITEMS.forEach(item => {
         const section = document.getElementById(`view-${item.id}`);
         const dBtn = document.getElementById(`nav-desk-${item.id}`);
@@ -3027,6 +3106,7 @@
     }
 
     function clearCart() {
+      closePOSCheckout();
       cart = [];
       activeSavedTicketId = null;
       document.getElementById('pos-discount').value = 0;
@@ -3040,8 +3120,8 @@
       const container = document.getElementById('pos-cart-items');
       if (cart.length === 0) {
         container.innerHTML = `
-          <div class="h-full flex flex-col items-center justify-center text-center py-6 text-slate-400">
-            <i data-lucide="shopping-basket" class="w-7 h-7 mb-1.5 opacity-40"></i>
+          <div class="h-full flex flex-col items-center justify-center text-center py-1 lg:py-6 text-slate-400">
+            <i data-lucide="shopping-basket" class="hidden lg:block w-7 h-7 mb-1.5 opacity-40"></i>
             <p class="text-xs font-medium">Escanea o selecciona productos abajo</p>
           </div>
         `;
@@ -3171,6 +3251,30 @@
       const received = Number(document.getElementById('pos-cash-received').value) || 0;
       const change = Math.max(0, received - total);
       document.getElementById('pos-change-due').textContent = formatL(change);
+      updatePOSCheckoutBar(total);
+    }
+
+    function updatePOSCheckoutBar(total) {
+      const units = cart.reduce((sum, i) => sum + i.qty, 0);
+      const empty = cart.length === 0;
+      document.getElementById('pos-confirm-btn').disabled = empty;
+      document.getElementById('pos-bar-count').textContent = empty
+        ? 'Carrito vacío'
+        : `${units} producto${units === 1 ? '' : 's'}`;
+      document.getElementById('pos-bar-total').textContent = formatL(total);
+      const btn = document.getElementById('pos-bar-btn');
+      btn.textContent = empty ? 'Guardados y tickets' : 'Cobrar';
+      btn.className = 'shrink-0 px-5 py-3 rounded-xl text-sm font-extrabold ' +
+        (empty ? 'bg-slate-700 text-slate-200' : 'bg-amber-500 text-slate-950');
+    }
+
+    function openPOSCheckout() {
+      document.body.classList.add('pos-checkout-open');
+      document.getElementById('pos-cart-panel').scrollTop = 0;
+    }
+
+    function closePOSCheckout() {
+      document.body.classList.remove('pos-checkout-open');
     }
 
     function completeSale() {
