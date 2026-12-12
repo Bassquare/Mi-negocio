@@ -47,11 +47,14 @@
       }
     }
 
+    #statement-print { display: none; }
+
     @media print {
-      body.printing-report * { visibility: visible !important; }
-      body.printing-report header, body.printing-report nav, body.printing-report aside,
-      body.printing-report .no-print, body.printing-report #toast-container { display: none !important; }
-      body.printing-report details { break-inside: avoid; }
+      body.printing-statement > *:not(#statement-print) { display: none !important; }
+      body.printing-statement #statement-print { display: block !important; }
+      body.printing-statement #statement-print, body.printing-statement #statement-print * { visibility: visible !important; }
+      body.printing-statement { background: #fff; }
+      #statement-print { font-size: 13px; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body * { visibility: hidden; }
       #receipt-printable, #receipt-printable * { visibility: visible; }
       #receipt-printable {
@@ -626,11 +629,15 @@
           <p id="report-period-text" class="text-xs font-bold text-slate-500"></p>
           <div class="no-print grid grid-cols-3 gap-2">
             <button type="button" onclick="shareReport()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-green-50 border border-green-200 text-green-700"><i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp</button>
-            <button type="button" onclick="printReport()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-800"><i data-lucide="file-text" class="w-4 h-4"></i> PDF</button>
+            <button type="button" onclick="printStatements()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-800"><i data-lucide="file-text" class="w-4 h-4"></i> PDF</button>
             <button type="button" onclick="exportCSV()" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-800"><i data-lucide="download" class="w-4 h-4"></i> CSV</button>
           </div>
           <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm" open>
-            <summary class="font-extrabold text-slate-900 cursor-pointer">Resultados</summary>
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Estado de Situación Financiera</summary>
+            <div id="balance-sheet-body" class="space-y-2 pt-3 text-sm"></div>
+          </details>
+          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm" open>
+            <summary class="font-extrabold text-slate-900 cursor-pointer">Estado de Resultados</summary>
             <div id="income-statement-body" class="space-y-2 pt-3 text-sm"></div>
           </details>
           <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
@@ -648,10 +655,6 @@
           <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
             <summary class="font-extrabold text-slate-900 cursor-pointer">Quién te debe más (hoy)</summary>
             <div id="report-debtors" class="space-y-2 pt-3 text-sm"></div>
-          </details>
-          <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-            <summary class="font-extrabold text-slate-900 cursor-pointer">Lo que tengo y lo que debo (hoy)</summary>
-            <div id="balance-sheet-body" class="space-y-2 pt-3 text-sm"></div>
           </details>
 
           <details class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
@@ -1460,36 +1463,28 @@
 
   <!-- Modal Ticket / Recibo -->
   <div id="modal-receipt" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-slate-500">Comprobante de Venta</span>
-        <button type="button" onclick="editBusinessNameFromTicket()" class="text-[11px] font-bold text-amber-600 hover:underline flex items-center gap-1">
-          <i data-lucide="pencil" class="w-3 h-3"></i> Cambiar nombre negocio
-        </button>
+        <span id="receipt-title" class="text-xs font-bold text-slate-500">Comprobante de Venta</span>
+        <button type="button" onclick="closeModal('modal-receipt')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <div id="receipt-printable" class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-xs font-mono space-y-2 text-slate-800"></div>
+      <div id="receipt-printable" class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-xs font-mono space-y-1.5 text-slate-800"></div>
+      <button type="button" onclick="shareReceiptImage()" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white">
+        <i data-lucide="image" class="w-3.5 h-3.5"></i> Enviar imagen
+      </button>
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="window.print()" class="py-2 px-3 bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-          <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir
-        </button>
-        <button id="btn-receipt-whatsapp" onclick="shareReceiptWhatsApp()" class="py-2 px-3 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp
+        <button type="button" id="btn-receipt-whatsapp" onclick="shareReceiptWhatsApp()" class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-green-50 text-green-700 border border-green-200">WhatsApp</button>
+        <button type="button" onclick="copyReceiptText()" class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-100 text-slate-700">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar texto
         </button>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button onclick="copyReceiptText()" class="py-2 px-3 bg-amber-500 text-slate-950 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Texto
-        </button>
-        <button onclick="closeModal('modal-receipt')" class="py-2 px-3 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">
-          Cerrar
-        </button>
-      </div>
+      <button type="button" id="btn-receipt-done" onclick="finishReceipt()" class="w-full py-3.5 rounded-xl text-sm font-extrabold bg-amber-500 text-slate-950">Nueva venta</button>
     </div>
   </div>
 
   <!-- Modal Datos del Negocio y Saldos Iniciales -->
   <div id="modal-capital" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="font-extrabold text-lg text-slate-900">Datos del Negocio y Saldos Iniciales</h3>
@@ -1501,6 +1496,20 @@
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Nombre de tu Negocio (Aparece en Tickets)</label>
           <input type="text" id="cap-business-name" required placeholder="Ej. Pulpería San Nicolás / Inversiones..." class="w-full px-3 py-2 bg-amber-50/70 border border-amber-300 rounded-xl text-sm font-bold text-slate-900" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Teléfono (ticket)</label>
+            <input type="text" id="cap-phone" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Dirección (ticket)</label>
+            <input type="text" id="cap-address" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Mensaje final del ticket</label>
+          <input type="text" id="cap-message" placeholder="¡Gracias por su preferencia!" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Efectivo Inicial en Caja (L)</label>
@@ -1756,7 +1765,9 @@
         cashCounts: parsed.cashCounts || [],
         tickets: parsed.tickets || [],
         savedTickets: parsed.savedTickets || [],
-        closedPeriods: parsed.closedPeriods || []
+        closedPeriods: parsed.closedPeriods || [],
+        accounting: parsed.accounting || null,
+        ticketInfo: parsed.ticketInfo || {}
       };
     }
 
@@ -1774,6 +1785,9 @@
     }
 
     function saveState() {
+      try {
+        trackDifference();
+      } catch (e) {}
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
@@ -2127,7 +2141,7 @@
             if (m.method !== 'Fiado' && m.method !== 'Credito') {
               merchPurchasesCashOrBank += amt;
             }
-          } else if (!isSupplierAbono) {
+          } else if (!isSupplierAbono && m.category !== 'Retiro del Dueño') {
             operatingExpenses += amt;
           }
         }
@@ -2378,7 +2392,7 @@
     // Mismo criterio que la utilidad: sin compras de mercadería ni pagos a proveedores
     const isExpense = m => m.type === 'Gasto' &&
       m.category !== 'Compra de Mercadería' && m.subtype !== 'Compra Mercadería' &&
-      m.category !== 'Pago a Proveedores' && m.subtype !== 'Abono Proveedor';
+      m.category !== 'Pago a Proveedores' && m.subtype !== 'Abono Proveedor' && m.category !== 'Retiro del Dueño';
 
     function summarize(movs) {
       const r = { sales: 0, cogs: 0, expenses: 0, count: 0, moneyIn: 0, moneyOut: 0, byMethod: {}, byCategory: {}, products: {} };
@@ -3597,6 +3611,7 @@
         id: 'tk_' + Date.now(),
         folio,
         date: dateStr,
+        time: nowTime(),
         clientId: client ? client.id : '',
         clientName: client ? client.name : 'Consumidor Final',
         clientPhone: client ? (client.phone || '') : '',
@@ -3639,77 +3654,196 @@
       return '';
     }
 
+    // ---- Comprobantes (venta y abono) ----
+    function ticketTime(data) {
+      if (data.time) return data.time;
+      const ms = Number(String(data.id || '').split('_')[1]);
+      return ms ? new Date(ms).toLocaleTimeString('es-HN', { hour: 'numeric', minute: '2-digit' }) : '';
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('es-HN', { hour: 'numeric', minute: '2-digit' });
+    }
+
+    // Una sola lista de renglones para la pantalla, el texto y la imagen
+    function ticketRows(data) {
+      const info = state.ticketInfo || {};
+      const isAbono = data.kind === 'abono';
+      const time = ticketTime(data);
+      const rows = [{ type: 'title', text: (state.businessName || 'CONTROL DE NEGOCIO HN').trim().toUpperCase() }];
+      const center = text => rows.push({ type: 'center', text });
+      const row = (left, right = '', bold = false, small = false) => rows.push({ type: 'row', left, right, bold, small });
+      const sep = () => rows.push({ type: 'sep' });
+
+      if (info.address) center(info.address);
+      if (info.phone) center(`Tel. ${info.phone}`);
+      center(isAbono ? 'COMPROBANTE DE ABONO' : `Ticket ${data.folio}`);
+      center(`${data.date}${time ? ` • ${time}` : ''}`);
+      sep();
+      row(`Cliente: ${data.clientName}`);
+      row(`Pago: ${data.method === 'Fiado' ? 'Crédito' : data.method}`);
+      sep();
+
+      if (isAbono) {
+        row('Saldo anterior', formatL(data.before));
+        row('ABONO', formatL(data.total), true);
+        row('Saldo pendiente', formatL(data.after), true);
+      } else {
+        (data.items || []).forEach(i => {
+          const base = (Number(i.price) || 0) * (Number(i.qty) || 0);
+          row(`${i.qty}x ${i.name}`, formatL(base));
+          if (i.qty > 1) row(`   ${i.qty} x ${formatL(i.price)} c/u`, '', false, true);
+          const mod = getItemModifierTotal(i);
+          if (mod > 0) row(`   + ${i.modifier.name}`, formatL(mod), false, true);
+        });
+        sep();
+        row('Subtotal', formatL(data.subtotal));
+        if (data.discount > 0) row('Descuento', `-${formatL(data.discount)}`);
+        row('TOTAL', formatL(data.total), true);
+        if (data.method === 'Efectivo') {
+          row('Recibido', formatL(data.received ?? data.total));
+          row('Cambio', formatL(Math.max(0, (data.received ?? data.total) - data.total)));
+        }
+        if (data.method === 'Fiado' && data.clientPendingAfter != null) {
+          sep();
+          row('Saldo anterior', formatL(Math.max(0, data.clientPendingAfter - data.total)));
+          row('Esta compra', formatL(data.total));
+          row('Nuevo saldo', formatL(data.clientPendingAfter), true);
+        }
+      }
+      sep();
+      center(info.message || '¡Gracias por su preferencia!');
+      return rows;
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function showTicketModal(data) {
       currentViewedTicket = data;
-      const bizName = (state.businessName || 'CONTROL DE NEGOCIO HN').trim();
-      const change = data.method === 'Efectivo' ? Math.max(0, (data.received ?? data.total) - data.total) : 0;
-      const lines = (data.items || []).map(i => {
-        const modTotal = getItemModifierTotal(i);
-        const lineTotal = getCartItemLineTotal(i);
-        const modHtml = modTotal > 0
-          ? `<div class="text-[10px] text-slate-600 pl-2 flex justify-between"><span>+ ${i.modifier.name}</span><span>+${formatL(modTotal)}</span></div>`
-          : '';
-        return `
-          <div>
-            <div class="flex justify-between"><span>${i.qty}x ${i.name}</span><span>${formatL(lineTotal)}</span></div>
-            ${modHtml}
-          </div>
-        `;
+      const isAbono = data.kind === 'abono';
+      const rows = ticketRows(data);
+
+      document.getElementById('receipt-title').textContent = isAbono ? 'Comprobante de Abono' : 'Comprobante de Venta';
+      document.getElementById('receipt-printable').innerHTML = rows.map(r => {
+        if (r.type === 'title') return `<div class="text-center font-extrabold text-sm">${escapeHtml(r.text)}</div>`;
+        if (r.type === 'center') return `<div class="text-center text-[10px] text-slate-500">${escapeHtml(r.text)}</div>`;
+        if (r.type === 'sep') return `<div class="border-t border-dashed border-slate-300"></div>`;
+        return `<div class="flex justify-between gap-2 ${r.bold ? 'font-extrabold text-sm' : ''} ${r.small ? 'text-[10px] text-slate-500' : ''}"><span style="white-space:pre-wrap">${escapeHtml(r.left)}</span><span class="shrink-0">${r.right}</span></div>`;
       }).join('');
 
-      document.getElementById('receipt-printable').innerHTML = `
-        <div class="text-center border-b border-dashed border-slate-300 pb-2">
-          <div class="font-extrabold text-sm uppercase">${bizName}</div>
-          <div class="text-[10px] text-slate-500">Ticket ${data.folio} • Fecha: ${data.date}</div>
-        </div>
-        <div class="py-1 text-[11px]">
-          <div><strong>Cliente:</strong> ${data.clientName}</div>
-          <div><strong>Pago:</strong> ${data.method}</div>
-        </div>
-        <div class="border-y border-dashed border-slate-300 py-2 space-y-1">
-          ${lines}
-        </div>
-        <div class="space-y-1 pt-1">
-          <div class="flex justify-between"><span>Subtotal:</span><span>${formatL(data.subtotal)}</span></div>
-          ${data.discount > 0 ? `<div class="flex justify-between"><span>Descuento:</span><span>-${formatL(data.discount)}</span></div>` : ''}
-          <div class="flex justify-between font-extrabold text-sm pt-1"><span>TOTAL:</span><span>${formatL(data.total)}</span></div>
-          ${data.method === 'Efectivo' ? `
-            <div class="flex justify-between text-[11px]"><span>Recibido:</span><span>${formatL(data.received ?? data.total)}</span></div>
-            <div class="flex justify-between text-[11px]"><span>Cambio:</span><span>${formatL(change)}</span></div>
-          ` : ''}
-          ${data.method === 'Fiado' && data.clientPendingAfter !== null ? `
-            <div class="flex justify-between text-[11px] pt-1 border-t border-dashed border-slate-200"><span>Saldo Fiado Actual:</span><span>${formatL(data.clientPendingAfter)}</span></div>
-          ` : ''}
-        </div>
-        <div class="text-center text-[10px] text-slate-500 pt-2 border-t border-dashed border-slate-300">
-          ¡Gracias por su preferencia!
-        </div>
-      `;
-
       lastReceiptPhone = resolveTicketPhone(data);
-      const waBtn = document.getElementById('btn-receipt-whatsapp');
-      if (waBtn) {
-        waBtn.innerHTML = lastReceiptPhone
-          ? `<i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Enviar a Cliente`
-          : `<i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp`;
-      }
+      lastReceiptText = rows.map(r => {
+        if (r.type === 'title') return `*${r.text}*`;
+        if (r.type === 'sep') return '------------------';
+        if (r.type === 'center') return r.text;
+        const text = r.right ? `${r.left}: ${r.right}` : r.left;
+        return r.bold ? `*${text}*` : text;
+      }).join('\n');
 
-      lastReceiptText = `*${bizName}*\nTicket: ${data.folio} (${data.date})\nCliente: ${data.clientName}\nPago: ${data.method}\n------------------\n` +
-        (data.items || []).map(i => {
-          const modTotal = getItemModifierTotal(i);
-          const lineTotal = getCartItemLineTotal(i);
-          const modLine = modTotal > 0 ? `\n  + ${i.modifier.name}: +${formatL(modTotal)}` : '';
-          return `${i.qty}x ${i.name}: ${formatL(lineTotal)}${modLine}`;
-        }).join('\n') +
-        `\n------------------\n*TOTAL: ${formatL(data.total)}*` +
-        (data.method === 'Fiado' && data.clientPendingAfter !== null ? `\nSaldo pendiente: ${formatL(data.clientPendingAfter)}` : '');
-
+      document.getElementById('btn-receipt-whatsapp').innerHTML =
+        `<i data-lucide="message-circle" class="w-3.5 h-3.5"></i> ${lastReceiptPhone ? 'Texto al cliente' : 'Texto por WhatsApp'}`;
+      document.getElementById('btn-receipt-done').textContent = isAbono ? 'Cerrar' : 'Nueva venta';
       openModal('modal-receipt');
     }
 
-    function editBusinessNameFromTicket() {
+    function finishReceipt() {
       closeModal('modal-receipt');
-      openCapitalModal(true);
+      if (currentViewedTicket && currentViewedTicket.kind !== 'abono') switchView('pos');
+    }
+
+    function buildReceiptCanvas(data) {
+      const width = 400, pad = 22, scale = 2;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const font = r => r.type === 'title' ? 'bold 19px monospace'
+        : r.bold ? 'bold 15px monospace' : r.type === 'center' || r.small ? '12px monospace' : '14px monospace';
+
+      const wrap = (text, max) => {
+        const out = [''];
+        String(text).split(' ').forEach(word => {
+          const last = out[out.length - 1];
+          const next = out.length === 1 && last === '' ? word : `${last} ${word}`;
+          if (ctx.measureText(next).width <= max || !last.trim()) out[out.length - 1] = next;
+          else out.push(word);
+        });
+        return out;
+      };
+
+      const draw = [];
+      let y = pad;
+      ticketRows(data).forEach(r => {
+        ctx.font = font(r);
+        if (r.type === 'sep') { draw.push({ sep: true, y: y + 6 }); y += 14; return; }
+        const rightWidth = r.right ? ctx.measureText(r.right).width + 12 : 0;
+        const lines = wrap(r.type === 'row' ? r.left : r.text, width - pad * 2 - rightWidth);
+        lines.forEach((text, i) => {
+          y += 20;
+          draw.push({ text, right: i === 0 ? r.right : '', font: font(r), center: r.type !== 'row', y });
+        });
+      });
+
+      canvas.width = width * scale;
+      canvas.height = (y + pad) * scale;
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, y + pad);
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#94a3b8';
+      draw.forEach(d => {
+        if (d.sep) {
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pad, d.y);
+          ctx.lineTo(width - pad, d.y);
+          ctx.stroke();
+          return;
+        }
+        ctx.font = d.font;
+        ctx.textAlign = d.center ? 'center' : 'left';
+        ctx.fillText(d.text, d.center ? width / 2 : pad, d.y);
+        if (d.right) {
+          ctx.textAlign = 'right';
+          ctx.fillText(d.right, width - pad, d.y);
+        }
+      });
+      return canvas;
+    }
+
+    function shareReceiptImage() {
+      const data = currentViewedTicket;
+      if (!data) return;
+      buildReceiptCanvas(data).toBlob(async blob => {
+        const name = `comprobante-${data.folio || 'abono'}-${data.date}.png`;
+        const file = new File([blob], name, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file] });
+            return;
+          } catch (e) {
+            if (e.name === 'AbortError') return;
+          }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Imagen descargada: compártela desde WhatsApp');
+      }, 'image/png');
+    }
+
+    function openAbonoReceipt(clientId, historyId) {
+      const client = state.clients.find(c => c.id === clientId);
+      const h = client && (client.history || []).find(x => x.id === historyId);
+      if (!h || !h.receipt) return;
+      closeModal('modal-client-history');
+      showTicketModal({
+        kind: 'abono', date: h.date, clientId, clientName: client.name, clientPhone: client.phone || '',
+        total: h.amount, ...h.receipt
+      });
     }
 
     function copyReceiptText() {
@@ -4576,6 +4710,7 @@
       if (type === 'Ingreso') {
         catSelect.innerHTML = `
           <option value="Otros Ingresos">Otros Ingresos</option>
+          <option value="Aporte del Dueño">Aporte del Dueño (dinero que metes)</option>
           <option value="Ventas">Ventas Directas</option>
         `;
       } else {
@@ -4586,6 +4721,7 @@
           <option value="Sueldos y Salarios">Sueldos y Salarios</option>
           <option value="Mantenimiento y Varios">Mantenimiento y Varios</option>
           <option value="Compra de Mercadería">Compra de Mercadería</option>
+          <option value="Retiro del Dueño">Retiro del Dueño (dinero que sacas)</option>
         `;
       }
       openModal('modal-movement');
@@ -4845,13 +4981,16 @@
       if (!client) return;
 
       const dateStr = todayISO();
+      const before = getClientStats(client).pending;
+      const historyId = 'h_' + Date.now();
       client.history = client.history || [];
       client.history.push({
-        id: 'h_' + Date.now(),
+        id: historyId,
         date: dateStr,
         type: 'Abono',
         detail: `Abono recibido (${method})`,
-        amount
+        amount,
+        receipt: { time: nowTime(), method, before, after: Math.max(0, before - amount) }
       });
 
       state.movements.push({
@@ -4871,6 +5010,7 @@
       closeModal('modal-client-abono');
       renderAll();
       showToast(`Abono de ${formatL(amount)} registrado`);
+      openAbonoReceipt(client.id, historyId);
     }
 
     // Detalle de meses cerrados: solo consulta, ya está dentro del saldo inicial
@@ -4918,6 +5058,7 @@
               <span class="text-xs font-bold ${h.type === 'Abono' ? 'text-emerald-700' : 'text-orange-700'}">${h.type === 'Fiado' ? 'Crédito' : h.type}</span>
               <span class="text-[11px] text-slate-400 ml-2">${h.date}</span>
               <p class="text-xs text-slate-700 mt-0.5">${h.detail}</p>
+              ${h.receipt ? `<button type="button" onclick="openAbonoReceipt('${client.id}', '${h.id}')" class="text-[11px] font-bold text-amber-700 mt-1">Ver comprobante</button>` : ''}
             </div>
             <span class="font-extrabold text-xs tabular-nums ${h.type === 'Abono' ? 'text-emerald-600' : 'text-orange-600'}">
               ${h.type === 'Abono' ? '-' : '+'}${formatL(h.amount)}
@@ -5505,15 +5646,7 @@
       const s = summarize(reportMovements());
       paintChips('.report-period-btn', 'period', reportPeriod);
       document.getElementById('report-period-text').textContent = reportPeriodText();
-      const margin = s.sales > 0 ? ((s.net / s.sales) * 100).toFixed(1) : '0.0';
-
-      document.getElementById('income-statement-body').innerHTML =
-        line('Vendido', formatL(s.sales)) +
-        line('− Lo que costó la mercadería', formatL(s.cogs), 'text-rose-600') +
-        line('Ganancia en ventas', formatL(s.gross), 'text-slate-900', true) +
-        line('− Gastos', formatL(s.expenses), 'text-rose-600') +
-        line(s.net >= 0 ? 'Utilidad' : 'Pérdida', formatL(s.net), s.net >= 0 ? 'text-emerald-600' : 'text-rose-600', true) +
-        `<p class="text-[11px] text-slate-500">De cada L 100 vendidos te ${s.net >= 0 ? 'quedan' : 'faltan'} L ${Math.abs(Number(margin)).toFixed(1)}.</p>`;
+      document.getElementById('income-statement-body').innerHTML = incomeHtml();
 
       const names = { Fiado: 'Crédito' };
       document.getElementById('report-methods').innerHTML = barRows(
@@ -5549,16 +5682,7 @@
             <span class="text-sm font-extrabold text-orange-600 tabular-nums shrink-0">${formatL(c.pending)}</span>
           </div>`).join('');
 
-      document.getElementById('balance-sheet-body').innerHTML =
-        `<h4 class="text-[11px] font-extrabold uppercase text-slate-400">Lo que tengo</h4>` +
-        line('Efectivo en caja', formatL(f.cashBalance)) +
-        line('En el banco', formatL(f.bankBalance)) +
-        line('Me deben los clientes', formatL(f.totalReceivable)) +
-        line('Mercadería (al costo)', formatL(f.invCostValue)) +
-        line('Total que tengo', formatL(f.totalAssets), 'text-slate-900', true) +
-        `<h4 class="text-[11px] font-extrabold uppercase text-slate-400 pt-2">Lo que debo</h4>` +
-        line('A proveedores', formatL(f.totalPayable), 'text-rose-600') +
-        line('Lo que es mío', formatL(f.totalAssets - f.totalPayable), f.totalAssets >= f.totalPayable ? 'text-emerald-700' : 'text-rose-600', true);
+      document.getElementById('balance-sheet-body').innerHTML = balanceHtml() + differenceHtml();
 
       const curLabel = document.getElementById('current-period-label');
       curLabel.textContent = `Periodo actual: ${state.periodLabel || 'Mes Actual'}`;
@@ -5600,16 +5724,167 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
-    // "Guardar como PDF" desde la ventana de impresión del teléfono
-    function printReport() {
-      const sections = [...document.querySelectorAll('#view-reports details')];
-      const wasOpen = sections.map(d => d.open);
-      sections.forEach(d => { d.open = true; });
-      document.body.classList.add('printing-report');
-      window.addEventListener('afterprint', () => {
-        document.body.classList.remove('printing-report');
-        sections.forEach((d, i) => { d.open = wasOpen[i]; });
-      }, { once: true });
+    // ---- Estados financieros ----
+    function sinceMovements(acc) {
+      return (state.closedPeriods || []).slice(acc.closedCount).flatMap(p => p.movements || []).concat(state.movements);
+    }
+
+    // El capital inicial queda fijo: lo que no se explique aparece como diferencia
+    function computeStatement() {
+      const f = computeFinancials();
+      const saved = state.accounting;
+      const acc = saved || { closedCount: (state.closedPeriods || []).length };
+      let aportes = 0, retiros = 0, otros = 0;
+      sinceMovements(acc).forEach(m => {
+        const amt = Number(m.amount) || 0;
+        if (m.type === 'Ingreso' && m.category === 'Aporte del Dueño') aportes += amt;
+        else if (m.type === 'Gasto' && m.category === 'Retiro del Dueño') retiros += amt;
+        else if (m.type === 'Ingreso' && m.subtype === 'Ingreso Manual') otros += amt;
+      });
+      const prior = (state.closedPeriods || []).slice(acc.closedCount).reduce((a, p) => a + (Number(p.netProfit) || 0), 0);
+      const assets = f.cashBalance + f.bankBalance + f.totalReceivable + f.invCostValue;
+      const liabilities = f.totalPayable;
+      const movement = aportes - retiros + otros + prior + f.netProfit;
+      const capital = saved ? saved.capitalInicial : assets - liabilities - movement;
+      const equity = capital + movement;
+      return {
+        fixed: Boolean(saved), since: saved && saved.since,
+        cash: f.cashBalance, bank: f.bankBalance, receivable: f.totalReceivable, inventory: f.invCostValue,
+        payable: f.totalPayable, assets, liabilities, capital, aportes, retiros, otros, prior,
+        current: f.netProfit, equity, difference: Number((assets - liabilities - equity).toFixed(2))
+      };
+    }
+
+    function statementSnapshot(s) {
+      return { 'Caja': s.cash, 'Bancos': s.bank, 'Cuentas por cobrar': s.receivable, 'Inventario': s.inventory, 'Proveedores': s.payable };
+    }
+
+    // Anota qué cambió cada vez que aparece una diferencia nueva
+    function trackDifference() {
+      const acc = state.accounting;
+      if (!acc) return;
+      const s = computeStatement();
+      const snap = statementSnapshot(s);
+      const delta = Number((s.difference - (acc.lastDiff || 0)).toFixed(2));
+      if (Math.abs(delta) >= 0.05) {
+        const changes = Object.keys(snap)
+          .map(k => [k, snap[k] - ((acc.snap || {})[k] || 0)])
+          .filter(([, v]) => Math.abs(v) >= 0.01)
+          .map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${formatL(Math.abs(v))}`);
+        acc.log = [...(acc.log || []), { date: todayISO(), time: nowTime(), delta, detail: changes.join(', ') }].slice(-30);
+        acc.lastDiff = s.difference;
+      }
+      acc.snap = snap;
+    }
+
+    function fixOpeningCapital() {
+      askConfirm(
+        state.accounting ? 'Volver a fijar el capital inicial' : 'Fijar el capital inicial',
+        'Hazlo solo después de contar la caja y revisar el inventario y las deudas. Lo que hoy esté mal quedará dentro del capital inicial.',
+        () => {
+          state.accounting = null;
+          const s = computeStatement();
+          state.accounting = {
+            since: todayISO(), capitalInicial: Number(s.capital.toFixed(2)),
+            closedCount: (state.closedPeriods || []).length,
+            log: [], lastDiff: 0, snap: statementSnapshot(s)
+          };
+          saveState();
+          renderAll();
+          showToast('Capital inicial fijado');
+        }
+      );
+    }
+
+    function money(v) {
+      const text = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return v < -0.004 ? `(${text})` : text;
+    }
+
+    function stHeader(title, subtitle) {
+      return `<div class="text-center pb-2 border-b-2 border-slate-900">
+        <div class="font-extrabold uppercase">${escapeHtml(state.businessName || 'Control de Negocio HN')}</div>
+        <div class="font-extrabold text-xs uppercase">${title}</div>
+        <div class="text-[11px] text-slate-500">${subtitle}</div>
+        <div class="text-[11px] text-slate-500">(Expresado en lempiras)</div>
+      </div>`;
+    }
+
+    const stTitle = text => `<div class="text-xs font-extrabold uppercase pt-3 pb-1">${text}</div>`;
+    const stLine = (label, value) =>
+      `<div class="flex justify-between gap-3 py-0.5 pl-3 text-[13px]"><span>${label}</span><span class="tabular-nums shrink-0">${money(value)}</span></div>`;
+    const stTotal = (label, value, grand = false) =>
+      `<div class="flex justify-between gap-3 py-1 text-[13px] font-extrabold border-t ${grand ? 'border-slate-900 border-b-2' : 'border-slate-300'}"><span>${label}</span><span class="tabular-nums shrink-0">${money(value)}</span></div>`;
+
+    function balanceHtml() {
+      const s = computeStatement();
+      const date = parseISO(todayISO()).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
+      return stHeader('Estado de Situación Financiera', `Al ${date}`) +
+        stTitle('Activo corriente') +
+        stLine('Caja', s.cash) + stLine('Bancos', s.bank) +
+        stLine('Cuentas por cobrar', s.receivable) + stLine('Inventarios', s.inventory) +
+        stTotal('TOTAL ACTIVO', s.assets, true) +
+        stTitle('Pasivo corriente') +
+        stLine('Proveedores', s.payable) +
+        stTotal('TOTAL PASIVO', s.liabilities) +
+        stTitle('Patrimonio') +
+        stLine('Capital inicial', s.capital) +
+        stLine('Aportes del dueño', s.aportes) +
+        stLine('Retiros del dueño', -s.retiros) +
+        (s.otros ? stLine('Otros ingresos registrados', s.otros) : '') +
+        (s.prior ? stLine('Resultados acumulados', s.prior) : '') +
+        stLine('Resultado del periodo', s.current) +
+        stTotal('TOTAL PATRIMONIO', s.equity) +
+        `<div class="pt-2">${stTotal('TOTAL PASIVO + PATRIMONIO', s.liabilities + s.equity, true)}</div>` +
+        `<div class="flex justify-between gap-3 mt-2 px-3 py-2 rounded-lg text-xs font-extrabold border ${Math.abs(s.difference) < 0.05 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}">
+          <span>${!s.fixed ? 'Capital sin fijar: aún no detecta errores' : Math.abs(s.difference) < 0.05 ? 'Cuadrado' : 'Diferencia sin explicar'}</span>
+          <span class="tabular-nums">${money(s.difference)}</span></div>`;
+    }
+
+    function differenceHtml() {
+      const acc = state.accounting;
+      const s = computeStatement();
+      const log = acc && Math.abs(s.difference) >= 0.05 ? [...(acc.log || [])].reverse().slice(0, 10) : [];
+      return (log.length ? `<div class="text-[11px] font-extrabold uppercase text-slate-400 pt-2">Cuándo apareció</div>` + log.map(e => `
+          <div class="py-1.5 border-b border-slate-100 text-xs">
+            <div class="flex justify-between gap-2 font-bold"><span>${e.date} • ${e.time}</span><span class="tabular-nums">${money(e.delta)}</span></div>
+            <div class="text-[11px] text-slate-500">${e.detail}</div>
+          </div>`).join('') : '') +
+        `<button type="button" onclick="fixOpeningCapital()" class="no-print w-full mt-2 py-2.5 rounded-xl text-xs font-extrabold ${s.fixed ? 'bg-slate-100 text-slate-700' : 'bg-amber-500 text-slate-950'}">${s.fixed ? `Volver a fijar capital (fijado el ${shortDate(s.since)})` : 'Fijar capital inicial'}</button>`;
+    }
+
+    function incomeHtml() {
+      const movs = reportMovements();
+      const s = summarize(movs);
+      const range = getRange(reportPeriod, 'report');
+      const today = todayISO();
+      const first = movs.map(m => m.date).sort()[0] || today;
+      const long = d => parseISO(d).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
+      const from = range ? range.from : first;
+      const to = range ? range.to : today;
+      const expenses = Object.entries(s.byCategory).sort((a, b) => b[1] - a[1]);
+      return stHeader('Estado de Resultados', `Del ${long(from)} al ${long(to)}`) +
+        stTitle('Ingresos') + stLine('Ventas', s.sales) +
+        stTitle('Costo de ventas') + stLine('Costo de la mercadería vendida', s.cogs) +
+        stTotal('UTILIDAD BRUTA', s.gross) +
+        stTitle('Gastos de operación') +
+        (expenses.length ? expenses.map(([k, v]) => stLine(k, v)).join('') : stLine('Sin gastos', 0)) +
+        stTotal('Total gastos de operación', s.expenses) +
+        `<div class="pt-2">${stTotal(s.net >= 0 ? 'UTILIDAD NETA' : 'PÉRDIDA NETA', s.net, true)}</div>`;
+    }
+
+    // En el teléfono: "Guardar como PDF"
+    function printStatements() {
+      let doc = document.getElementById('statement-print');
+      if (!doc) {
+        doc = document.createElement('div');
+        doc.id = 'statement-print';
+        document.body.appendChild(doc);
+      }
+      const signatures = `<div class="grid grid-cols-2 gap-8 pt-12 text-center text-xs"><div class="border-t border-slate-900 pt-1">Elaborado por</div><div class="border-t border-slate-900 pt-1">Revisado por</div></div>`;
+      doc.innerHTML = `<div class="statement-page">${balanceHtml()}${signatures}</div><div class="statement-page" style="break-before: page">${incomeHtml()}${signatures}</div>`;
+      document.body.classList.add('printing-statement');
+      window.addEventListener('afterprint', () => document.body.classList.remove('printing-statement'), { once: true });
       window.print();
     }
 
@@ -5618,6 +5893,7 @@
       document.getElementById('cap-cash').value = state.capital.cash ?? 0;
       document.getElementById('cap-bank').value = state.capital.bank ?? 0;
       document.getElementById('cap-extra').value = state.capital.extraCapital ?? 0;
+      ['phone', 'address', 'message'].forEach(k => { document.getElementById(`cap-${k}`).value = (state.ticketInfo || {})[k] || ''; });
       openModal('modal-capital');
       if (focusBusinessName) {
         setTimeout(() => document.getElementById('cap-business-name').focus(), 60);
@@ -5628,6 +5904,8 @@
       e.preventDefault();
       const bizInput = document.getElementById('cap-business-name').value.trim();
       state.businessName = bizInput || 'Control de Negocio HN';
+      const read = k => document.getElementById(`cap-${k}`).value.trim();
+      state.ticketInfo = { phone: read('phone'), address: read('address'), message: read('message') };
       state.capital.cash = Number(document.getElementById('cap-cash').value) || 0;
       state.capital.bank = Number(document.getElementById('cap-bank').value) || 0;
       state.capital.extraCapital = Number(document.getElementById('cap-extra').value) || 0;
