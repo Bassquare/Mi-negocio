@@ -287,11 +287,11 @@
 
             <!-- Carrito -->
             <div id="pos-cart-panel" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20 flex flex-col lg:max-h-[calc(100vh-11rem)]">
-              <div class="lg:hidden flex items-center gap-2 mb-3">
-                <button type="button" onclick="closePOSCheckout()" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5">
-                  <i data-lucide="arrow-left" class="w-4 h-4"></i> Seguir agregando
-                </button>
-                <button type="button" onclick="openBarcodeScanner('pos')" title="Escanear producto y agregarlo al carrito" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+              <div class="lg:hidden flex items-center justify-between gap-2 mb-3">
+              <button type="button" onclick="closePOSCheckout()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Seguir agregando
+              </button>
+                <button type="button" onclick="openBarcodeScanner('pos')" class="px-4 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-extrabold flex items-center gap-1.5">
                   <i data-lucide="scan-barcode" class="w-4 h-4"></i> Escanear
                 </button>
               </div>
@@ -872,19 +872,19 @@
 
       <p id="scanner-torch-hint" class="text-[11px] text-slate-500">Usa "Lente" para evitar la gran angular y pasar a la cámara principal si la linterna no enciende.</p>
 
-      <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+      <div class="grid grid-cols-4 gap-1.5 pt-1">
+        <div class="contents">
+          <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1">
             <i data-lucide="flashlight" class="w-4 h-4"></i> Linterna
           </button>
-          <button type="button" onclick="toggleScannerZoom()" id="btn-scanner-zoom" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+          <button type="button" onclick="toggleScannerZoom()" id="btn-scanner-zoom" class="min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1">
             <i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x
           </button>
-          <button type="button" onclick="switchScannerCamera()" id="btn-scanner-camera" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+          <button type="button" onclick="switchScannerCamera()" id="btn-scanner-camera" class="min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1">
             <i data-lucide="switch-camera" class="w-4 h-4"></i> Lente
           </button>
         </div>
-        <button type="button" onclick="closeBarcodeScanner()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+        <button type="button" onclick="closeBarcodeScanner()" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">
           Listo
         </button>
       </div>
@@ -2842,10 +2842,10 @@
       const btn = document.getElementById('btn-scanner-torch');
       if (!btn) return;
       if (torchOn) {
-        btn.className = 'px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold flex items-center gap-1.5';
+        btn.className = 'min-w-0 px-1 py-2 rounded-xl bg-amber-500 text-slate-950 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1';
         btn.innerHTML = `<i data-lucide="flashlight-off" class="w-4 h-4"></i> Apagar`;
       } else {
-        btn.className = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5';
+        btn.className = 'min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1';
         btn.innerHTML = `<i data-lucide="flashlight" class="w-4 h-4"></i> Linterna`;
       }
       lucide.createIcons();
@@ -2855,10 +2855,10 @@
       const btn = document.getElementById('btn-scanner-zoom');
       if (!btn) return;
       if (zoom2xOn) {
-        btn.className = 'px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold flex items-center gap-1.5';
+        btn.className = 'min-w-0 px-1 py-2 rounded-xl bg-amber-500 text-slate-950 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1';
         btn.innerHTML = `<i data-lucide="zoom-out" class="w-4 h-4"></i> Zoom 2x`;
       } else {
-        btn.className = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5';
+        btn.className = 'min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1';
         btn.innerHTML = `<i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x`;
       }
       lucide.createIcons();
