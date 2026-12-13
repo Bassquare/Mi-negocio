@@ -1539,13 +1539,17 @@
 
   <!-- Modal Respaldo JSON / Reset Seguro -->
   <div id="modal-backup" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-lg text-slate-900">Respaldo y Gestión de Datos</h3>
         <button onclick="closeModal('modal-backup')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <p class="text-xs text-slate-500">Tus datos se guardan en este navegador y se sincronizan con Supabase al iniciar sesión. Descarga un archivo JSON como respaldo seguro.</p>
       <div class="space-y-2.5">
+        <button onclick="showCloudCopies()" class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+          <i data-lucide="history" class="w-4 h-4"></i> Ver copias diarias en la nube
+        </button>
+        <div id="cloud-copies-list" class="hidden space-y-2 max-h-64 overflow-y-auto"></div>
         <button onclick="exportJSON()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2">
           <i data-lucide="download" class="w-4 h-4 text-amber-400"></i> Descargar Respaldo (.JSON)
         </button>
@@ -1907,6 +1911,9 @@
           'ACEPTAR: conservar lo de ESTE CELULAR (reemplaza la nube).\n' +
           'CANCELAR: usar lo de la NUBE (se borra lo que no subió).'
         );
+        if (changedElsewhere) {
+          await saveCloudCopy('antes', keepPhone ? 'Lo que había en la nube' : 'Cambios del celular no usados', keepPhone ? data.state : state);
+        }
         if (keepPhone) {
           if (await pushStateToCloud(userId)) showToast('Cambios pendientes subidos a la nube');
           return;
@@ -1921,6 +1928,7 @@
         } catch (e) {}
         writeSync({ uid: userId, pending: false, rev: 0, base: cloudTime, attempts: [] });
         showToast('Datos cargados desde Supabase');
+        ensureDailyCopy();
       } else {
         await pushStateToCloud(userId);
       }
@@ -1961,6 +1969,7 @@
         after.base = Date.parse(data && data.updated_at) || stamp.getTime();
         if (after.rev === rev) after.pending = false;
         writeSync(after);
+        ensureDailyCopy();
         return true;
       } catch (e) {
         showToast('Sin conexión: los cambios quedan guardados en este celular', 'warning');
@@ -1982,6 +1991,151 @@
         pushStateToCloud(activeCloudUserId);
       }, 600);
     }
+
+    // ---- Copias diarias en la nube (tabla pos_history) ----
+    const HISTORY_TABLE = 'pos_history';
+    const HISTORY_DAY_KEY = 'pos_history_day';
+    const HISTORY_KEEP = 30;
+    let dailyCopyRunning = false;
+
+    function copySummary(data, note) {
+      return {
+        products: (data.products || []).length,
+        clients: (data.clients || []).length,
+        movements: (data.movements || []).length,
+        note: note || ''
+      };
+    }
+
+    // kind: 'diaria' (una por día, no se reemplaza) o 'antes' (antes de un cambio grande, solo la última)
+    async function saveCloudCopy(kind, note, source) {
+      const uid = activeCloudUserId;
+      if (!uid) return false;
+      try {
+        const data = JSON.parse(JSON.stringify(source || state)); // foto del momento exacto
+        const day = todayISO();
+        const { error } = await window.supabaseClient
+          .from(HISTORY_TABLE)
+          .upsert(
+            { user_id: uid, day, kind, state: data, summary: copySummary(data, note), created_at: new Date().toISOString() },
+            { onConflict: 'user_id,day,kind', ignoreDuplicates: kind === 'diaria' }
+          );
+        if (error) throw error;
+        if (kind === 'antes') {
+          await window.supabaseClient.from(HISTORY_TABLE).delete().eq('user_id', uid).eq('kind', 'antes').neq('day', day);
+        }
+        return true;
+      } catch (e) {
+        return false; // nunca estorba una venta
+      }
+    }
+
+    async function ensureDailyCopy() {
+      const uid = activeCloudUserId;
+      if (!uid || dailyCopyRunning) return;
+      const mark = `${uid}|${todayISO()}`;
+      try {
+        if (localStorage.getItem(HISTORY_DAY_KEY) === mark) return;
+      } catch (e) {}
+      dailyCopyRunning = true;
+      try {
+        if (await saveCloudCopy('diaria')) {
+          try { localStorage.setItem(HISTORY_DAY_KEY, mark); } catch (e) {}
+          await pruneCloudCopies(uid);
+        }
+      } catch (e) {
+      } finally {
+        dailyCopyRunning = false;
+      }
+    }
+
+    // Conserva las últimas 30 copias diarias
+    async function pruneCloudCopies(uid) {
+      const { data, error } = await window.supabaseClient
+        .from(HISTORY_TABLE).select('day').eq('user_id', uid).eq('kind', 'diaria')
+        .order('day', { ascending: false });
+      if (error || !data || data.length <= HISTORY_KEEP) return;
+      await window.supabaseClient
+        .from(HISTORY_TABLE).delete().eq('user_id', uid).eq('kind', 'diaria')
+        .lt('day', data[HISTORY_KEEP - 1].day);
+    }
+
+    function copyDayLabel(day) {
+      const text = parseISO(day).toLocaleDateString('es-HN', { weekday: 'long', day: 'numeric', month: 'long' });
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    async function showCloudCopies() {
+      const box = document.getElementById('cloud-copies-list');
+      box.classList.remove('hidden');
+      const say = text => { box.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">${text}</p>`; };
+      if (!activeCloudUserId) return say('Inicia sesión para ver las copias.');
+      say('Buscando copias...');
+      try {
+        await ensureDailyCopy();
+        const { data, error } = await window.supabaseClient
+          .from(HISTORY_TABLE).select('day, kind, summary, created_at').eq('user_id', activeCloudUserId)
+          .order('day', { ascending: false });
+        if (error) {
+          const missing = ['42P01', 'PGRST205', '42501'].includes(error.code);
+          return say(missing
+            ? 'Las copias todavía no están activadas en Supabase.'
+            : 'No se pudieron cargar. Revisa tu conexión.');
+        }
+        if (!data || !data.length) return say('Todavía no hay copias.');
+        data.sort((a, b) => (a.kind === 'antes' ? -1 : 0) - (b.kind === 'antes' ? -1 : 0));
+        box.innerHTML = data.map(row => {
+          const info = row.summary || {};
+          const time = new Date(row.created_at).toLocaleTimeString('es-HN', { hour: 'numeric', minute: '2-digit' });
+          const title = row.kind === 'antes' ? (info.note || 'Antes de un cambio grande') : copyDayLabel(row.day);
+          const when = row.kind === 'antes' ? `${copyDayLabel(row.day)}, ${time}` : `Guardada a las ${time}`;
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${row.kind === 'antes' ? 'border-amber-200 bg-amber-50' : 'border-slate-200'}">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900">${title}</p>
+                <p class="text-[11px] text-slate-500">${when}</p>
+                <p class="text-[11px] text-slate-500">Productos: ${Number(info.products) || 0} · Clientes: ${Number(info.clients) || 0} · Movimientos: ${Number(info.movements) || 0}</p>
+              </div>
+              <button onclick="askRestoreCopy('${row.day}', '${row.kind === 'antes' ? 'antes' : 'diaria'}')" class="shrink-0 py-1.5 px-3 bg-slate-900 text-white rounded-lg text-xs font-bold">Restaurar</button>
+            </div>`;
+        }).join('');
+      } catch (e) {
+        say('No se pudieron cargar. Revisa tu conexión.');
+      }
+    }
+
+    async function askRestoreCopy(day, kind) {
+      const uid = activeCloudUserId;
+      const { data, error } = await window.supabaseClient
+        .from(HISTORY_TABLE).select('state').eq('user_id', uid).eq('day', day).eq('kind', kind).maybeSingle();
+      if (error || !data || !data.state) {
+        showToast('No se pudo abrir la copia. Revisa tu conexión', 'warning');
+        return;
+      }
+      askConfirm(
+        'Restaurar copia',
+        `Tu negocio volverá a como estaba en la copia del ${copyDayLabel(day).toLowerCase()}. Las ventas y cambios hechos después desaparecerán. Antes se guarda cómo está ahora, por si te arrepientes.`,
+        async () => {
+          if (uid !== activeCloudUserId) return;
+          if (!(await saveCloudCopy('antes', 'Antes de restaurar'))) {
+            showToast('No se restauró: no se pudo guardar lo actual. Revisa tu conexión', 'warning');
+            return;
+          }
+          state = normalizeState(data.state);
+          clearCart();
+          saveState();
+          document.getElementById('cloud-copies-list').classList.add('hidden');
+          closeModal('modal-backup');
+          renderAll();
+          showToast('Copia restaurada');
+        }
+      );
+    }
+
+    // Si la app quedó abierta de un día para otro
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') ensureDailyCopy();
+    });
 
     function initSupabaseAuthListener() {
       window.supabaseClient.auth.onAuthStateChange(async (_event, session) => {
@@ -5993,6 +6147,7 @@
     function executeMonthlyClosing(e) {
       e.preventDefault();
       exportJSON(); // copia de respaldo antes de tocar nada
+      saveCloudCopy('antes', 'Antes del cierre de mes');
       const f = computeFinancials();
       const closedLabel = document.getElementById('close-period-label').value.trim() || 'Período Cerrado';
       const closedMonth = monthBeingClosed();
@@ -6074,7 +6229,9 @@
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
-          state = normalizeState(parsed);
+          const incoming = normalizeState(parsed);
+          saveCloudCopy('antes', 'Antes de restaurar un archivo');
+          state = incoming;
           saveState();
           closeModal('modal-backup');
           renderAll();
@@ -6110,6 +6267,7 @@
         'Vaciar todo para empezar limpio',
         'Se borrarán productos, clientes, proveedores, movimientos y saldos actuales para empezar desde cero. ¿Continuar?',
         () => {
+          saveCloudCopy('antes', 'Antes de vaciar todo');
           state = {
             businessName: state.businessName || 'Control de Negocio HN',
             periodLabel: 'Mes Actual',
@@ -6138,6 +6296,7 @@
         'Cargar datos de referencia',
         'Esto reemplazará los datos actuales por los ejemplos de referencia de Honduras. ¿Continuar?',
         () => {
+          saveCloudCopy('antes', 'Antes de cargar datos de ejemplo');
           state = JSON.parse(JSON.stringify(DEFAULT_STATE));
           cart = [];
           saveState();
