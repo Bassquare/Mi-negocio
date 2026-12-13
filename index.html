@@ -3529,6 +3529,49 @@
       if (draft.open) openPOSCheckout();
     }
 
+    // ---- Botón "atrás" del teléfono: cierra lo último que se abrió ----
+    function initBackButton() {
+      const stack = []; // lo abierto, en orden
+      let entries = 0;  // entradas agregadas al historial del navegador
+
+      const isOpen = key => {
+        if (key === 'view') return currentView !== 'pos';
+        if (key === 'sheet') return document.body.classList.contains('pos-checkout-open');
+        return !document.getElementById(key).classList.contains('hidden');
+      };
+      const modals = [...document.querySelectorAll('div[id^="modal-"].fixed')];
+      const keys = ['view', 'sheet', ...modals.map(m => m.id)];
+
+      const sync = () => {
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (!isOpen(stack[i])) stack.splice(i, 1);
+        }
+        keys.forEach(k => { if (!stack.includes(k) && isOpen(k)) stack.push(k); });
+        while (entries < stack.length) {
+          history.pushState({ pos: ++entries }, '');
+        }
+      };
+
+      const observer = new MutationObserver(sync);
+      [document.body, ...modals, ...document.querySelectorAll('section[id^="view-"]')]
+        .forEach(el => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
+
+      window.addEventListener('popstate', () => {
+        entries = Math.max(0, entries - 1);
+        sync();
+        const top = stack.pop();
+        if (!top) {
+          history.back(); // nada que cerrar: seguir hacia atrás
+          return;
+        }
+        if (top === 'view') switchView('pos');
+        else if (top === 'sheet') closePOSCheckout();
+        else if (top === 'modal-scanner') closeBarcodeScanner();
+        else closeModal(top);
+      });
+      sync();
+    }
+
     function openPOSCheckout() {
       document.body.classList.add('pos-checkout-open');
       document.getElementById('pos-cart-panel').scrollTop = 0;
@@ -6138,6 +6181,7 @@
       initNavigation();
       switchView('pos');
       updatePOSPaymentButtons();
+      initBackButton();
       initSupabaseAuthListener();
 
       if ('serviceWorker' in navigator) {
