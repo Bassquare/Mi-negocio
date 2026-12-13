@@ -2015,17 +2015,25 @@
       showToast('Sesión cerrada');
     }
 
-    // ---- Sincronización: lo que no ha subido nunca se pisa con la nube ----
+    // ---- Sincronización entre varios dispositivos ----
+    // La nube guarda una sola copia del negocio. Para que varios equipos trabajen a la vez:
+    //  1) Una subida solo se acepta si nadie más subió antes (se compara la hora de la última versión).
+    //  2) Si alguien subió antes, se FUSIONAN tres partes: la base (como estaba la nube la última
+    //     vez que este equipo la vio), lo de este equipo y lo de la nube. Se junta lo nuevo de ambos
+    //     lados (ventas, clientes, abonos...) y el inventario se suma/resta en vez de pisarse.
+    //  3) Los cambios de otros equipos llegan solos (tiempo real + revisión cada 15 segundos).
     const SYNC_KEY = 'pos_sync_status';
-    let pushQueue = Promise.resolve();
-    let loadQueue = Promise.resolve();
+    const BASE_KEY = 'sync_base';
+    let syncQueue = Promise.resolve();
+    let syncBase = null;          // { uid, state, raw }: la nube tal como este equipo la vio por última vez
+    let syncBaseLoaded = false;
 
     function readSync() {
       let meta = null;
       try {
         meta = JSON.parse(localStorage.getItem(SYNC_KEY));
       } catch (e) {}
-      return meta || { uid: null, pending: false, rev: 0, base: 0, attempts: [] };
+      return meta || { uid: null, pending: false, rev: 0, base: 0, baseRaw: null, attempts: [] };
     }
 
     function writeSync(meta) {
@@ -2042,102 +2050,278 @@
     function markPendingSync() {
       if (!activeCloudUserId) return;
       let meta = readSync();
-      if (meta.uid !== activeCloudUserId) meta = { uid: activeCloudUserId, rev: 0, base: 0, attempts: [] };
+      if (meta.uid !== activeCloudUserId) meta = { uid: activeCloudUserId, rev: 0, base: 0, baseRaw: null, attempts: [] };
       meta.pending = true;
       meta.rev += 1;
       writeSync(meta);
     }
 
-    // En fila, para que dos cargas no corran al mismo tiempo
+    // ---- Fusión de tres partes (base / este equipo / nube) ----
+    // <merge-start>
+    const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const isPlainObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+    // Listas cuyos elementos se identifican por "id" y se fusionan uno por uno
+    const MERGE_ID_LISTS = /^(products|clients|suppliers|movements|cashCounts|tickets|savedTickets|closedPeriods)$|^(clients|suppliers)\.\*\.history$/;
+
+    function merge3(base, local, cloud, path) {
+      // El inventario se calcula por diferencias, aunque los dos equipos hayan llegado al mismo número
+      // (dos celulares que venden 2 unidades cada uno deben descontar 4, no 2).
+      if (path === 'products.*.stock' && [base, local, cloud].every(v => typeof v === 'number')) {
+        if (local === base) return cloud;
+        if (cloud === base) return local;
+        return Math.max(0, Number((cloud + (local - base)).toFixed(3)));
+      }
+      const mustDescend = path === 'products' || path === 'products.*';
+      if (!mustDescend) {
+        if (sameJSON(local, cloud)) return local;
+        if (sameJSON(base, local)) return cloud;   // solo cambió la nube
+        if (sameJSON(base, cloud)) return local;   // solo cambió este equipo
+      }
+      // Ambos lados cambiaron
+      if (path === 'ticketCounter') return Math.max(Number(local) || 0, Number(cloud) || 0);
+      if (MERGE_ID_LISTS.test(path) && Array.isArray(local) && Array.isArray(cloud)) {
+        return mergeIdList(base, local, cloud, path);
+      }
+      if (isPlainObj(local) && isPlainObj(cloud)) {
+        const b = isPlainObj(base) ? base : {};
+        const out = {};
+        new Set([...Object.keys(b), ...Object.keys(local), ...Object.keys(cloud)]).forEach(key => {
+          const v = merge3(b[key], local[key], cloud[key], path ? path + '.' + key : key);
+          if (v !== undefined) out[key] = v;
+        });
+        return out;
+      }
+      return local !== undefined ? local : cloud;   // mismo dato cambiado distinto: gana este equipo
+    }
+
+    function mergeIdList(base, local, cloud, path) {
+      const baseList = Array.isArray(base) ? base : [];
+      const noId = x => !x || x.id === undefined || x.id === null;
+      if (local.some(noId) || cloud.some(noId) || baseList.some(noId)) return local;
+      const B = new Map(baseList.map(x => [x.id, x]));
+      const L = new Map(local.map(x => [x.id, x]));
+      const C = new Map(cloud.map(x => [x.id, x]));
+      const ids = [...new Set([...cloud.map(x => x.id), ...local.map(x => x.id)])];
+      const out = [];
+      ids.forEach(id => {
+        const inL = L.has(id), inC = C.has(id), inB = B.has(id);
+        if (inL && inC) out.push(merge3(B.get(id), L.get(id), C.get(id), path + '.*'));
+        else if (inB) return;                          // existía y alguien lo borró: se borra
+        else out.push(inL ? L.get(id) : C.get(id));    // nuevo en uno de los dos equipos: se conserva
+      });
+      return out;
+    }
+
+    // Dos equipos sin conexión pueden emitir el mismo folio. Se renumera el ticket nuevo que choca.
+    function fixTickets(st, base) {
+      const folioNum = f => { const m = /^T-(\d+)/.exec(f || ''); return m ? Number(m[1]) : 0; };
+      const stamp = t => Number(String(t.id).replace(/\D/g, '')) || 0;
+      const baseIds = new Set(((base && base.tickets) || []).map(t => t.id));
+      let next = Number(st.ticketCounter) || 1;
+      st.tickets.forEach(t => { next = Math.max(next, folioNum(t.folio) + 1); });
+
+      const groups = new Map();
+      st.tickets.forEach(t => groups.set(t.folio, [...(groups.get(t.folio) || []), t]));
+      const usedMov = new Set();
+      const usedHist = new Set();
+      groups.forEach(list => {
+        if (list.length < 2) return;
+        list.sort((x, y) => (baseIds.has(y.id) - baseIds.has(x.id)) || (stamp(x) - stamp(y)));
+        list.slice(1).forEach(t => {
+          if (baseIds.has(t.id)) return;   // los tickets viejos no se tocan
+          const old = t.folio;
+          const fresh = 'T-' + String(next++).padStart(4, '0');
+          t.folio = fresh;
+          const mv = st.movements.find(m => !usedMov.has(m.id) && String(m.concept || '').includes(old) &&
+            String(m.concept).includes(t.clientName || '') && Number(m.amount) === Number(t.total) && m.date === t.date);
+          if (mv) { usedMov.add(mv.id); mv.concept = mv.concept.replace(old, fresh); }
+          const cl = st.clients.find(c => c.id === t.clientId);
+          const h = cl && (cl.history || []).find(x => !usedHist.has(x.id) && String(x.detail || '').startsWith(old + ':') &&
+            Number(x.amount) === Number(t.total) && x.date === t.date);
+          if (h) { usedHist.add(h.id); h.detail = h.detail.replace(old, fresh); }
+        });
+      });
+      st.ticketCounter = next;
+      return st;
+    }
+
+    function mergeStates(base, local, cloud) {
+      const merged = JSON.parse(JSON.stringify(merge3(base, local, cloud, '')));
+      return fixTickets(normalizeState(merged), base);
+    }
+    // <merge-end>
+
+    async function loadSyncBase() {
+      syncBaseLoaded = true;
+      try {
+        const saved = await dbEntry(BASE_KEY);
+        if (saved && saved.state && saved.raw) syncBase = saved;
+      } catch (e) {}
+    }
+
+    function baseFor(uid) {
+      const meta = readSync();
+      return syncBase && syncBase.uid === uid && syncBase.raw && syncBase.raw === meta.baseRaw ? syncBase.state : null;
+    }
+
+    function rememberBase(uid, snapshot, raw) {
+      syncBase = { uid, state: JSON.parse(JSON.stringify(snapshot)), raw };
+      dbEntry(BASE_KEY, syncBase).catch(() => {});
+    }
+
+    // Vuelve a dibujar sin perder los filtros que la persona tiene puestos
+    function redrawAfterRemote() {
+      const ids = ['pos-category-filter', 'inv-category'];
+      const keep = ids.map(id => [id, document.getElementById(id)?.value]);
+      renderAll();
+      keep.forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el && v) el.value = v;
+      });
+      renderPOSCatalog();
+      renderInventory();
+    }
+
+    // Una sola fila para todo: ninguna carga o subida corre al mismo tiempo que otra
     function loadStateFromCloud(userId) {
-      loadQueue = loadQueue.then(() => syncWithCloud(userId)).catch(() => {});
-      return loadQueue;
+      syncQueue = syncQueue.then(() => syncWithCloud(userId)).catch(() => false);
+      return syncQueue;
+    }
+
+    // Devuelve true si todo quedó al día
+    function pushStateToCloud(explicitUserId = null) {
+      const uid = explicitUserId || activeCloudUserId;
+      syncQueue = syncQueue.then(() => sendState(uid)).catch(() => false);
+      return syncQueue;
+    }
+
+    function adoptCloud(userId, data, isUpdate) {
+      state = normalizeState(data.state);
+      reconcileCart();
+      persistState();
+      writeSync({ uid: userId, pending: false, rev: 0, base: Date.parse(data.updated_at) || 0, baseRaw: data.updated_at, attempts: [] });
+      rememberBase(userId, state, data.updated_at);
+      showToast(isUpdate ? 'Actualizado desde otro dispositivo' : 'Datos cargados desde Supabase');
+      ensureDailyCopy();
+      syncPhotos();
+      redrawAfterRemote();
     }
 
     async function syncWithCloud(userId) {
-      if (offlineMode) return;
-      const { data, error } = await window.supabaseClient
-        .from('pos_backups')
-        .select('state, updated_at')
-        .eq('user_id', userId)
-        .maybeSingle();
+      if (offlineMode || !window.supabaseClient) return false;
+      if (!syncBaseLoaded) await loadSyncBase();
 
-      if (error) {
-        showToast('No se pudo cargar desde la nube; usando copia local', 'warning');
-        return;
-      }
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data, error } = await window.supabaseClient
+          .from('pos_backups')
+          .select('state, updated_at')
+          .eq('user_id', userId)
+          .maybeSingle();
 
-      const cloudTime = data ? Date.parse(data.updated_at) || 0 : 0;
+        if (error) {
+          showToast('No se pudo cargar desde la nube; usando copia local', 'warning');
+          return false;
+        }
 
-      if (hasPendingSync(userId)) {
+        // La nube está vacía: primera subida
+        if (!data || !data.state) {
+          if (await casPush(userId, null)) return true;
+          continue;
+        }
+
         const meta = readSync();
-        const changedElsewhere = Boolean(data && data.state) &&
-          cloudTime !== meta.base && !meta.attempts.includes(cloudTime);
-        const keepPhone = !changedElsewhere || window.confirm(
-          'Este celular tiene cambios sin subir, pero la nube también cambió desde otro dispositivo.\n\n' +
-          'ACEPTAR: conservar lo de ESTE CELULAR (reemplaza la nube).\n' +
-          'CANCELAR: usar lo de la NUBE (se borra lo que no subió).'
-        );
-        if (changedElsewhere) {
-          await saveCloudCopy('antes', keepPhone ? 'Lo que había en la nube' : 'Cambios del celular no usados', keepPhone ? data.state : state);
-        }
-        if (keepPhone) {
-          if (await pushStateToCloud(userId)) showToast('Cambios pendientes subidos a la nube');
-          return;
-        }
-      }
+        const mine = meta.uid === userId;
+        const cloudRaw = data.updated_at;
 
-      if (data && data.state) {
-        state = normalizeState(data.state);
+        if (!hasPendingSync(userId)) {
+          if (mine && cloudRaw === meta.baseRaw) return true;       // ya está al día
+          adoptCloud(userId, data, mine && Boolean(meta.baseRaw));  // otro equipo cambió algo
+          return true;
+        }
+
+        if (cloudRaw === meta.baseRaw) {                            // nadie más subió: se sube directo
+          if (await casPush(userId, cloudRaw)) return true;
+          continue;
+        }
+
+        // Este equipo tiene cambios sin subir y la nube también cambió: se fusionan
+        const base = baseFor(userId);
+        const cloudState = normalizeState(data.state);
+        if (base) {
+          state = mergeStates(base, state, cloudState);
+          showToast('Se unieron los cambios de otro dispositivo');
+        } else {
+          // Primera vez con esta versión: no hay base para fusionar, se pregunta como antes
+          const keepPhone = window.confirm(
+            'Este celular tiene cambios sin subir, pero la nube también cambió desde otro dispositivo.\n\n' +
+            'ACEPTAR: conservar lo de ESTE CELULAR (reemplaza la nube).\n' +
+            'CANCELAR: usar lo de la NUBE (se borra lo que no subió).'
+          );
+          await saveCloudCopy('antes', keepPhone ? 'Lo que había en la nube' : 'Cambios del celular no usados', keepPhone ? data.state : state);
+          if (!keepPhone) {
+            adoptCloud(userId, data, false);
+            return true;
+          }
+        }
         reconcileCart();
         persistState();
-        writeSync({ uid: userId, pending: false, rev: 0, base: cloudTime, attempts: [] });
-        showToast('Datos cargados desde Supabase');
-        ensureDailyCopy(); // toma la copia al instante, antes de mover fotos
-        syncPhotos();
-      } else {
-        await pushStateToCloud(userId);
+        if (await casPush(userId, cloudRaw)) {
+          redrawAfterRemote();
+          return true;
+        }
+        // Otro equipo subió justo ahora: se vuelve a leer y fusionar
       }
+      showToast('No se pudo sincronizar ahora; se reintentará', 'warning');
+      return false;
     }
 
-    // En fila, para que un envío viejo no pise a uno más nuevo. Devuelve true si subió.
-    function pushStateToCloud(explicitUserId = null) {
-      pushQueue = pushQueue.then(() => sendState(explicitUserId || activeCloudUserId));
-      return pushQueue;
+    // Sube el estado SOLO si la nube sigue en la versión "expectedRaw" (null = no existe todavía)
+    async function casPush(uid, expectedRaw) {
+      let meta = readSync();
+      if (meta.uid !== uid) {
+        meta = { uid, pending: true, rev: 0, base: 0, baseRaw: null, attempts: [] };
+        writeSync(meta);
+      }
+      const rev = meta.rev;
+      const sent = JSON.parse(JSON.stringify(state)); // foto del momento exacto
+      let stamp = Date.now();
+      const prev = expectedRaw ? Date.parse(expectedRaw) || 0 : 0;
+      if (stamp <= prev) stamp = prev + 1;
+      const row = { state: sent, updated_at: new Date(stamp).toISOString() };
+      const table = window.supabaseClient.from('pos_backups');
+
+      const { data, error } = expectedRaw
+        ? await table.update(row).eq('user_id', uid).eq('updated_at', expectedRaw).select('updated_at')
+        : await table.insert({ user_id: uid, ...row }).select('updated_at');
+
+      if (error) {
+        if (!expectedRaw && error.code === '23505') return false; // otro equipo creó la fila primero
+        throw error;
+      }
+      if (!data || !data.length) return false; // otro equipo subió antes: hay que fusionar
+
+      const raw = data[0].updated_at;
+      const after = readSync();
+      after.uid = uid;
+      after.baseRaw = raw;
+      after.base = Date.parse(raw) || stamp;
+      if (after.rev === rev) after.pending = false;
+      writeSync(after);
+      rememberBase(uid, sent, raw);
+      ensureDailyCopy();
+      syncPhotos();
+      return true;
     }
 
     async function sendState(uid) {
       if (!uid || offlineMode) return false;
       try {
-        const stamp = new Date();
-        let meta = readSync();
-        if (meta.uid !== uid) meta = { uid, pending: true, rev: 0, base: 0, attempts: [] };
-        const rev = meta.rev;
-        meta.attempts = [...meta.attempts.slice(-19), stamp.getTime()];
-        writeSync(meta);
-
-        const { data, error } = await window.supabaseClient
-          .from('pos_backups')
-          .upsert(
-            {
-              user_id: uid,
-              state,
-              updated_at: stamp.toISOString()
-            },
-            { onConflict: 'user_id' }
-          )
-          .select('updated_at')
-          .single();
-
-        if (error) throw error;
-
-        const after = readSync();
-        after.base = Date.parse(data && data.updated_at) || stamp.getTime();
-        if (after.rev === rev) after.pending = false;
-        writeSync(after);
-        ensureDailyCopy();
-        syncPhotos();
-        return true;
+        const meta = readSync();
+        // Camino rápido: si nadie más subió, se sube sin descargar nada
+        if (meta.uid === uid && meta.baseRaw && meta.pending) {
+          if (await casPush(uid, meta.baseRaw)) return true;
+        }
+        return await syncWithCloud(uid); // alguien subió antes (o es la primera vez): se fusiona
       } catch (e) {
         showToast('Sin conexión: los cambios quedan guardados en este celular', 'warning');
         return false;
@@ -2158,6 +2342,59 @@
         pushStateToCloud(activeCloudUserId);
       }, 600);
     }
+
+    // ---- Cambios de otros dispositivos: tiempo real + revisión periódica ----
+    let realtimeChannel = null;
+    let realtimeUid = null;
+    let remoteTimer = null;
+
+    function scheduleRemotePull(delay = 500) {
+      clearTimeout(remoteTimer);
+      remoteTimer = setTimeout(() => {
+        if (activeCloudUserId && !offlineMode) loadStateFromCloud(activeCloudUserId);
+      }, delay);
+    }
+
+    function stopRealtime() {
+      if (realtimeChannel && window.supabaseClient) {
+        try { window.supabaseClient.removeChannel(realtimeChannel); } catch (e) {}
+      }
+      realtimeChannel = null;
+      realtimeUid = null;
+    }
+
+    function startRealtime(uid) {
+      const sb = window.supabaseClient;
+      if (!sb || realtimeUid === uid) return;
+      stopRealtime();
+      realtimeUid = uid;
+      try {
+        realtimeChannel = sb.channel('pos-sync-' + uid)
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'pos_backups', filter: 'user_id=eq.' + uid },
+            payload => {
+              const raw = payload.new && payload.new.updated_at;
+              if (raw && raw === readSync().baseRaw) return; // es mi propio cambio
+              scheduleRemotePull();
+            })
+          .subscribe();
+      } catch (e) {}
+    }
+
+    // Respaldo por si el tiempo real no está activado: pregunta solo la hora de la última versión
+    async function checkCloudChanged() {
+      const uid = activeCloudUserId;
+      if (!uid || offlineMode || !navigator.onLine || !window.supabaseClient || document.visibilityState !== 'visible') return;
+      try {
+        const { data, error } = await window.supabaseClient
+          .from('pos_backups').select('updated_at').eq('user_id', uid).maybeSingle();
+        if (!error && data && data.updated_at !== readSync().baseRaw) await loadStateFromCloud(uid);
+      } catch (e) {}
+    }
+    setInterval(checkCloudChanged, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkCloudChanged();
+    });
 
     // ---- Fotos aparte: se guardan en Supabase Storage y se copian en este celular ----
     const PHOTO_BUCKET = 'product-photos';
@@ -2510,11 +2747,13 @@
         await loadStateFromCloud(session.user.id);
         renderAll();
         restoreCartDraft();
+        startRealtime(session.user.id);
       } else if (storedUserId()) {
         enterOffline(); // la sesión sigue guardada: solo falta conexión
       } else {
         offlineMode = false;
         activeCloudUserId = null;
+        stopRealtime();
         showAuthScreen(true);
       }
     }
