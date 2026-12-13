@@ -1841,6 +1841,56 @@
       });
     }
 
+    // ---- Librerías guardadas en el celular (escáner, íconos, gráficas) para usarlas sin internet ----
+    const OFFLINE_LIBS = [
+      { key: 'lib:scanner', url: 'https://unpkg.com/html5-qrcode', ready: () => !!window.Html5Qrcode },
+      { key: 'lib:icons', url: 'https://unpkg.com/lucide@latest', ready: () => !!window.lucide?.icons },
+      { key: 'lib:charts', url: 'https://cdn.jsdelivr.net/npm/chart.js', ready: () => !!window.Chart },
+      { key: 'lib:cloud', url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', ready: () => !!window.supabase }
+    ];
+
+    async function dbEntry(key, value) {
+      const db = await openDataDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('state', value === undefined ? 'readonly' : 'readwrite');
+        const store = tx.objectStore('state');
+        const request = value === undefined ? store.get(key) : store.put(value, key);
+        tx.oncomplete = () => resolve(request.result);
+        tx.onerror = tx.onabort = () => reject(tx.error);
+      });
+    }
+
+    // Activa la copia guardada de las librerías que no pudieron descargarse
+    async function restoreOfflineLibs() {
+      for (const lib of OFFLINE_LIBS) {
+        if (lib.ready()) continue;
+        try {
+          const saved = await dbEntry(lib.key);
+          if (!saved?.code) continue;
+          const script = document.createElement('script');
+          script.textContent = saved.code;
+          document.head.appendChild(script);
+        } catch (e) {}
+      }
+      window.createSupabase();
+    }
+
+    // Con internet, guarda o renueva (cada semana) la copia de cada librería
+    async function saveOfflineLibs() {
+      for (const lib of OFFLINE_LIBS) {
+        try {
+          const saved = await dbEntry(lib.key);
+          if (saved?.code && Date.now() - saved.date < 7 * 86400000) continue;
+          const res = await fetch(lib.url);
+          if (!res.ok) continue;
+          const code = await res.text();
+          if (code.length > 1000) await dbEntry(lib.key, { code, date: Date.now() });
+        } catch (e) {}
+      }
+    }
+
+    window.addEventListener('online', () => saveOfflineLibs());
+
     function persistState() {
       const json = JSON.stringify(state);
       const seq = ++persistSeq;
@@ -3534,8 +3584,9 @@
       updateZoomButtonUI();
       openModal('modal-scanner');
 
+      if (!window.Html5Qrcode) await restoreOfflineLibs();
       if (!window.Html5Qrcode) {
-        showToast('Librería de cámara no disponible', 'error');
+        showToast('Abre la app una vez con internet para activar el escáner sin conexión', 'warning');
         return;
       }
 
@@ -6729,6 +6780,8 @@
       // Pide al navegador que no borre estos datos si le falta espacio
       navigator.storage?.persist?.().catch(() => {});
       if (localStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORE_MARK)) persistState();
+      await restoreOfflineLibs();
+      setTimeout(saveOfflineLibs, 3000);
 
       initNavigation();
       switchView('pos');
