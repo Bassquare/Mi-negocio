@@ -287,9 +287,14 @@
 
             <!-- Carrito -->
             <div id="pos-cart-panel" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20 flex flex-col lg:max-h-[calc(100vh-11rem)]">
-              <button type="button" onclick="closePOSCheckout()" class="lg:hidden self-start mb-3 px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold flex items-center gap-1.5">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i> Seguir agregando
-              </button>
+              <div class="lg:hidden flex items-center gap-2 mb-3">
+                <button type="button" onclick="closePOSCheckout()" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-1.5">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i> Seguir agregando
+                </button>
+                <button type="button" onclick="openBarcodeScanner('pos')" title="Escanear producto y agregarlo al carrito" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+                  <i data-lucide="scan-barcode" class="w-4 h-4"></i> Escanear
+                </button>
+              </div>
               <div class="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
                 <h3 class="font-extrabold text-slate-900 flex items-center gap-1.5 text-sm sm:text-base">
                   <i data-lucide="shopping-bag" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0"></i>
