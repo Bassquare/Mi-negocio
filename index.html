@@ -74,10 +74,14 @@
     const SUPABASE_URL = 'https://xskanznjwsenptudrxdy.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_NVmDH3LYodLGoJj3DcBg3A_dmpn0xS0';
 
-    window.supabaseClient = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+    // Sin internet puede que la librería no haya cargado: la app debe abrir igual
+    window.createSupabase = () => {
+      if (!window.supabaseClient && window.supabase) {
+        window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+      window.lucide = window.lucide || { createIcons() {} };
+    };
+    window.createSupabase();
   </script>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
@@ -1818,13 +1822,21 @@
       const email = document.getElementById('cloud-email').value.trim();
       const password = document.getElementById('cloud-password').value;
 
+      if (!window.supabaseClient) {
+        msgEl.textContent = 'Sin conexión. Activa el internet y vuelve a intentar.';
+        loadSupabaseLibrary();
+        return;
+      }
+
       msgEl.textContent = 'Verificando sesión...';
       btn.disabled = true;
 
-      const { error } = await window.supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
+      let error = null;
+      try {
+        ({ error } = await window.supabaseClient.auth.signInWithPassword({ email, password }));
+      } catch (e) {
+        error = e;
+      }
 
       btn.disabled = false;
 
@@ -1836,6 +1848,10 @@
     }
 
     async function handleCloudLogout() {
+      if (offlineMode) {
+        showToast('Conéctate a internet para cerrar sesión', 'warning');
+        return;
+      }
       clearTimeout(cloudSaveTimer);
       clearTimeout(cloudSaveTimer);
       if (hasPendingSync(activeCloudUserId)) {
@@ -1890,6 +1906,7 @@
     }
 
     async function syncWithCloud(userId) {
+      if (offlineMode) return;
       const { data, error } = await window.supabaseClient
         .from('pos_backups')
         .select('state, updated_at')
@@ -1943,7 +1960,7 @@
     }
 
     async function sendState(uid) {
-      if (!uid) return false;
+      if (!uid || offlineMode) return false;
       try {
         const stamp = new Date();
         let meta = readSync();
@@ -2001,6 +2018,8 @@
     const photoCache = new Map(); // enlace -> foto, para verlas sin internet
     let photosMoving = false;
     let photosRetryAt = 0;
+    let photoProgress = '';
+    let photoError = '';
 
     const isCloudPhoto = src => String(src || '').includes(PHOTO_PATH);
     const isLocalPhoto = src => String(src || '').startsWith('data:image/');
@@ -2090,12 +2109,15 @@
     // Pasa a la nube las fotos que aún van dentro de los datos. La original solo se reemplaza si subió bien.
     async function movePhotosToCloud() {
       const uid = activeCloudUserId;
-      if (!uid || photosMoving || Date.now() < photosRetryAt) return;
+      if (!uid || offlineMode || photosMoving || Date.now() < photosRetryAt) return;
       const pending = state.products.filter(p => isLocalPhoto(p.image)).map(p => ({ id: p.id, data: p.image }));
       if (!pending.length) return;
       photosMoving = true;
       const done = [];
       let failed = 0;
+      photoError = '';
+      photoProgress = `Subiendo fotos: 0 de ${pending.length}...`;
+      updatePhotoStatus();
       try {
         if (!state.products.some(p => isCloudPhoto(p.image))) {
           await saveCloudCopy('antes', 'Antes de pasar las fotos');
@@ -2106,7 +2128,10 @@
             done.push({ ...item, url: await uploadPhoto(uid, item.data) });
           } catch (e) {
             failed++;
+            photoError = String((e && e.message) || e).slice(0, 160);
           }
+          photoProgress = `Subiendo fotos: ${done.length} de ${pending.length}...`;
+          updatePhotoStatus();
         }
         let moved = 0;
         if (uid === activeCloudUserId) {
@@ -2125,6 +2150,7 @@
         }
       } finally {
         photosMoving = false;
+        photoProgress = '';
         updatePhotoStatus();
       }
     }
@@ -2134,7 +2160,8 @@
       if (!box) return;
       const cloud = state.products.filter(p => isCloudPhoto(p.image)).length;
       const local = state.products.filter(p => isLocalPhoto(p.image)).length;
-      box.textContent = cloud + local ? `Fotos: ${cloud} aparte en la nube · ${local} por pasar` : '';
+      const problem = photoError && local ? ` No se pudieron subir: ${photoError}` : '';
+      box.textContent = photoProgress || (cloud + local ? `Fotos: ${cloud} aparte en la nube · ${local} por pasar.${problem}` : '');
     }
 
     function syncPhotos() {
@@ -2159,7 +2186,7 @@
     // kind: 'diaria' (una por día, no se reemplaza) o 'antes' (antes de un cambio grande, solo la última)
     async function saveCloudCopy(kind, note, source) {
       const uid = activeCloudUserId;
-      if (!uid) return false;
+      if (!uid || offlineMode) return false;
       try {
         const data = JSON.parse(JSON.stringify(source || state)); // foto del momento exacto
         const day = todayISO();
@@ -2219,6 +2246,7 @@
       box.classList.remove('hidden');
       const say = text => { box.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">${text}</p>`; };
       if (!activeCloudUserId) return say('Inicia sesión para ver las copias.');
+      if (offlineMode) return say('Sin conexión: conéctate para ver las copias.');
       say('Buscando copias...');
       try {
         await ensureDailyCopy();
@@ -2286,21 +2314,115 @@
       if (document.visibilityState === 'visible') ensureDailyCopy();
     });
 
-    function initSupabaseAuthListener() {
-      window.supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-        const authScreen = document.getElementById('cloud-auth-screen');
-        if (session && session.user) {
-          activeCloudUserId = session.user.id;
-          authScreen?.classList.add('hidden');
-          await loadStateFromCloud(session.user.id);
-          renderAll();
-          restoreCartDraft();
-        } else {
-          activeCloudUserId = null;
-          authScreen?.classList.remove('hidden');
-        }
-      });
+    // ---- Arranque y sesión: con sesión guardada se puede entrar y vender sin internet ----
+    const AUTH_STORAGE_KEY = 'sb-xskanznjwsenptudrxdy-auth-token';
+    let offlineMode = false;
+    let authAnswered = false;
+    let libraryLoading = false;
+
+    // Usuario cuya sesión quedó guardada en este celular (se borra al cerrar sesión)
+    function storedUserId() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY));
+        const id = saved?.user?.id || saved?.currentSession?.user?.id || null;
+        const owner = readSync().uid;
+        return id && (!owner || owner === id) ? id : null;
+      } catch (e) {
+        return null;
+      }
     }
+
+    function showAuthScreen(show) {
+      document.getElementById('cloud-auth-screen')?.classList.toggle('hidden', !show);
+    }
+
+    function enterOffline() {
+      const uid = storedUserId();
+      if (!uid) return showAuthScreen(true);
+      if (offlineMode) return;
+      offlineMode = true;
+      activeCloudUserId = uid;
+      showAuthScreen(false);
+      renderAll();
+      restoreCartDraft();
+      showToast('Sin conexión: trabajando con los datos de este celular', 'warning');
+    }
+
+    async function handleSession(session) {
+      authAnswered = true;
+      if (session && session.user) {
+        const cameBack = offlineMode;
+        offlineMode = false;
+        activeCloudUserId = session.user.id;
+        showAuthScreen(false);
+        if (cameBack) showToast('Conexión recuperada');
+        if (readSync().uid === session.user.id) {
+          renderAll(); // primero lo que ya está en el celular
+          restoreCartDraft();
+        }
+        await loadStateFromCloud(session.user.id);
+        renderAll();
+        restoreCartDraft();
+      } else if (storedUserId()) {
+        enterOffline(); // la sesión sigue guardada: solo falta conexión
+      } else {
+        offlineMode = false;
+        activeCloudUserId = null;
+        showAuthScreen(true);
+      }
+    }
+
+    function initSupabaseAuthListener() {
+      if (!window.supabaseClient) {
+        enterOffline();
+        return;
+      }
+      // setTimeout: llamar a Supabase dentro de este aviso puede dejar la sesión trabada
+      window.supabaseClient.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => handleSession(session), 0);
+      });
+      if (!navigator.onLine && storedUserId()) enterOffline();
+      setTimeout(() => {
+        if (!authAnswered && storedUserId()) enterOffline();
+      }, 3000);
+    }
+
+    function loadSupabaseLibrary() {
+      if (window.supabaseClient || libraryLoading) return;
+      libraryLoading = true;
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      script.onload = () => {
+        libraryLoading = false;
+        window.createSupabase();
+        if (window.supabaseClient) initSupabaseAuthListener();
+      };
+      script.onerror = () => {
+        libraryLoading = false;
+        script.remove();
+      };
+      document.head.appendChild(script);
+    }
+
+    // Cuando vuelve la señal se recupera la sesión y sube lo pendiente, sin reiniciar la app
+    async function reconnect() {
+      if (!navigator.onLine) return;
+      if (!window.supabaseClient) return loadSupabaseLibrary();
+      if (!offlineMode) return;
+      try {
+        const { data, error } = await window.supabaseClient.auth.getSession();
+        if (data?.session) await handleSession(data.session);
+        else if (!error && !storedUserId()) await handleSession(null);
+      } catch (e) {}
+    }
+
+    window.addEventListener('online', reconnect);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reconnect();
+    });
+    setInterval(() => {
+      if (offlineMode) reconnect();
+    }, 15000);
 
     // =========================================================================
     // UTILIDADES Y CÁLCULOS
@@ -2897,6 +3019,7 @@
       document.getElementById('chart-summary').textContent = series.map(([name, key]) => `${name} ${formatL(total(key))}`).join(' · ');
 
       if (cashflowChart) cashflowChart.destroy();
+      if (!window.Chart) return;
       cashflowChart = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -6462,6 +6585,7 @@
     // =========================================================================
     function openModal(id) {
       if (id === 'modal-backup') {
+        photosRetryAt = 0; // abrir Respaldo vuelve a intentar
         updatePhotoStatus();
         syncPhotos();
       }
