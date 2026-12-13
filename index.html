@@ -135,6 +135,10 @@
     <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="desktop-nav"></nav>
 
     <div class="p-4 border-t border-slate-800 space-y-2">
+      <div class="flex items-center justify-center gap-2 text-[11px] font-extrabold tracking-wide rounded-xl bg-slate-800/70 py-2">
+        <span data-conn-dot class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span data-conn-text class="text-amber-300">CONECTANDO</span>
+      </div>
       <div class="bg-slate-800/70 rounded-xl p-3">
         <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
           <span>Caja + Bancos</span>
@@ -163,7 +167,12 @@
       <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold shrink-0">L</div>
       <div class="min-w-0">
         <span class="font-bold text-sm block leading-none truncate" id="mobile-page-title">Resumen General</span>
-        <span id="mobile-business-subtitle" class="text-[10px] text-slate-400 truncate block">Control de Negocio HN</span>
+        <span class="flex items-center gap-1 text-[10px] leading-tight min-w-0">
+          <span data-conn-dot class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+          <span data-conn-text class="font-extrabold tracking-wide text-amber-300 shrink-0">CONECTANDO</span>
+          <span class="text-slate-600 shrink-0">•</span>
+          <span id="mobile-business-subtitle" class="text-slate-400 truncate">Control de Negocio HN</span>
+        </span>
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
@@ -1556,6 +1565,15 @@
         <div id="cloud-copies-list" class="hidden space-y-2 max-h-64 overflow-y-auto"></div>
         <p id="photo-status" class="text-[11px] text-slate-500 text-center empty:hidden"></p>
         <p id="storage-status" class="text-[11px] text-slate-500 text-center empty:hidden"></p>
+        <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+          <p class="text-xs font-extrabold text-slate-800">Dispositivos</p>
+          <div class="flex gap-2">
+            <input id="device-name-input" type="text" maxlength="24" placeholder="Nombre de este equipo (ej. Caja 1)"
+              class="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button onclick="saveDeviceName()" class="px-3 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold shrink-0">Guardar</button>
+          </div>
+          <div id="devices-list" class="space-y-1.5"></div>
+        </div>
         <button onclick="exportJSON()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2">
           <i data-lucide="download" class="w-4 h-4 text-amber-400"></i> Descargar Respaldo (.JSON)
         </button>
@@ -1729,7 +1747,8 @@
       cashCounts: [],
       tickets: [],
       savedTickets: [],
-      closedPeriods: []
+      closedPeriods: [],
+      devices: {}
     };
 
     let state = loadState();
@@ -1782,7 +1801,8 @@
         savedTickets: parsed.savedTickets || [],
         closedPeriods: parsed.closedPeriods || [],
         accounting: parsed.accounting || null,
-        ticketInfo: parsed.ticketInfo || {}
+        ticketInfo: parsed.ticketInfo || {},
+        devices: parsed.devices || {}
       };
     }
 
@@ -1953,6 +1973,9 @@
 
     function saveState() {
       try {
+        mirrorDevice();
+      } catch (e) {}
+      try {
         trackDifference();
       } catch (e) {}
       persistState();
@@ -2025,6 +2048,8 @@
     const SYNC_KEY = 'pos_sync_status';
     const BASE_KEY = 'sync_base';
     let syncQueue = Promise.resolve();
+    let syncBusy = 0;             // cuántas sincronizaciones están en fila o en curso
+    let syncFailed = false;       // la última vez no se pudo hablar con la nube
     let syncBase = null;          // { uid, state, raw }: la nube tal como este equipo la vio por última vez
     let syncBaseLoaded = false;
 
@@ -2054,6 +2079,7 @@
       meta.pending = true;
       meta.rev += 1;
       writeSync(meta);
+      updateConnStatus();
     }
 
     // ---- Fusión de tres partes (base / este equipo / nube) ----
@@ -2112,9 +2138,41 @@
       return out;
     }
 
+    // 0 → A, 1 → B ... 25 → Z, 26 → AA
+    function letterCode(n) {
+      let s = '';
+      n = Number(n) || 0;
+      do {
+        s = String.fromCharCode(65 + (n % 26)) + s;
+        n = Math.floor(n / 26) - 1;
+      } while (n >= 0);
+      return s;
+    }
+
+    // Si dos equipos se registraron a la vez con la misma letra, el más nuevo recibe otra
+    function fixDeviceLetters(st) {
+      const devs = st.devices || {};
+      const entries = Object.entries(devs).sort((a, b) =>
+        (Number(a[1].since) || 0) - (Number(b[1].since) || 0) || a[0].localeCompare(b[0]));
+      const kept = new Set();
+      const repeated = [];
+      entries.forEach(([, d]) => {
+        if (d.letter && !kept.has(d.letter)) kept.add(d.letter);
+        else repeated.push(d);
+      });
+      repeated.forEach(d => {
+        let n = 0, letter;
+        do { letter = letterCode(n++); } while (kept.has(letter));
+        kept.add(letter);
+        d.letter = letter;
+      });
+      st.devices = devs;
+      return st;
+    }
+
     // Dos equipos sin conexión pueden emitir el mismo folio. Se renumera el ticket nuevo que choca.
     function fixTickets(st, base) {
-      const folioNum = f => { const m = /^T-(\d+)/.exec(f || ''); return m ? Number(m[1]) : 0; };
+      const folioNum = f => { const m = /^T-[A-Z]*(\d+)/.exec(f || ''); return m ? Number(m[1]) : 0; };
       const stamp = t => Number(String(t.id).replace(/\D/g, '')) || 0;
       const baseIds = new Set(((base && base.tickets) || []).map(t => t.id));
       let next = Number(st.ticketCounter) || 1;
@@ -2130,7 +2188,8 @@
         list.slice(1).forEach(t => {
           if (baseIds.has(t.id)) return;   // los tickets viejos no se tocan
           const old = t.folio;
-          const fresh = 'T-' + String(next++).padStart(4, '0');
+          const prefix = (/^T-([A-Z]*)/.exec(old) || [])[1] || '';
+          const fresh = 'T-' + prefix + String(next++).padStart(4, '0');
           t.folio = fresh;
           const mv = st.movements.find(m => !usedMov.has(m.id) && String(m.concept || '').includes(old) &&
             String(m.concept).includes(t.clientName || '') && Number(m.amount) === Number(t.total) && m.date === t.date);
@@ -2147,7 +2206,7 @@
 
     function mergeStates(base, local, cloud) {
       const merged = JSON.parse(JSON.stringify(merge3(base, local, cloud, '')));
-      return fixTickets(normalizeState(merged), base);
+      return fixDeviceLetters(fixTickets(normalizeState(merged), base));
     }
     // <merge-end>
 
@@ -2183,20 +2242,30 @@
     }
 
     // Una sola fila para todo: ninguna carga o subida corre al mismo tiempo que otra
-    function loadStateFromCloud(userId) {
-      syncQueue = syncQueue.then(() => syncWithCloud(userId)).catch(() => false);
+    function queueSync(job) {
+      syncBusy++;
+      updateConnStatus();
+      syncQueue = syncQueue.then(job).catch(() => false).then(result => {
+        syncBusy--;
+        updateConnStatus();
+        return result;
+      });
       return syncQueue;
+    }
+
+    function loadStateFromCloud(userId) {
+      return queueSync(() => syncWithCloud(userId));
     }
 
     // Devuelve true si todo quedó al día
     function pushStateToCloud(explicitUserId = null) {
       const uid = explicitUserId || activeCloudUserId;
-      syncQueue = syncQueue.then(() => sendState(uid)).catch(() => false);
-      return syncQueue;
+      return queueSync(() => sendState(uid));
     }
 
     function adoptCloud(userId, data, isUpdate) {
       state = normalizeState(data.state);
+      reconcileDevice();
       reconcileCart();
       persistState();
       writeSync({ uid: userId, pending: false, rev: 0, base: Date.parse(data.updated_at) || 0, baseRaw: data.updated_at, attempts: [] });
@@ -2219,9 +2288,11 @@
           .maybeSingle();
 
         if (error) {
-          showToast('No se pudo cargar desde la nube; usando copia local', 'warning');
+          if (!syncFailed) showToast('No se pudo cargar desde la nube; usando copia local', 'warning');
+          syncFailed = true;
           return false;
         }
+        syncFailed = false;
 
         // La nube está vacía: primera subida
         if (!data || !data.state) {
@@ -2249,6 +2320,7 @@
         const cloudState = normalizeState(data.state);
         if (base) {
           state = mergeStates(base, state, cloudState);
+          reconcileDevice();
           showToast('Se unieron los cambios de otro dispositivo');
         } else {
           // Primera vez con esta versión: no hay base para fusionar, se pregunta como antes
@@ -2308,6 +2380,7 @@
       if (after.rev === rev) after.pending = false;
       writeSync(after);
       rememberBase(uid, sent, raw);
+      syncFailed = false;
       ensureDailyCopy();
       syncPhotos();
       return true;
@@ -2323,7 +2396,8 @@
         }
         return await syncWithCloud(uid); // alguien subió antes (o es la primera vez): se fusiona
       } catch (e) {
-        showToast('Sin conexión: los cambios quedan guardados en este celular', 'warning');
+        if (!syncFailed) showToast('Sin conexión: los cambios quedan guardados en este celular', 'warning');
+        syncFailed = true;
         return false;
       }
     }
@@ -2381,20 +2455,169 @@
       } catch (e) {}
     }
 
-    // Respaldo por si el tiempo real no está activado: pregunta solo la hora de la última versión
+    // Cada 15 segundos: reintenta lo pendiente, detecta si se cayó el internet y,
+    // si el tiempo real no está activado, trae los cambios de otros equipos
     async function checkCloudChanged() {
       const uid = activeCloudUserId;
       if (!uid || offlineMode || !navigator.onLine || !window.supabaseClient || document.visibilityState !== 'visible') return;
       try {
+        if (syncFailed || hasPendingSync(uid)) {
+          await loadStateFromCloud(uid);
+          return;
+        }
         const { data, error } = await window.supabaseClient
           .from('pos_backups').select('updated_at').eq('user_id', uid).maybeSingle();
-        if (!error && data && data.updated_at !== readSync().baseRaw) await loadStateFromCloud(uid);
-      } catch (e) {}
+        if (error) {
+          syncFailed = true;
+          return;
+        }
+        syncFailed = false;
+        if (data && data.updated_at !== readSync().baseRaw) await loadStateFromCloud(uid);
+      } catch (e) {
+        syncFailed = true;
+      } finally {
+        updateConnStatus();
+      }
     }
     setInterval(checkCloudChanged, 15000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') checkCloudChanged();
     });
+
+    // ---- Indicador: CONECTADO / CONECTANDO / SIN CONEXIÓN ----
+    //  CONECTADO    = hay internet y todo lo de este equipo ya está en la nube
+    //  CONECTANDO   = sincronizando, o hay cambios esperando subir
+    //  SIN CONEXIÓN = sin internet o la nube no responde (se sigue vendiendo y se sube después)
+    const CONN_VIEW = {
+      on: { text: 'CONECTADO', dot: ['bg-emerald-400'], label: 'text-emerald-300' },
+      connecting: { text: 'CONECTANDO', dot: ['bg-amber-400', 'animate-pulse'], label: 'text-amber-300' },
+      off: { text: 'SIN CONEXIÓN', dot: ['bg-rose-500'], label: 'text-rose-300' }
+    };
+
+    function connStatus() {
+      if (!navigator.onLine || offlineMode || syncFailed) return 'off';
+      if (!activeCloudUserId || syncBusy > 0 || hasPendingSync(activeCloudUserId)) return 'connecting';
+      return 'on';
+    }
+
+    function updateConnStatus() {
+      if (typeof document === 'undefined' || !document.querySelectorAll) return;
+      const view = CONN_VIEW[connStatus()];
+      document.querySelectorAll('[data-conn-dot]').forEach(el => {
+        el.classList.remove('bg-emerald-400', 'bg-amber-400', 'bg-rose-500', 'animate-pulse');
+        el.classList.add(...view.dot);
+      });
+      document.querySelectorAll('[data-conn-text]').forEach(el => {
+        el.classList.remove('text-emerald-300', 'text-amber-300', 'text-rose-300');
+        el.classList.add(view.label);
+        if (el.textContent !== view.text) el.textContent = view.text;
+      });
+    }
+    window.addEventListener('online', updateConnStatus);
+    window.addEventListener('offline', updateConnStatus);
+    setInterval(updateConnStatus, 1500);
+
+    // ---- Dispositivos: cada equipo tiene una letra (A, B, C...) y un nombre ----
+    // La letra va en el folio (T-B0005) para que dos equipos nunca repitan un ticket,
+    // y el nombre (ej. "Caja 1") queda en cada venta para saber quién la hizo.
+    const DEVICE_KEY = 'pos_device_info';
+
+    function saveDeviceInfo(info) {
+      try { localStorage.setItem(DEVICE_KEY, JSON.stringify(info)); } catch (e) {}
+    }
+
+    function deviceInfo() {
+      let info = null;
+      try { info = JSON.parse(localStorage.getItem(DEVICE_KEY)); } catch (e) {}
+      if (!info || !info.id) {
+        info = { id: 'd_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36), letter: '', name: '' };
+        saveDeviceInfo(info);
+      }
+      return info;
+    }
+
+    function deviceLetter() {
+      return deviceInfo().letter || '';
+    }
+
+    function deviceName() {
+      const info = deviceInfo();
+      return info.name || (info.letter ? 'Equipo ' + info.letter : '');
+    }
+
+    // Mantiene a este equipo anotado en el registro del negocio (aunque se haya restaurado un respaldo)
+    function mirrorDevice() {
+      const info = deviceInfo();
+      if (!info.letter) return;
+      state.devices = state.devices || {};
+      const cur = state.devices[info.id];
+      if (cur && cur.letter === info.letter && (cur.name || '') === (info.name || '')) return;
+      state.devices[info.id] = { letter: info.letter, name: info.name || '', since: (cur && cur.since) || Date.now() };
+    }
+
+    // Si al fusionar a este equipo le cambiaron la letra, se acepta la del registro
+    function reconcileDevice() {
+      const info = deviceInfo();
+      const reg = state.devices && state.devices[info.id];
+      if (reg && info.letter && reg.letter && reg.letter !== info.letter) {
+        info.letter = reg.letter;
+        saveDeviceInfo(info);
+      }
+    }
+
+    // Primera vez que el equipo se conecta: toma la primera letra libre
+    function ensureDevice() {
+      const info = deviceInfo();
+      if (!info.letter) {
+        if (offlineMode || !activeCloudUserId) return;
+        const used = new Set(Object.values(state.devices || {}).map(d => d.letter));
+        let n = 0, letter;
+        do { letter = letterCode(n++); } while (used.has(letter));
+        info.letter = letter;
+        saveDeviceInfo(info);
+      }
+      const before = JSON.stringify((state.devices || {})[info.id]);
+      mirrorDevice();
+      if (before !== JSON.stringify(state.devices[info.id])) saveState();
+    }
+
+    function saveDeviceName() {
+      const input = document.getElementById('device-name-input');
+      const name = String((input && input.value) || '').replace(/[<>&"'`]/g, '').trim().slice(0, 24);
+      const info = deviceInfo();
+      info.name = name;
+      saveDeviceInfo(info);
+      saveState();
+      renderDevices();
+      showToast(name ? 'Nombre guardado' : 'Se usará el nombre por defecto');
+    }
+
+    function renderDevices() {
+      const list = document.getElementById('devices-list');
+      if (!list) return;
+      const me = deviceInfo();
+      const input = document.getElementById('device-name-input');
+      if (input && document.activeElement !== input) input.value = me.name || '';
+      const today = todayISO();
+      const devs = Object.entries(state.devices || {}).sort((a, b) => String(a[1].letter).localeCompare(String(b[1].letter)));
+      if (!devs.length) {
+        list.innerHTML = '<p class="text-[11px] text-slate-400">Este equipo se registrará cuando se conecte.</p>';
+        return;
+      }
+      list.innerHTML = devs.map(([id, d]) => {
+        const mine = (state.tickets || []).filter(t => t.date === today && new RegExp('^T-' + d.letter + '\\d').test(t.folio || ''));
+        const total = mine.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
+        return `
+          <div class="flex items-center justify-between gap-2 text-xs bg-slate-50 rounded-lg px-2.5 py-2">
+            <div class="min-w-0">
+              <span class="font-extrabold text-slate-900">${escapeHtml(d.letter)}</span>
+              <span class="text-slate-700">${escapeHtml(d.name || 'Equipo ' + d.letter)}</span>
+              ${id === me.id ? '<span class="text-amber-600 font-bold">(este equipo)</span>' : ''}
+            </div>
+            <div class="text-slate-500 shrink-0 text-right">Hoy: ${mine.length} ${mine.length === 1 ? 'venta' : 'ventas'} • <strong class="text-slate-800">${formatL(total)}</strong></div>
+          </div>`;
+      }).join('');
+    }
 
     // ---- Fotos aparte: se guardan en Supabase Storage y se copian en este celular ----
     const PHOTO_BUCKET = 'product-photos';
@@ -2745,6 +2968,7 @@
           restoreCartDraft();
         }
         await loadStateFromCloud(session.user.id);
+        ensureDevice();
         renderAll();
         restoreCartDraft();
         startRealtime(session.user.id);
@@ -4437,10 +4661,10 @@
         return `${i.qty}x ${i.name}${modText}`;
       }).join(', ');
       const ticketNum = state.ticketCounter || 1;
-      const folio = 'T-' + String(ticketNum).padStart(4, '0');
+      const folio = 'T-' + deviceLetter() + String(ticketNum).padStart(4, '0');
       state.ticketCounter = ticketNum + 1;
 
-      state.movements.push({
+      state.movements.push({ by: deviceName(),
         id: 'm_' + Date.now(),
         date: dateStr,
         type: 'Ingreso',
@@ -4470,6 +4694,7 @@
 
       const ticketObj = {
         id: 'tk_' + Date.now(),
+        by: deviceName(),
         folio,
         date: dateStr,
         time: nowTime(),
@@ -4542,6 +4767,7 @@
       center(`${data.date}${time ? ` • ${time}` : ''}`);
       sep();
       row(`Cliente: ${data.clientName}`);
+      if (data.by) row(`Atendió: ${data.by}`, '', false, true);
       row(`Pago: ${data.method === 'Fiado' ? 'Crédito' : data.method}`);
       sep();
 
@@ -4734,7 +4960,7 @@
             <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
               <div class="min-w-0">
                 <div class="font-extrabold text-slate-900">${t.folio} <span class="text-slate-400 font-normal">• ${t.date}</span></div>
-                <div class="text-slate-600 truncate">${t.clientName} (${t.method})</div>
+                <div class="text-slate-600 truncate">${t.clientName} (${t.method})${t.by ? ' • ' + escapeHtml(t.by) : ''}</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-extrabold tabular-nums text-slate-900">${formatL(t.total)}</span>
@@ -5317,7 +5543,7 @@
         prod.cost = unitCost;
 
         if (paidToday > 0) {
-          state.movements.push({
+          state.movements.push({ by: deviceName(),
             id: 'm_' + Date.now(),
             date: dateStr,
             type: 'Gasto',
@@ -5352,7 +5578,7 @@
       prod.cost = unitCost;
 
       if (payment === 'Efectivo' || payment === 'Transferencia') {
-        state.movements.push({
+        state.movements.push({ by: deviceName(),
           id: 'm_' + Date.now(),
           date: dateStr,
           type: 'Gasto',
@@ -5413,7 +5639,7 @@
                 ${m.subtype || m.type}
               </span>
             </td>
-            <td class="py-3 px-3 font-semibold text-slate-800">${m.concept}</td>
+            <td class="py-3 px-3 font-semibold text-slate-800">${m.concept}${m.by ? `<div class="text-[11px] font-medium text-slate-400">${escapeHtml(m.by)}</div>` : ''}</td>
             <td class="py-3 px-3 text-xs text-slate-500">${m.category}</td>
             <td class="py-3 px-3">
               <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">${m.method}</span>
@@ -5597,7 +5823,7 @@
       const method = document.getElementById('mov-method').value;
       const date = document.getElementById('mov-date').value;
 
-      state.movements.push({
+      state.movements.push({ by: deviceName(),
         id: 'm_' + Date.now(),
         date,
         type,
@@ -5854,7 +6080,7 @@
         receipt: { time: nowTime(), method, before, after: Math.max(0, before - amount) }
       });
 
-      state.movements.push({
+      state.movements.push({ by: deviceName(),
         id: 'm_' + Date.now(),
         date: dateStr,
         type: 'Ingreso',
@@ -6373,7 +6599,7 @@
           amount: totalAmount
         });
       } else {
-        state.movements.push({
+        state.movements.push({ by: deviceName(),
           id: 'm_' + Date.now(),
           date: dateStr,
           type: 'Gasto',
@@ -6440,7 +6666,7 @@
         amount
       });
 
-      state.movements.push({
+      state.movements.push({ by: deviceName(),
         id: 'm_' + Date.now(),
         date: dateStr,
         type: 'Gasto',
@@ -6940,7 +7166,8 @@
             cashCounts: [],
             tickets: [],
             savedTickets: [],
-            closedPeriods: []
+            closedPeriods: [],
+            devices: state.devices || {}
           };
           cart = [];
           saveState();
@@ -6975,6 +7202,7 @@
         photosRetryAt = 0; // abrir Respaldo vuelve a intentar
         updatePhotoStatus();
         updateStorageStatus();
+        renderDevices();
         syncPhotos();
       }
       document.getElementById(id).classList.remove('hidden');
