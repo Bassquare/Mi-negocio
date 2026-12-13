@@ -1555,6 +1555,7 @@
         </button>
         <div id="cloud-copies-list" class="hidden space-y-2 max-h-64 overflow-y-auto"></div>
         <p id="photo-status" class="text-[11px] text-slate-500 text-center empty:hidden"></p>
+        <p id="storage-status" class="text-[11px] text-slate-500 text-center empty:hidden"></p>
         <button onclick="exportJSON()" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2">
           <i data-lucide="download" class="w-4 h-4 text-amber-400"></i> Descargar Respaldo (.JSON)
         </button>
@@ -1798,15 +1799,113 @@
       }
     }
 
+    // ---- Guardado en el celular ----
+    // Mientras los datos son pequeños van en localStorage (se escribe al instante) y además
+    // se copian a la base amplia (IndexedDB). Cuando crecen, la base amplia pasa a ser la principal.
+    const STORE_MARK = 'pos_store';          // 'db' = lo principal está en la base amplia
+    const LOCAL_LIMIT = 3000000;             // caracteres
+    let dataDb = null;
+    let persistSeq = 0;
+
+    function openDataDb() {
+      if (dataDb) return Promise.resolve(dataDb);
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('pos_data', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('state');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          dataDb = open.result;
+          dataDb.onclose = () => { dataDb = null; };
+          dataDb.onversionchange = () => { dataDb.close(); dataDb = null; };
+          resolve(dataDb);
+        };
+      });
+    }
+
+    async function writeDb(json) {
+      const db = await openDataDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('state', 'readwrite');
+        tx.objectStore('state').put(json, 'current');
+        tx.oncomplete = resolve;
+        tx.onerror = tx.onabort = () => reject(tx.error);
+      });
+    }
+
+    async function readDb() {
+      const db = await openDataDb();
+      return new Promise((resolve, reject) => {
+        const request = db.transaction('state', 'readonly').objectStore('state').get('current');
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function persistState() {
+      const json = JSON.stringify(state);
+      const seq = ++persistSeq;
+      let inLocal = false;
+      if (json.length <= LOCAL_LIMIT) {
+        try {
+          localStorage.setItem(STORAGE_KEY, json);
+          localStorage.removeItem(STORE_MARK);
+          inLocal = true;
+        } catch (e) {}
+      }
+      writeDb(json).then(() => {
+        if (inLocal || seq !== persistSeq) return;
+        // ya está a salvo en la base amplia: se libera localStorage
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.setItem(STORE_MARK, 'db');
+      }).catch(() => {
+        if (!inLocal) showToast('No se pudo guardar en este celular. Descarga un respaldo', 'error');
+      });
+    }
+
+    // Antes de arrancar: recupera los datos si lo principal está en la base amplia
+    // (o si localStorage se perdió). Devuelve false si no se pudieron leer.
+    async function recoverLocalState() {
+      const inDb = localStorage.getItem(STORE_MARK) === 'db';
+      let local = null;
+      try {
+        local = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      } catch (e) {}
+      if (!inDb && local) return true;
+      try {
+        const json = await readDb();
+        if (json) {
+          state = normalizeState(JSON.parse(json));
+          return true;
+        }
+        return !inDb;
+      } catch (e) {
+        return !inDb;
+      }
+    }
+
+    function updateStorageStatus() {
+      const box = document.getElementById('storage-status');
+      if (!box) return;
+      const size = JSON.stringify(state).length;
+      const text = size > 1000000 ? `${(size / 1000000).toFixed(1)} MB` : `${Math.ceil(size / 1000)} KB`;
+      box.textContent = `Datos: ${text}. Revisando espacio...`;
+      readDb().then(json => {
+        const main = localStorage.getItem(STORE_MARK) === 'db';
+        box.textContent = !json
+          ? `Datos: ${text}. Sin copia en la base amplia todavía.`
+          : main
+            ? `Datos: ${text}, guardados en la base amplia del celular.`
+            : `Datos: ${text}. Segunda copia en la base amplia: lista.`;
+      }).catch(() => {
+        box.textContent = `Datos: ${text}. Este navegador no permite la base amplia.`;
+      });
+    }
+
     function saveState() {
       try {
         trackDifference();
       } catch (e) {}
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (err) {
-        showToast('Espacio lleno en el navegador: usa una foto más ligera o URL', 'error');
-      }
+      persistState();
       updateSidebarCash();
       markPendingSync();
       scheduleCloudSave();
@@ -1941,9 +2040,7 @@
       if (data && data.state) {
         state = normalizeState(data.state);
         reconcileCart();
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
+        persistState();
         writeSync({ uid: userId, pending: false, rev: 0, base: cloudTime, attempts: [] });
         showToast('Datos cargados desde Supabase');
         ensureDailyCopy(); // toma la copia al instante, antes de mover fotos
@@ -6587,6 +6684,7 @@
       if (id === 'modal-backup') {
         photosRetryAt = 0; // abrir Respaldo vuelve a intentar
         updatePhotoStatus();
+        updateStorageStatus();
         syncPhotos();
       }
       document.getElementById(id).classList.remove('hidden');
@@ -6614,19 +6712,30 @@
       lucide.createIcons();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+      }
+
+      // Nada se muestra ni se sube hasta tener los datos correctos
+      if (!(await recoverLocalState())) {
+        document.getElementById('cloud-auth-message').textContent =
+          'No se pudieron leer los datos de este celular. Cierra la app por completo y ábrela de nuevo.';
+        document.getElementById('cloud-auth-form').classList.add('hidden');
+        return;
+      }
+      // Pide al navegador que no borre estos datos si le falta espacio
+      navigator.storage?.persist?.().catch(() => {});
+      if (localStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORE_MARK)) persistState();
+
       initNavigation();
       switchView('pos');
       updatePOSPaymentButtons();
       initBackButton();
       initSupabaseAuthListener();
       loadPhotoCache();
-
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('sw.js').catch(() => {});
-        });
-      }
     });
   </script>
 </body>
