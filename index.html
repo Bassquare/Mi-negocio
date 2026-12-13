@@ -1802,7 +1802,8 @@
         closedPeriods: parsed.closedPeriods || [],
         accounting: parsed.accounting || null,
         ticketInfo: parsed.ticketInfo || {},
-        devices: parsed.devices || {}
+        devices: parsed.devices || {},
+        lastPush: parsed.lastPush || {}   // última subida de cada equipo
       };
     }
 
@@ -2293,6 +2294,7 @@
           return false;
         }
         syncFailed = false;
+        await settleAttempt(userId, data);
 
         // La nube está vacía: primera subida
         if (!data || !data.state) {
@@ -2321,6 +2323,15 @@
         if (base) {
           state = mergeStates(base, state, cloudState);
           reconcileDevice();
+          // Desde aquí la base es esta versión de la nube; si la subida falla, no se vuelve a sumar
+          persistState();
+          const merged = readSync();
+          merged.baseRaw = cloudRaw;
+          merged.base = Date.parse(cloudRaw) || 0;
+          writeSync(merged);
+          rememberBase(userId, cloudState, cloudRaw);
+          reconcileCart();
+          redrawAfterRemote();
           showToast('Se unieron los cambios de otro dispositivo');
         } else {
           // Primera vez con esta versión: no hay base para fusionar, se pregunta como antes
@@ -2347,6 +2358,38 @@
       return false;
     }
 
+    // Una subida sin respuesta puede haber llegado a la nube. Se guarda hasta saberlo.
+    const ATTEMPT_KEY = 'sync_attempt';
+
+    async function readAttempt(uid) {
+      try {
+        const attempt = await dbEntry(ATTEMPT_KEY);
+        return attempt && attempt.uid === uid ? attempt : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeAttempt(attempt) {
+      return dbEntry(ATTEMPT_KEY, attempt).catch(() => {});
+    }
+
+    async function settleAttempt(uid, data) {
+      const attempt = await readAttempt(uid);
+      if (!attempt) return;
+      if (data?.state?.lastPush?.[deviceInfo().id] === attempt.stamp) {
+        // sí llegó: lo que se envió es la nueva base
+        const unchanged = Date.parse(data.updated_at) === attempt.stamp;
+        const raw = unchanged ? data.updated_at : new Date(attempt.stamp).toISOString();
+        const meta = readSync();
+        meta.baseRaw = raw;
+        meta.base = attempt.stamp;
+        writeSync(meta);
+        rememberBase(uid, attempt.state, raw);
+      }
+      await writeAttempt(null);
+    }
+
     // Sube el estado SOLO si la nube sigue en la versión "expectedRaw" (null = no existe todavía)
     async function casPush(uid, expectedRaw) {
       let meta = readSync();
@@ -2359,6 +2402,8 @@
       let stamp = Date.now();
       const prev = expectedRaw ? Date.parse(expectedRaw) || 0 : 0;
       if (stamp <= prev) stamp = prev + 1;
+      sent.lastPush = { ...(sent.lastPush || {}), [deviceInfo().id]: stamp };
+      await writeAttempt({ uid, stamp, state: sent });
       const row = { state: sent, updated_at: new Date(stamp).toISOString() };
       const table = window.supabaseClient.from('pos_backups');
 
@@ -2367,9 +2412,13 @@
         : await table.insert({ user_id: uid, ...row }).select('updated_at');
 
       if (error) {
-        if (!expectedRaw && error.code === '23505') return false; // otro equipo creó la fila primero
+        if (!expectedRaw && error.code === '23505') { // otro equipo creó la fila primero
+          await writeAttempt(null);
+          return false;
+        }
         throw error;
       }
+      await writeAttempt(null); // hubo respuesta: ya se sabe qué pasó
       if (!data || !data.length) return false; // otro equipo subió antes: hay que fusionar
 
       const raw = data[0].updated_at;
@@ -2391,7 +2440,7 @@
       try {
         const meta = readSync();
         // Camino rápido: si nadie más subió, se sube sin descargar nada
-        if (meta.uid === uid && meta.baseRaw && meta.pending) {
+        if (meta.uid === uid && meta.baseRaw && meta.pending && !(await readAttempt(uid))) {
           if (await casPush(uid, meta.baseRaw)) return true;
         }
         return await syncWithCloud(uid); // alguien subió antes (o es la primera vez): se fusiona
