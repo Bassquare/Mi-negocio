@@ -1646,6 +1646,55 @@
       } catch (e) {}
     }
 
+    // Ruido corto filtrado: el golpe del cajón de la caja registradora
+    function playNoise(duration = 0.07, volume = 0.25, delay = 0, freq = 1800) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const startTime = ctx.currentTime + delay;
+        const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        src.buffer = buffer;
+        filter.type = 'bandpass';
+        filter.frequency.value = freq;
+        filter.Q.value = 1.1;
+        gain.gain.setValueAtTime(volume, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(startTime);
+        src.stop(startTime + duration + 0.01);
+      } catch (e) {}
+    }
+
+    // Campanilla: suena fuerte al inicio y se va apagando despacio
+    function playBell(freq, duration = 0.8, volume = 0.14, delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const startTime = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(volume, startTime + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      } catch (e) {}
+    }
+
     function playSound(kind) {
       if (!soundEnabled) return;
       if (kind === 'scan') {
@@ -1657,6 +1706,14 @@
       } else if (kind === 'sale') {
         playTone(1046.5, 0.08, 'triangle', 0.16, 0);
         playTone(1318.5, 0.15, 'triangle', 0.18, 0.085);
+      } else if (kind === 'cash') {
+        // "cha": se abre el cajón
+        playNoise(0.07, 0.28, 0, 1500);
+        playTone(170, 0.06, 'square', 0.05, 0);
+        // "ching": campanilla de la caja registradora
+        playBell(2637, 0.9, 0.16, 0.11);
+        playBell(3951, 0.7, 0.07, 0.11);
+        playBell(5274, 0.45, 0.035, 0.11);
       }
     }
 
@@ -4849,7 +4906,7 @@
       }
 
       saveState();
-      playSound('sale');
+      playSound('cash');
       showTicketModal(ticketObj);
 
       clearCart();
