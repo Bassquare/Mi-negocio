@@ -68,6 +68,14 @@
         box-shadow: none !important;
       }
     }
+      @keyframes scanFlash{from{background:#A7F3D0}to{background:#fff}}
+    .scan-flash{animation:scanFlash .9s ease-out}
+    #pos-cart-panel{background:#E3F6EA;border-color:#BFE5CE}
+    #pos-cart-panel .bg-slate-50{background:#fff}
+    #pos-cart-panel #pos-cash-calculator{background:#fff;border-color:#BFE5CE}
+    #pos-cart-panel #pos-confirm-btn{background:#047857}
+    #pos-cart-panel #pos-confirm-btn:hover{background:#065f46}
+    #pos-cart-panel #pos-total{color:#047857}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -293,6 +301,7 @@
                   <span>Escanear</span>
                 </button>
               </div>
+              <div id="pos-favorites" class="hidden"></div>
               <select id="pos-category-filter" onchange="renderPOSCatalog()" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
                 <option value="">Todas las categorías</option>
               </select>
@@ -333,7 +342,8 @@
               <div id="pos-cart-items" class="flex-1 overflow-y-auto py-3 space-y-2 shrink-0 lg:shrink lg:min-h-[110px] max-h-[280px] lg:max-h-none"></div>
 
               <div class="pt-3 border-t border-slate-100 space-y-3">
-                <div>
+                <div class="grid grid-cols-5 gap-2 items-end">
+                <div class="col-span-3">
                   <div class="flex items-center justify-between mb-1">
                     <label class="text-[11px] font-bold uppercase text-slate-500">Cliente</label>
                     <button type="button" onclick="openClientModal()" class="text-[10px] font-bold text-amber-600 hover:underline">+ Nuevo</button>
@@ -342,20 +352,25 @@
                     <option value="">Consumidor Final</option>
                   </select>
                   </div>
+                  <div class="col-span-2">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Descuento (L)</label>
+                    <input type="number" id="pos-discount" min="0" step="0.01" value="0" oninput="updatePOSTotals()" class="w-full text-right px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                </div>
 
                 <div>
                   <span class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Método de Pago</span>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" data-pay="Efectivo" onclick="selectPOSPayment('Efectivo')" aria-pressed="false" class="pos-pay-btn flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border text-xs font-extrabold transition">
+                  <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" data-pay="Efectivo" onclick="selectPOSPayment('Efectivo')" aria-pressed="false" class="pos-pay-btn flex flex-col items-center justify-center gap-0.5 px-1 py-2 min-h-[52px] rounded-xl border text-[11px] font-extrabold transition">
                       <i data-lucide="banknote" class="w-4 h-4"></i> Efectivo
                     </button>
-                    <button type="button" data-pay="Transferencia" onclick="selectPOSPayment('Transferencia')" aria-pressed="false" class="pos-pay-btn flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border text-xs font-extrabold transition">
-                      <i data-lucide="landmark" class="w-4 h-4"></i> Transferencia
+                    <button type="button" data-pay="Transferencia" onclick="selectPOSPayment('Transferencia')" aria-pressed="false" class="pos-pay-btn flex flex-col items-center justify-center gap-0.5 px-1 py-2 min-h-[52px] rounded-xl border text-[11px] font-extrabold transition">
+                      <i data-lucide="landmark" class="w-4 h-4"></i> Transf.
                     </button>
-                    <button type="button" data-pay="Tarjeta" onclick="selectPOSPayment('Tarjeta')" aria-pressed="false" class="pos-pay-btn flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border text-xs font-extrabold transition">
+                    <button type="button" data-pay="Tarjeta" onclick="selectPOSPayment('Tarjeta')" aria-pressed="false" class="pos-pay-btn flex flex-col items-center justify-center gap-0.5 px-1 py-2 min-h-[52px] rounded-xl border text-[11px] font-extrabold transition">
                       <i data-lucide="credit-card" class="w-4 h-4"></i> Tarjeta
                     </button>
-                    <button type="button" data-pay="Fiado" onclick="selectPOSPayment('Fiado')" aria-pressed="false" class="pos-pay-btn flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl border text-xs font-extrabold transition">
+                    <button type="button" data-pay="Fiado" onclick="selectPOSPayment('Fiado')" aria-pressed="false" class="pos-pay-btn flex flex-col items-center justify-center gap-0.5 px-1 py-2 min-h-[52px] rounded-xl border text-[11px] font-extrabold transition">
                       <i data-lucide="notebook-pen" class="w-4 h-4"></i> Crédito
                     </button>
                   </div>
@@ -367,10 +382,7 @@
                     </select>
                 </div>
 
-                <div class="flex items-center justify-between gap-3">
-                  <label class="text-xs font-medium text-slate-600">Descuento (L):</label>
-                  <input type="number" id="pos-discount" min="0" step="0.01" value="0" oninput="updatePOSTotals()" class="w-28 text-right px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                </div>
+                <div id="pos-credit-info" class="hidden"></div>
 
                 <!-- Calculadora de efectivo con atajos de billetes de Honduras -->
                 <div id="pos-cash-calculator" class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 space-y-2">
@@ -379,33 +391,11 @@
                     <input type="number" id="pos-cash-received" min="0" step="1" placeholder="0.00" oninput="updatePOSTotals()" class="w-28 text-right px-2 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold tabular-nums focus:outline-none" />
                   </div>
 
-                  <div class="grid grid-cols-4 gap-1.5 pt-0.5">
-                    <button type="button" onclick="setCashShortcut('exact')" class="px-2 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition">
-                      Exacto
-                    </button>
-                    <button type="button" onclick="setCashShortcut(20)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
-                      L 20
-                    </button>
-                    <button type="button" onclick="setCashShortcut(50)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
-                      L 50
-                    </button>
-                    <button type="button" onclick="setCashShortcut(100)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
-                      L 100
-                    </button>
-                    <button type="button" onclick="setCashShortcut(200)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
-                      L 200
-                    </button>
-                    <button type="button" onclick="setCashShortcut(500)" class="px-2 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-bold tabular-nums transition">
-                      L 500
-                    </button>
-                    <button type="button" onclick="setCashShortcut('clear')" class="col-span-2 px-2 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
-                      Limpiar
-                    </button>
-                  </div>
+                  <div id="pos-cash-chips" class="grid grid-cols-5 gap-1.5 pt-0.5"></div>
 
                   <div class="flex items-center justify-between text-xs pt-0.5 border-t border-amber-200/60">
                     <span class="font-medium text-amber-800">Cambio a devolver:</span>
-                    <span id="pos-change-due" class="font-extrabold text-amber-950 tabular-nums">L 0.00</span>
+                    <span id="pos-change-due" class="font-extrabold text-emerald-700 text-base tabular-nums">L 0.00</span>
                   </div>
                 </div>
 
@@ -860,47 +850,37 @@
   </div>
 
   <!-- Modal Escáner de Códigos de Barras -->
-  <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
-            <span>Escáner de Código de Barras</span>
-            <span id="scanner-mode-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">Continuo</span>
-          </h3>
-          <p id="scanner-context-label" class="text-xs text-slate-500">Apunta la cámara al código de barras</p>
+  <div id="modal-scanner" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[96vh] p-4 shadow-2xl flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2 min-w-0">
+          <span class="truncate">Escáner</span>
+          <span id="scanner-mode-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">Continuo</span>
+        </h3>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" aria-label="Linterna" title="Linterna" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center"><i data-lucide="flashlight" class="w-4 h-4"></i></button>
+          <button type="button" onclick="toggleScannerZoom()" id="btn-scanner-zoom" aria-label="Zoom" title="Zoom" class="h-10 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1"><i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x</button>
+          <button type="button" onclick="switchScannerCamera()" id="btn-scanner-camera" aria-label="Cambiar lente" title="Cambiar lente" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center"><i data-lucide="switch-camera" class="w-4 h-4"></i></button>
+          <button onclick="closeBarcodeScanner()" aria-label="Cerrar" class="w-10 h-10 text-slate-400 hover:text-slate-600 flex items-center justify-center"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-        <button onclick="closeBarcodeScanner()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
+      <p id="scanner-context-label" class="text-xs text-slate-500 -mt-1.5">Apunta la cámara al código de barras</p>
 
-      <div id="scanner-live-status" class="hidden bg-slate-900 text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+      <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[150px] max-h-[34vh] shrink-0"></div>
+
+      <div id="scanner-live-status" class="hidden bg-slate-900 text-white rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs shrink-0">
         <div class="min-w-0">
           <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Último escaneado</span>
           <span id="scanner-last-item" class="font-bold text-amber-400 truncate block">Listo para pasar productos...</span>
         </div>
+        <button type="button" id="scanner-create-btn" onclick="createProductFromScan()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold shrink-0">Crear producto</button>
         <span id="scanner-cart-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-extrabold tabular-nums shrink-0">0 en carrito</span>
       </div>
 
-      <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-950 min-h-[240px]"></div>
+      <div id="scanner-cart-list" class="hidden flex-1 overflow-y-auto min-h-[90px] space-y-1.5"></div>
+      <p id="scanner-torch-hint" class="hidden"></p>
 
-      <p id="scanner-torch-hint" class="text-[11px] text-slate-500">Usa "Lente" para evitar la gran angular y pasar a la cámara principal si la linterna no enciende.</p>
-
-      <div class="grid grid-cols-4 gap-1.5 pt-1">
-        <div class="contents">
-          <button type="button" onclick="toggleScannerTorch()" id="btn-scanner-torch" class="min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1">
-            <i data-lucide="flashlight" class="w-4 h-4"></i> Linterna
-          </button>
-          <button type="button" onclick="toggleScannerZoom()" id="btn-scanner-zoom" class="min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1">
-            <i data-lucide="zoom-in" class="w-4 h-4"></i> Zoom 1x
-          </button>
-          <button type="button" onclick="switchScannerCamera()" id="btn-scanner-camera" class="min-w-0 px-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1">
-            <i data-lucide="switch-camera" class="w-4 h-4"></i> Lente
-          </button>
-        </div>
-        <button type="button" onclick="closeBarcodeScanner()" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">
-          Listo
-        </button>
-      </div>
+      <button type="button" id="scanner-done-btn" onclick="closeBarcodeScanner()" class="shrink-0 w-full min-h-[52px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Listo</button>
     </div>
   </div>
 
@@ -1707,13 +1687,15 @@
         playTone(1046.5, 0.08, 'triangle', 0.16, 0);
         playTone(1318.5, 0.15, 'triangle', 0.18, 0.085);
       } else if (kind === 'cash') {
-        // "cha": se abre el cajón
-        playNoise(0.07, 0.28, 0, 1500);
-        playTone(170, 0.06, 'square', 0.05, 0);
-        // "ching": campanilla de la caja registradora
-        playBell(2637, 0.9, 0.16, 0.11);
-        playBell(3951, 0.7, 0.07, 0.11);
-        playBell(5274, 0.45, 0.035, 0.11);
+        // monedas cayendo y tintineando, cierra con un timbre de caja
+        [3136, 3951, 3520, 4186, 3729, 4699].forEach((f, i) => {
+          const d = i * 0.065 + (i % 2) * 0.012;
+          playBell(f, 0.16, 0.10, d);
+          playBell(f * 1.504, 0.11, 0.05, d);
+          playNoise(0.02, 0.07, d, 6500);
+        });
+        playBell(2349, 0.9, 0.12, 0.42);
+        playBell(3520, 0.7, 0.06, 0.42);
       }
     }
 
@@ -3917,7 +3899,24 @@
       select.value = current;
     }
 
+    // Los 6 productos más vendidos, para tocarlos sin buscar ni escanear
+    function renderFavorites() {
+      const box = document.getElementById('pos-favorites');
+      if (!box) return;
+      const sold = {};
+      (state.tickets || []).slice(-300).forEach(t => (t.items || []).forEach(i => { sold[i.id] = (sold[i.id] || 0) + (Number(i.qty) || 0); }));
+      const favs = Object.keys(sold).sort((a, b) => sold[b] - sold[a])
+        .map(id => state.products.find(p => p.id === id)).filter(p => p && Number(p.stock) > 0).slice(0, 6);
+      if (!favs.length) { box.className = 'hidden'; box.innerHTML = ''; return; }
+      box.className = 'space-y-1';
+      box.innerHTML = '<div class="text-[11px] font-bold uppercase text-slate-500">★ Más vendidos</div>' +
+        '<div class="flex gap-1.5 overflow-x-auto pb-1">' + favs.map(p =>
+          `<button type="button" onclick="addToCart('${p.id}', true)" class="shrink-0 min-h-[44px] px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left"><span class="block text-xs font-bold text-emerald-950 max-w-[110px] truncate">${escapeHtml(p.name)}</span><span class="block text-[11px] font-semibold text-emerald-700 tabular-nums">${formatL(p.price)}</span></button>`
+        ).join('') + '</div>';
+    }
+
     function renderPOSCatalog() {
+      renderFavorites();
       const q = document.getElementById('pos-search').value.toLowerCase().trim();
       const cat = document.getElementById('pos-category-filter').value;
 
@@ -3988,14 +3987,76 @@
       }
     }
 
-    function updateScannerLiveStatus(messageText = null, isErr = false) {
+    let scannerFlashId = null;
+    let scannerUnknownCode = '';
+
+    function vibrateAlert() {
+      try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+    }
+
+    function renderScannerList() {
+      const list = document.getElementById('scanner-cart-list');
+      const done = document.getElementById('scanner-done-btn');
+      if (!list || !done) return;
+      const isPOS = scannerTarget === 'pos';
+      list.classList.toggle('hidden', !isPOS);
+      if (!isPOS) { done.textContent = 'Cerrar'; return; }
+      const units = cart.reduce((acc, i) => acc + i.qty, 0);
+      done.textContent = units ? `Listo • ${units} producto${units === 1 ? '' : 's'} • ${formatL(getCartSubtotal())}` : 'Listo';
+      if (!cart.length) {
+        list.innerHTML = '<p class="text-center text-xs text-slate-400 py-6">Los productos que escanees aparecerán aquí</p>';
+        return;
+      }
+      list.innerHTML = [...cart].reverse().map(item => `
+        <div class="${item.id === scannerFlashId ? 'scan-flash ' : ''}flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-white">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.name)}</div>
+            <div class="text-[11px] text-slate-500 tabular-nums">${formatL(item.price)} c/u</div>
+            ${cartStockTag(item)}
+          </div>
+          <button type="button" onclick="scannerQty('${item.id}', -1)" aria-label="Menos" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 font-bold text-base">−</button>
+          <span class="w-6 text-center text-sm font-extrabold tabular-nums">${item.qty}</span>
+          <button type="button" onclick="scannerQty('${item.id}', 1)" aria-label="Más" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 font-bold text-base">+</button>
+          <div class="w-16 text-right text-xs font-extrabold tabular-nums text-slate-900">${formatL(getCartItemLineTotal(item))}</div>
+          <button type="button" onclick="scannerRemove('${item.id}')" aria-label="Quitar" class="w-8 h-10 text-rose-500 font-bold">✕</button>
+        </div>`).join('');
+      scannerFlashId = null;
+    }
+
+    function scannerQty(id, delta) {
+      updateCartQty(id, delta);
+      updateScannerLiveStatus();
+    }
+
+    function scannerRemove(id) {
+      cart = cart.filter(i => i.id !== id);
+      renderCart();
+      renderPOSCatalog();
+      updateScannerLiveStatus();
+    }
+
+    async function createProductFromScan() {
+      const code = scannerUnknownCode;
+      await closeBarcodeScanner();
+      openProductModal();
+      document.getElementById('prod-barcode').value = code;
+      showToast(`Nuevo código listo: ${code}`);
+    }
+
+    function updateScannerLiveStatus(messageText = null, isErr = false, unknownCode = '') {
       const lastEl = document.getElementById('scanner-last-item');
       const badgeEl = document.getElementById('scanner-cart-badge');
+      const createBtn = document.getElementById('scanner-create-btn');
       const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
 
       if (badgeEl) {
         badgeEl.textContent = `${totalItems} en carrito`;
       }
+      if (createBtn && messageText !== null) {
+        scannerUnknownCode = unknownCode;
+        createBtn.classList.toggle('hidden', !unknownCode);
+      }
+      renderScannerList();
       if (lastEl && messageText !== null) {
         lastEl.textContent = messageText;
         lastEl.className = isErr
@@ -4026,15 +4087,16 @@
           const added = addToCart(found.id, true);
           if (added) {
             const inCart = cart.find(c => c.id === found.id);
+            scannerFlashId = found.id;
             updateScannerLiveStatus(`${found.name} (${inCart ? inCart.qty : 1}x • ${formatL(found.price)})`, false);
-            showToast(`+1 ${found.name}`);
           } else {
-            updateScannerLiveStatus(`Sin más stock: ${found.name}`, true);
+            vibrateAlert();
+            updateScannerLiveStatus(Number(found.stock) <= 0 ? `Sin stock: ${found.name}` : `Stock máximo (${found.stock}): ${found.name}`, true);
           }
         } else {
           playSound('error');
-          updateScannerLiveStatus(`No registrado: ${code}`, true);
-          showToast(`Código no registrado: ${code}`, 'error');
+          vibrateAlert();
+          updateScannerLiveStatus(`No registrado: ${code}`, true, code);
         }
       } else if (scannerTarget === 'inventory') {
         playSound('scan');
@@ -4210,7 +4272,7 @@
 
       const isContinuousPOS = target === 'pos';
       const labels = {
-        pos: 'Pasa varios productos seguidos; presiona "Listo" al terminar',
+        pos: 'Pasa varios productos seguidos',
         inventory: 'Escanea para editar producto o crear uno nuevo',
         product: 'Escanea para asignar el código al producto'
       };
@@ -4569,6 +4631,7 @@
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-bold text-slate-800 truncate">${item.name}</div>
                 <div class="text-[11px] text-slate-500 tabular-nums">${formatL(item.price)} c/u</div>
+                ${cartStockTag(item)}
               </div>
               <div class="flex items-center gap-1">
                 <button type="button" onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center hover:bg-slate-100">-</button>
@@ -4623,8 +4686,8 @@
 
     function updatePOSPaymentButtons() {
       const method = document.getElementById('pos-payment-method').value;
-      const on = ['bg-amber-500', 'border-amber-500', 'text-slate-950', 'shadow-sm'];
-      const off = ['bg-slate-50', 'border-slate-200', 'text-slate-600', 'hover:bg-amber-50'];
+      const on = ['bg-emerald-600', 'border-emerald-600', 'text-white', 'shadow-sm'];
+      const off = ['bg-slate-50', 'border-slate-200', 'text-slate-600', 'hover:bg-emerald-50'];
       document.querySelectorAll('.pos-pay-btn').forEach(btn => {
         const active = btn.dataset.pay === method;
         on.forEach(c => btn.classList.toggle(c, active));
@@ -4660,6 +4723,52 @@
       updatePOSTotals();
     }
 
+    // Atajos de efectivo: solo billetes que alcanzan para el total
+    function renderCashChips(total) {
+      const box = document.getElementById('pos-cash-chips');
+      if (!box) return;
+      const bills = [20, 50, 100, 200, 500, 1000, 2000, 5000];
+      const opts = bills.filter(b => b >= total).slice(0, 3);
+      for (let k = 0; opts.length < 3; k++) opts.push(Math.ceil((total || 1) / 1000) * 1000 + k * 1000);
+      const key = opts.join(',');
+      if (box.dataset.key === key) return;
+      box.dataset.key = key;
+      const plain = 'px-1 py-2.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300 text-[11px] font-bold tabular-nums transition';
+      box.innerHTML =
+        `<button type="button" onclick="setCashShortcut('exact')" class="px-1 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition">Exacto</button>` +
+        opts.map(n => `<button type="button" onclick="setCashShortcut(${n})" class="${plain}">L ${n}</button>`).join('') +
+        `<button type="button" onclick="setCashShortcut('clear')" class="px-1 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">Limpiar</button>`;
+    }
+
+    // Venta a crédito: cuánto debe, su límite y cuánto le queda
+    function updateCreditInfo(total) {
+      const box = document.getElementById('pos-credit-info');
+      if (!box) return;
+      const method = document.getElementById('pos-payment-method').value;
+      const client = state.clients.find(c => c.id === document.getElementById('pos-client-select').value);
+      if (method !== 'Fiado' || !client) { box.className = 'hidden'; return; }
+      const debt = getClientStats(client).pending;
+      const limit = Number(client.limit) || 0;
+      const free = Math.max(0, limit - debt);
+      const over = total > free;
+      box.className = 'rounded-xl px-3 py-2 text-[11px] font-bold border ' + (over ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-white text-emerald-800 border-emerald-200');
+      box.innerHTML = `Debe ${formatL(debt)} · Límite ${formatL(limit)} · Disponible ${formatL(free)}` +
+        (over ? `<div class="mt-0.5">Esta venta pasa el límite por ${formatL(total - free)}</div>` : '');
+    }
+
+    // Aviso en la línea del carrito cuando el producto se está acabando
+    function cartStockTag(item) {
+      const p = state.products.find(x => x.id === item.id);
+      if (!p) return '';
+      const stock = Number(p.stock) || 0;
+      const left = stock - item.qty;
+      if (left < 0) return `<div class="text-[10px] font-extrabold text-rose-700">Solo hay ${stock} en inventario</div>`;
+      if (left === 0) return '<div class="text-[10px] font-extrabold text-rose-700">Se agota con esta venta</div>';
+      const min = Number(p.minStock);
+      if (!isNaN(min) && left <= min) return `<div class="text-[10px] font-extrabold text-amber-700">Quedarán ${left}</div>`;
+      return '';
+    }
+
     function updatePOSTotals() {
       const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
@@ -4671,6 +4780,8 @@
       const received = Number(document.getElementById('pos-cash-received').value) || 0;
       const change = Math.max(0, received - total);
       document.getElementById('pos-change-due').textContent = formatL(change);
+      renderCashChips(total);
+      updateCreditInfo(total);
       updatePOSCheckoutBar(total);
       saveCartDraft();
     }
@@ -4907,7 +5018,7 @@
 
       saveState();
       playSound('cash');
-      showTicketModal(ticketObj);
+      showTicketModal(ticketObj, true);
 
       clearCart();
       renderAll();
@@ -4994,10 +5105,28 @@
       return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    function showTicketModal(data) {
+    function showTicketModal(data, fresh = false) {
       currentViewedTicket = data;
       const isAbono = data.kind === 'abono';
       const rows = ticketRows(data);
+
+      const printable = document.getElementById('receipt-printable');
+      let banner = document.getElementById('receipt-change-banner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'receipt-change-banner';
+        printable.parentNode.insertBefore(banner, printable);
+      }
+      const change = data.method === 'Efectivo' ? Math.max(0, (Number(data.received) || 0) - (Number(data.total) || 0)) : 0;
+      if (fresh && !isAbono) {
+        banner.className = 'text-center rounded-xl bg-emerald-50 border border-emerald-200 py-3 mb-3';
+        banner.innerHTML = '<div class="text-emerald-700 font-extrabold text-xs">✓ Venta registrada</div>' + (change > 0
+          ? `<div class="text-[11px] text-slate-600 mt-1">Cambio a devolver</div><div class="text-3xl font-extrabold text-emerald-700 tabular-nums">${formatL(change)}</div>`
+          : `<div class="text-lg font-extrabold text-emerald-700 mt-0.5">${formatL(data.total)}</div>`);
+      } else {
+        banner.className = 'hidden';
+        banner.innerHTML = '';
+      }
 
       document.getElementById('receipt-title').textContent = isAbono ? 'Comprobante de Abono' : 'Comprobante de Venta';
       document.getElementById('receipt-printable').innerHTML = rows.map(r => {
