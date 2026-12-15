@@ -1557,6 +1557,10 @@
           <input type="number" id="cap-extra" step="0.01" min="0" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
           <p class="text-[11px] text-slate-400 mt-1">El inventario, fiados iniciales y deudas iniciales se suman automáticamente en tu Balance General.</p>
         </div>
+        <div id="cap-refix" class="hidden rounded-xl border border-slate-200 p-3 space-y-1.5">
+          <button type="button" onclick="closeModal('modal-capital'); fixOpeningCapital()" class="w-full py-2 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-700">Volver a fijar capital inicial</button>
+          <p id="cap-refix-note" class="text-[11px] text-slate-400"></p>
+        </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('modal-capital')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950">Guardar Cambios</button>
@@ -7398,8 +7402,17 @@
         <div class="font-extrabold uppercase">${escapeHtml(state.businessName || 'Control de Negocio HN')}</div>
         <div class="font-extrabold text-xs uppercase">${title}</div>
         <div class="text-[11px] text-slate-500">${subtitle}</div>
-        <div class="text-[11px] text-slate-500">(Expresado en lempiras)</div>
       </div>`;
+    }
+
+    // "Del 1 de diciembre de 2026 al 14 de diciembre de 2026", igual en los dos estados
+    function statementDates() {
+      const range = getRange(reportPeriod, 'report');
+      const today = todayISO();
+      const long = d => parseISO(d).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
+      const from = range ? range.from : (movementsIn(null).map(m => m.date).sort()[0] || today);
+      const to = range ? range.to : today;
+      return { text: `Del ${long(from)} al ${long(to)}`, past: to < today, today: long(today) };
     }
 
     const stTitle = text => `<div class="text-xs font-extrabold uppercase pt-3 pb-1">${text}</div>`;
@@ -7411,14 +7424,8 @@
     function balanceHtml() {
       const range = reportPeriod === 'all' ? null : getRange(reportPeriod, 'report');
       const s = computeStatement(null, range);
-      const today = todayISO();
-      const date = parseISO(today).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
-      const first = state.movements.map(m => m.date).sort()[0] || today;
-      const note = range
-        ? `Resultados del ${shortDate(range.from)} al ${shortDate(range.to)}`
-        : `Resultados del período actual, desde el ${shortDate(first)}`;
-      return stHeader('Estado de Situación Financiera', `Al ${date} · saldos de hoy`) +
-        `<div class="text-center text-[11px] text-slate-500 -mt-0.5 pb-1">${note}</div>` +
+      const dates = statementDates();
+      return stHeader('Estado de Situación Financiera', dates.past ? `${dates.text} · saldos al ${dates.today}` : dates.text) +
         stTitle('Activo corriente') +
         stLine('Caja', s.cash) + stLine('Bancos', s.bank) +
         stLine('Cuentas por cobrar', s.receivable) + stLine('Inventarios', s.inventory) +
@@ -7427,7 +7434,7 @@
         stLine('Proveedores', s.payable) +
         stTotal('TOTAL PASIVO', s.liabilities) +
         stTitle('Patrimonio') +
-        stLine('Capital al inicio del período', s.capital) +
+        stLine('Capital inicial', s.capital) +
         stLine('Aportes del dueño', s.aportes) +
         stLine('Retiros del dueño', -s.retiros) +
         (s.otros ? stLine('Otros ingresos registrados', s.otros) : '') +
@@ -7436,7 +7443,7 @@
         (Math.abs(s.after) >= 0.005 ? stLine(`Movimientos después del ${shortDate(range.to)}`, s.after) : '') +
         stTotal('TOTAL PATRIMONIO', s.equity) +
         `<div class="pt-2">${stTotal('TOTAL PASIVO + PATRIMONIO', s.liabilities + s.equity, true)}</div>` +
-        `<div class="flex justify-between gap-3 mt-2 px-3 py-2 rounded-lg text-xs font-extrabold border ${Math.abs(s.difference) < 0.05 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}">
+        `<div class="no-print flex justify-between gap-3 mt-2 px-3 py-2 rounded-lg text-xs font-extrabold border ${Math.abs(s.difference) < 0.05 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}">
           <span>${!s.fixed ? 'Capital sin fijar: aún no detecta errores' : Math.abs(s.difference) < 0.05 ? 'Cuadrado' : 'Diferencia sin explicar'}</span>
           <span class="tabular-nums">${money(s.difference)}</span></div>`;
     }
@@ -7450,20 +7457,14 @@
             <div class="flex justify-between gap-2 font-bold"><span>${e.date} • ${e.time}</span><span class="tabular-nums">${money(e.delta)}</span></div>
             <div class="text-[11px] text-slate-500">${e.detail}</div>
           </div>`).join('') : '') +
-        `<button type="button" onclick="fixOpeningCapital()" class="no-print w-full mt-2 py-2.5 rounded-xl text-xs font-extrabold ${s.fixed ? 'bg-slate-100 text-slate-700' : 'bg-amber-500 text-slate-950'}">${s.fixed ? `Volver a fijar capital (fijado el ${shortDate(s.since)})` : 'Fijar capital inicial'}</button>`;
+        (s.fixed ? '' : `<button type="button" onclick="fixOpeningCapital()" class="no-print w-full mt-2 py-2.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950">Fijar capital inicial</button>`);
     }
 
     function incomeHtml() {
       const movs = reportMovements();
       const s = summarize(movs);
-      const range = getRange(reportPeriod, 'report');
-      const today = todayISO();
-      const first = movs.map(m => m.date).sort()[0] || today;
-      const long = d => parseISO(d).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
-      const from = range ? range.from : first;
-      const to = range ? range.to : today;
       const expenses = Object.entries(s.byCategory).sort((a, b) => b[1] - a[1]);
-      return stHeader('Estado de Resultados', `Del ${long(from)} al ${long(to)}`) +
+      return stHeader('Estado de Resultados', statementDates().text) +
         stTitle('Ingresos') + stLine('Ventas', s.sales) +
         stTitle('Costo de ventas') + stLine('Costo de la mercadería vendida', s.cogs) +
         stTotal('UTILIDAD BRUTA', s.gross) +
@@ -7494,6 +7495,9 @@
       document.getElementById('cap-bank').value = state.capital.bank ?? 0;
       document.getElementById('cap-extra').value = state.capital.extraCapital ?? 0;
       ['phone', 'address', 'message'].forEach(k => { document.getElementById(`cap-${k}`).value = (state.ticketInfo || {})[k] || ''; });
+      const acc = state.accounting;
+      document.getElementById('cap-refix').classList.toggle('hidden', !acc);
+      if (acc) document.getElementById('cap-refix-note').textContent = `Fijado el ${shortDate(acc.since)}. Úsalo solo después de contar caja, inventario y deudas.`;
       openModal('modal-capital');
       if (focusBusinessName) {
         setTimeout(() => document.getElementById('cap-business-name').focus(), 60);
