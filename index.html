@@ -7261,9 +7261,9 @@
     }
 
     // ---- Estados financieros ----
-    // El Estado de Situación cuenta lo que pasó desde que se fijó el capital
-    // (o desde que abrió el período, si el capital se fijó en uno anterior).
-    // El capital inicial queda fijo: lo que no se explique aparece como diferencia.
+    // El total del patrimonio se calcula desde que se fijó el capital: lo que no se explique
+    // aparece como diferencia. Al mostrarlo, los resultados son los del período completo
+    // (igual que el Estado de Resultados) y el capital es el que había al inicio de ese período.
     function computeStatement(forceSince = null, range = null) {
       const f = computeFinancials();
       const saved = state.accounting;
@@ -7299,10 +7299,12 @@
 
       const now = measure(true);
 
-      // Movimientos contados desde que se fijó el capital, separados en cerrados y abiertos
+      // Lo que se muestra usa los mismos movimientos que el Estado de Resultados.
+      // Con un rango: todo lo de esas fechas. En "Actual": el período abierto completo
+      // (más los períodos cerrados después de fijar el capital).
       const closedList = [];
-      closed.slice(closedCount).forEach((p, i) => { if (p.movements) closedList.push(...inScope(p.movements, i === 0)); });
-      const openList = inScope(state.movements, closed.length === closedCount);
+      (range ? closed : closed.slice(closedCount)).forEach(p => { if (p.movements) closedList.push(...p.movements); });
+      const openList = state.movements;
       const lo = range && range.from ? range.from : '';
       const hi = range && range.to ? range.to : '9999-12-31';
       const part = list => {
@@ -7319,6 +7321,9 @@
       const inRange = list => list.filter(m => m.date >= lo && m.date <= hi);
       const rClosed = part(inRange(closedList)), rOpen = part(inRange(openList));
       const aClosed = part(closedList.filter(m => m.date > hi)), aOpen = part(openList.filter(m => m.date > hi));
+      // Con un rango, todo su resultado va en "Resultado del periodo"
+      const current = range ? rClosed.result + rOpen.result : rOpen.result;
+      const prior = range ? 0 : rClosed.result;
       const shown = rClosed.total + rOpen.total;
       const after = aClosed.total + aOpen.total;
       const assets = f.cashBalance + f.bankBalance + f.totalReceivable + f.invCostValue;
@@ -7328,14 +7333,14 @@
       const pre = saved && !saved.v ? measure(false).total - now.total : 0;
       const capitalFixed = saved ? saved.capitalInicial + pre : assets - liabilities - now.total;
       const equity = capitalFixed + now.total;
-      // Lo que pasó antes del "Desde" se suma al capital con que arranca el período
-      const capital = capitalFixed + now.total - shown - after;
+      // Capital con que arrancan los resultados que se muestran (el total no cambia)
+      const capital = equity - shown - after;
       return {
         fixed: Boolean(saved), since: saved && saved.since,
         cash: f.cashBalance, bank: f.bankBalance, receivable: f.totalReceivable, inventory: f.invCostValue,
-        payable: f.totalPayable, assets, liabilities, capital,
+        payable: f.totalPayable, assets, liabilities, capital, capitalFixed,
         aportes: rClosed.aportes + rOpen.aportes, retiros: rClosed.retiros + rOpen.retiros, otros: rClosed.otros + rOpen.otros,
-        prior: rClosed.result, current: rOpen.result, after, equity,
+        prior, current, after, equity,
         difference: Number((assets - liabilities - equity).toFixed(2))
       };
     }
@@ -7370,7 +7375,7 @@
           state.accounting = null;
           const s = computeStatement(todayISO());
           state.accounting = {
-            v: 2, since: todayISO(), capitalInicial: Number(s.capital.toFixed(2)),
+            v: 2, since: todayISO(), capitalInicial: Number(s.capitalFixed.toFixed(2)),
             closedCount: (state.closedPeriods || []).length,
             log: [], lastDiff: 0, snap: statementSnapshot(s)
           };
@@ -7406,13 +7411,12 @@
       const s = computeStatement(null, range);
       const today = todayISO();
       const date = parseISO(today).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
-      // El período no empieza antes de que se fijara el capital
-      const from = range ? (s.since && range.from < s.since ? s.since : range.from) : (s.fixed ? s.since : null);
+      const first = state.movements.map(m => m.date).sort()[0] || today;
       const note = range
-        ? `Resultados del ${shortDate(from)} al ${shortDate(range.to)}${from !== range.from ? ` (el capital se fijó el ${shortDate(s.since)})` : ''}`
-        : (s.fixed ? `Resultados desde el ${shortDate(s.since)} (cuando se fijó el capital)` : '');
+        ? `Resultados del ${shortDate(range.from)} al ${shortDate(range.to)}`
+        : `Resultados del período actual, desde el ${shortDate(first)}`;
       return stHeader('Estado de Situación Financiera', `Al ${date} · saldos de hoy`) +
-        (note ? `<div class="text-center text-[11px] text-slate-500 -mt-0.5 pb-1">${note}</div>` : '') +
+        `<div class="text-center text-[11px] text-slate-500 -mt-0.5 pb-1">${note}</div>` +
         stTitle('Activo corriente') +
         stLine('Caja', s.cash) + stLine('Bancos', s.bank) +
         stLine('Cuentas por cobrar', s.receivable) + stLine('Inventarios', s.inventory) +
@@ -7421,7 +7425,7 @@
         stLine('Proveedores', s.payable) +
         stTotal('TOTAL PASIVO', s.liabilities) +
         stTitle('Patrimonio') +
-        stLine(range ? 'Capital al inicio del período' : 'Capital inicial', s.capital) +
+        stLine('Capital al inicio del período', s.capital) +
         stLine('Aportes del dueño', s.aportes) +
         stLine('Retiros del dueño', -s.retiros) +
         (s.otros ? stLine('Otros ingresos registrados', s.otros) : '') +
