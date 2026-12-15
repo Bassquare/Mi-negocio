@@ -122,6 +122,27 @@
     </div>
   </div>
 
+  <!-- Con sesión guardada se muestra la portada (no el acceso) mientras arranca -->
+  <div id="app-splash" style="display:none;position:fixed;inset:0;z-index:9998;background:#0f172a;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+    <img src="icon-192.png" alt="" width="96" height="96" style="border-radius:22px" />
+    <div style="color:#fff;font-weight:800;font-size:20px">Caja Fácil</div>
+  </div>
+  <script>
+    try {
+      if (localStorage.getItem('sb-xskanznjwsenptudrxdy-auth-token')) {
+        document.getElementById('cloud-auth-screen').classList.add('hidden');
+        document.getElementById('app-splash').style.display = 'flex';
+        // Por si algo falla: nunca quedarse en la portada
+        setTimeout(function () {
+          var splash = document.getElementById('app-splash');
+          if (splash.style.display === 'none') return;
+          splash.style.display = 'none';
+          document.getElementById('cloud-auth-screen').classList.remove('hidden');
+        }, 8000);
+      }
+    } catch (e) {}
+  </script>
+
   <!-- Toast / Notificaciones -->
   <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -3089,6 +3110,8 @@
 
     function showAuthScreen(show) {
       if (show) updateLoginTitle();
+      const splash = document.getElementById('app-splash');
+      if (splash) splash.style.display = 'none';
       document.getElementById('cloud-auth-screen')?.classList.toggle('hidden', !show);
     }
 
