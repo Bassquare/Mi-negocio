@@ -3568,12 +3568,23 @@
       { id: 'analysis', label: 'Análisis de ventas', icon: 'trending-up' }
     ];
 
+    // Accesos que abren una ventana (no una vista)
+    const NAV_ACTIONS = [
+      { id: 'libro', label: 'Libro de Ventas', icon: 'book-open-check', action: 'openLibroModal()' }
+    ];
+
     function initNavigation() {
       const desktopNav = document.getElementById('desktop-nav');
       const mobileNav = document.getElementById('mobile-bottom-nav');
 
       desktopNav.innerHTML = NAV_ITEMS.map(item => `
         <button onclick="switchView('${item.id}')" id="nav-desk-${item.id}"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+          <span>${item.label}</span>
+        </button>
+      `).join('') + NAV_ACTIONS.map(item => `
+        <button onclick="${item.action}" id="nav-desk-${item.id}"
           class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition text-slate-300 hover:bg-slate-800 hover:text-white">
           <i data-lucide="${item.icon}" class="w-4 h-4"></i>
           <span>${item.label}</span>
@@ -3599,6 +3610,13 @@
         <div id="mobile-more-menu" class="mobile-menu hidden absolute bottom-[4.5rem] right-2 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 flex-col gap-1">
           ${NAV_ITEMS.filter(i => !mainIds.includes(i.id)).map(item => `
             <button onclick="closeMobileMenus(); switchView('${item.id}')" id="nav-mob-${item.id}"
+              class="w-full flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100">
+              <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+              <span>${item.label}</span>
+            </button>
+          `).join('')}
+          ${NAV_ACTIONS.map(item => `
+            <button onclick="closeMobileMenus(); ${item.action}" id="nav-mob-${item.id}"
               class="w-full flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100">
               <i data-lucide="${item.icon}" class="w-4 h-4"></i>
               <span>${item.label}</span>
