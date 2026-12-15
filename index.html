@@ -621,6 +621,39 @@
       </section>
 
       <!-- VISTA 7: REPORTES FINANCIEROS Y CIERRES MENSUALES -->
+      <section id="view-analysis" class="hidden">
+        <div class="max-w-3xl mx-auto space-y-3">
+          <div class="grid grid-cols-5 gap-2">
+            <button type="button" data-an="today" onclick="setAnalysisPeriod('today')" class="an-period-btn py-2 rounded-xl border text-xs font-extrabold">Hoy</button>
+            <button type="button" data-an="week" onclick="setAnalysisPeriod('week')" class="an-period-btn py-2 rounded-xl border text-xs font-extrabold">Semana</button>
+            <button type="button" data-an="month" onclick="setAnalysisPeriod('month')" class="an-period-btn py-2 rounded-xl border text-xs font-extrabold">Mes</button>
+            <button type="button" data-an="everything" onclick="setAnalysisPeriod('everything')" class="an-period-btn py-2 rounded-xl border text-xs font-extrabold">Todo</button>
+            <button type="button" data-an="custom" onclick="setAnalysisPeriod('custom')" class="an-period-btn py-2 rounded-xl border text-xs font-extrabold">Fechas</button>
+          </div>
+          <div id="an-dates" class="hidden grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-500">
+            <label>Desde<input type="date" id="an-from" onchange="renderAnalysis()" class="w-full mt-1 px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs" /></label>
+            <label>Hasta<input type="date" id="an-to" onchange="renderAnalysis()" class="w-full mt-1 px-2 py-2 bg-white border border-slate-200 rounded-xl text-xs" /></label>
+          </div>
+          <p id="an-range-text" class="text-xs font-bold text-slate-500"></p>
+          <div id="an-kpis" class="grid grid-cols-3 gap-2"></div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-2">Por producto</h3>
+            <div id="an-products" class="overflow-x-auto"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="font-bold text-slate-900 text-sm">Por tiempo</h3>
+              <div class="grid grid-cols-3 gap-1 w-44">
+                <button type="button" data-ang="day" onclick="setAnalysisGroup('day')" class="an-group-btn py-1.5 rounded-lg border text-[11px] font-extrabold">Día</button>
+                <button type="button" data-ang="week" onclick="setAnalysisGroup('week')" class="an-group-btn py-1.5 rounded-lg border text-[11px] font-extrabold">Semana</button>
+                <button type="button" data-ang="month" onclick="setAnalysisGroup('month')" class="an-group-btn py-1.5 rounded-lg border text-[11px] font-extrabold">Mes</button>
+              </div>
+            </div>
+            <div id="an-time"></div>
+          </div>
+        </div>
+      </section>
+
       <section id="view-reports" class="hidden">
         <div class="max-w-3xl mx-auto space-y-3">
           <div class="no-print grid grid-cols-5 gap-2">
@@ -3435,7 +3468,8 @@
       { id: 'movements', label: 'Movimientos', icon: 'arrow-left-right' },
       { id: 'fiados', label: 'Clientes', icon: 'users' },
       { id: 'suppliers', label: 'Proveedores', icon: 'truck' },
-      { id: 'reports', label: 'Reportes', icon: 'bar-chart-3' }
+      { id: 'reports', label: 'Reportes', icon: 'bar-chart-3' },
+      { id: 'analysis', label: 'Análisis de ventas', icon: 'trending-up' }
     ];
 
     function initNavigation() {
@@ -3502,7 +3536,7 @@
     function switchView(viewId) {
       currentView = viewId;
       if (viewId !== 'pos') closePOSCheckout();
-      const inMore = ['dashboard', 'movements', 'reports'].includes(viewId);
+      const inMore = ['dashboard', 'movements', 'reports', 'analysis'].includes(viewId);
       const moreBtn = document.getElementById('nav-mob-more');
       moreBtn?.classList.toggle('text-amber-600', inMore);
       moreBtn?.classList.toggle('text-slate-500', !inMore);
@@ -7044,6 +7078,105 @@
       return days <= 0 ? 'abonó hoy' : days === 1 ? 'abonó ayer' : `último abono hace ${days} días`;
     }
 
+    // ---- Análisis de ventas: lee todo el historial (cierres de mes incluidos) ----
+    let analysisPeriod = 'month';
+    let analysisGroup = 'month';
+    let analysisSort = 'profit';
+
+    function setAnalysisPeriod(kind) {
+      analysisPeriod = kind;
+      document.getElementById('an-dates').classList.toggle('hidden', kind !== 'custom');
+      renderAnalysis();
+    }
+    function setAnalysisGroup(group) { analysisGroup = group; renderAnalysis(); }
+    function setAnalysisSort(col) { analysisSort = col; renderAnalysis(); }
+
+    function analysisSales() {
+      const seen = new Set();
+      let list = allMovements().filter(m => {
+        if (!isSale(m) || seen.has(m.id)) return false;
+        seen.add(m.id);
+        return true;
+      });
+      if (analysisPeriod !== 'everything') {
+        const r = getRange(analysisPeriod, 'an');
+        list = list.filter(m => m.date >= r.from && m.date <= r.to);
+      }
+      return list;
+    }
+
+    function analysisBucket(date, group) {
+      if (group === 'day') return { key: date, label: shortDate(date) };
+      const d = parseISO(date);
+      if (group === 'week') {
+        const mon = new Date(d);
+        mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+        const sun = new Date(mon);
+        sun.setDate(mon.getDate() + 6);
+        return { key: localISO(mon), label: `${shortDate(localISO(mon))} – ${shortDate(localISO(sun))}` };
+      }
+      return { key: date.slice(0, 7), label: d.toLocaleDateString('es-HN', { month: 'long', year: 'numeric' }) };
+    }
+
+    function renderAnalysis() {
+      if (!document.getElementById('an-kpis')) return;
+      paintChips('.an-period-btn', 'an', analysisPeriod);
+      paintChips('.an-group-btn', 'ang', analysisGroup);
+      const sales = analysisSales();
+      const r = analysisPeriod === 'everything' ? null : getRange(analysisPeriod, 'an');
+      document.getElementById('an-range-text').textContent = !r
+        ? `Todo el historial${sales.length ? ` (desde ${shortDate(sales.reduce((a, m) => (m.date < a ? m.date : a), sales[0].date))})` : ''}`
+        : (r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} al ${shortDate(r.to)}`);
+
+      const total = sales.reduce((a, m) => a + (Number(m.amount) || 0), 0);
+      const profit = sales.reduce((a, m) => a + (Number(m.amount) || 0) - (Number(m.cost) || 0), 0);
+      const kpi = (t, v, c = 'text-slate-900') => `<div class="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-sm min-w-0"><span class="block text-[10px] font-bold uppercase text-slate-400">${t}</span><span class="block text-base font-extrabold tabular-nums ${c} truncate">${v}</span></div>`;
+      document.getElementById('an-kpis').innerHTML =
+        kpi('Vendido', formatL(total)) + kpi('Ganancia', formatL(profit), 'text-emerald-600') +
+        kpi('Margen', `${total > 0 ? ((profit / total) * 100).toFixed(1) : '0.0'}%`);
+
+      // Por producto: el descuento de cada venta se reparte entre sus productos
+      const prods = {};
+      let noDetail = 0;
+      sales.forEach(m => {
+        const items = m.items || [];
+        const gross = items.reduce((a, it) => a + getCartItemLineTotal(it), 0);
+        if (!items.length || gross <= 0) { noDetail++; return; }
+        const factor = (Number(m.amount) || 0) / gross;
+        items.forEach(it => {
+          const p = prods[it.id] || (prods[it.id] = { name: it.name, qty: 0, revenue: 0, cost: 0 });
+          const q = Number(it.qty) || 0;
+          p.qty += q;
+          p.revenue += getCartItemLineTotal(it) * factor;
+          p.cost += (Number(it.cost) || 0) * q;
+        });
+      });
+      const rows = Object.values(prods).map(p => ({ ...p, profit: p.revenue - p.cost, margin: p.revenue > 0 ? ((p.revenue - p.cost) / p.revenue) * 100 : 0 }))
+        .sort((a, b) => b[analysisSort] - a[analysisSort]);
+      const th = (col, label, align = 'text-right') => `<th class="py-2 px-1.5 ${align}"><button type="button" onclick="setAnalysisSort('${col}')" class="font-extrabold uppercase ${analysisSort === col ? 'text-amber-600' : 'text-slate-400'}">${label}${analysisSort === col ? ' ▾' : ''}</button></th>`;
+      document.getElementById('an-products').innerHTML = rows.length === 0
+        ? '<div class="text-xs text-slate-400 py-4 text-center">Sin ventas en este periodo.</div>'
+        : `<table class="w-full text-[11px] sm:text-xs"><thead><tr class="border-b border-slate-100"><th class="py-2 px-1.5 text-left font-extrabold uppercase text-slate-400">Producto</th>${th('qty', 'Uds')}${th('revenue', 'Vendido')}${th('profit', 'Ganancia')}${th('margin', 'Margen')}</tr></thead><tbody>` +
+          rows.map(p => `<tr class="border-b border-slate-50"><td class="py-2 px-1.5 font-bold text-slate-800 max-w-[110px] truncate">${escapeHtml(p.name)}</td><td class="py-2 px-1.5 text-right tabular-nums">${p.qty}</td><td class="py-2 px-1.5 text-right tabular-nums">${formatL(p.revenue)}</td><td class="py-2 px-1.5 text-right tabular-nums font-bold ${p.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatL(p.profit)}</td><td class="py-2 px-1.5 text-right tabular-nums ${p.margin >= 20 ? 'text-emerald-600' : 'text-amber-600'}">${p.margin.toFixed(1)}%</td></tr>`).join('') +
+          `</tbody></table>${noDetail ? `<p class="text-[11px] text-slate-400 pt-2">${noDetail} venta${noDetail === 1 ? '' : 's'} sin detalle de productos (solo cuentan en los totales).</p>` : ''}`;
+
+      // Por tiempo: día, semana o mes
+      const buckets = {};
+      sales.forEach(m => {
+        const b = analysisBucket(m.date, analysisGroup);
+        const x = buckets[b.key] || (buckets[b.key] = { label: b.label, sales: 0, profit: 0, count: 0 });
+        x.sales += Number(m.amount) || 0;
+        x.profit += (Number(m.amount) || 0) - (Number(m.cost) || 0);
+        x.count += 1;
+      });
+      const keys = Object.keys(buckets).sort().reverse();
+      document.getElementById('an-time').innerHTML = keys.length === 0
+        ? '<div class="text-xs text-slate-400 py-4 text-center">Sin ventas en este periodo.</div>'
+        : `<table class="w-full text-[11px] sm:text-xs"><thead><tr class="border-b border-slate-100 text-slate-400 uppercase font-extrabold"><th class="py-2 px-1.5 text-left">Periodo</th><th class="py-2 px-1.5 text-right">Ventas</th><th class="py-2 px-1.5 text-right">Vendido</th><th class="py-2 px-1.5 text-right">Ganancia</th></tr></thead><tbody>` +
+          keys.slice(0, 60).map(k => { const x = buckets[k]; return `<tr class="border-b border-slate-50"><td class="py-2 px-1.5 font-bold text-slate-800 capitalize">${x.label}</td><td class="py-2 px-1.5 text-right tabular-nums">${x.count}</td><td class="py-2 px-1.5 text-right tabular-nums">${formatL(x.sales)}</td><td class="py-2 px-1.5 text-right tabular-nums font-bold ${x.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatL(x.profit)}</td></tr>`; }).join('') +
+          `</tbody></table>${keys.length > 60 ? `<p class="text-[11px] text-slate-400 pt-2">Se muestran los 60 más recientes de ${keys.length}. Usa Semana o Mes para ver más atrás.</p>` : ''}`;
+    }
+
     function renderReports() {
       const f = computeFinancials();
       const s = summarize(reportMovements());
@@ -7128,33 +7261,82 @@
     }
 
     // ---- Estados financieros ----
-    function sinceMovements(acc) {
-      return (state.closedPeriods || []).slice(acc.closedCount).flatMap(p => p.movements || []).concat(state.movements);
-    }
-
-    // El capital inicial queda fijo: lo que no se explique aparece como diferencia
-    function computeStatement() {
+    // El Estado de Situación cuenta lo que pasó desde que se fijó el capital
+    // (o desde que abrió el período, si el capital se fijó en uno anterior).
+    // El capital inicial queda fijo: lo que no se explique aparece como diferencia.
+    function computeStatement(forceSince = null, range = null) {
       const f = computeFinancials();
       const saved = state.accounting;
-      const acc = saved || { closedCount: (state.closedPeriods || []).length };
-      let aportes = 0, retiros = 0, otros = 0;
-      sinceMovements(acc).forEach(m => {
-        const amt = Number(m.amount) || 0;
-        if (m.type === 'Ingreso' && m.category === 'Aporte del Dueño') aportes += amt;
-        else if (m.type === 'Gasto' && m.category === 'Retiro del Dueño') retiros += amt;
-        else if (m.type === 'Ingreso' && m.subtype === 'Ingreso Manual') otros += amt;
-      });
-      const prior = (state.closedPeriods || []).slice(acc.closedCount).reduce((a, p) => a + (Number(p.netProfit) || 0), 0);
+      const closed = state.closedPeriods || [];
+      const closedCount = saved ? saved.closedCount : closed.length;
+      const since = forceSince || (saved ? saved.since : null);
+      const inScope = (list, filtered) => (filtered && since ? list.filter(m => m.date >= since) : list);
+
+      // filtered=true: solo desde la fecha en que se fijó el capital. false: como se calculaba antes.
+      const measure = filtered => {
+        let aportes = 0, retiros = 0, otros = 0, prior = 0;
+        const tally = list => list.forEach(m => {
+          const amt = Number(m.amount) || 0;
+          if (m.type === 'Ingreso' && m.category === 'Aporte del Dueño') aportes += amt;
+          else if (m.type === 'Gasto' && m.category === 'Retiro del Dueño') retiros += amt;
+          else if (m.type === 'Ingreso' && m.subtype === 'Ingreso Manual') otros += amt;
+        });
+        closed.slice(closedCount).forEach((p, i) => {
+          if (p.movements) {
+            const list = inScope(p.movements, filtered && i === 0);
+            tally(list);
+            prior += filtered && i === 0 && since ? summarize(list).net : Number(p.netProfit) || 0;
+          } else {
+            prior += Number(p.netProfit) || 0;
+          }
+        });
+        const openFiltered = filtered && closed.length === closedCount;
+        const open = inScope(state.movements, openFiltered);
+        tally(open);
+        const current = openFiltered && since ? summarize(open).net : f.netProfit;
+        return { aportes, retiros, otros, prior, current, total: aportes - retiros + otros + prior + current };
+      };
+
+      const now = measure(true);
+
+      // Movimientos contados desde que se fijó el capital, separados en cerrados y abiertos
+      const closedList = [];
+      closed.slice(closedCount).forEach((p, i) => { if (p.movements) closedList.push(...inScope(p.movements, i === 0)); });
+      const openList = inScope(state.movements, closed.length === closedCount);
+      const lo = range && range.from ? range.from : '';
+      const hi = range && range.to ? range.to : '9999-12-31';
+      const part = list => {
+        let aportes = 0, retiros = 0, otros = 0;
+        list.forEach(m => {
+          const amt = Number(m.amount) || 0;
+          if (m.type === 'Ingreso' && m.category === 'Aporte del Dueño') aportes += amt;
+          else if (m.type === 'Gasto' && m.category === 'Retiro del Dueño') retiros += amt;
+          else if (m.type === 'Ingreso' && m.subtype === 'Ingreso Manual') otros += amt;
+        });
+        const result = summarize(list).net;
+        return { aportes, retiros, otros, result, total: aportes - retiros + otros + result };
+      };
+      const inRange = list => list.filter(m => m.date >= lo && m.date <= hi);
+      const rClosed = part(inRange(closedList)), rOpen = part(inRange(openList));
+      const aClosed = part(closedList.filter(m => m.date > hi)), aOpen = part(openList.filter(m => m.date > hi));
+      const shown = rClosed.total + rOpen.total;
+      const after = aClosed.total + aOpen.total;
       const assets = f.cashBalance + f.bankBalance + f.totalReceivable + f.invCostValue;
       const liabilities = f.totalPayable;
-      const movement = aportes - retiros + otros + prior + f.netProfit;
-      const capital = saved ? saved.capitalInicial : assets - liabilities - movement;
-      const equity = capital + movement;
+      // Capital fijado con la versión anterior: se le suma lo ocurrido antes de esa fecha,
+      // así el total del patrimonio no cambia, solo se reparte mejor.
+      const pre = saved && !saved.v ? measure(false).total - now.total : 0;
+      const capitalFixed = saved ? saved.capitalInicial + pre : assets - liabilities - now.total;
+      const equity = capitalFixed + now.total;
+      // Lo que pasó antes del "Desde" se suma al capital con que arranca el período
+      const capital = capitalFixed + now.total - shown - after;
       return {
         fixed: Boolean(saved), since: saved && saved.since,
         cash: f.cashBalance, bank: f.bankBalance, receivable: f.totalReceivable, inventory: f.invCostValue,
-        payable: f.totalPayable, assets, liabilities, capital, aportes, retiros, otros, prior,
-        current: f.netProfit, equity, difference: Number((assets - liabilities - equity).toFixed(2))
+        payable: f.totalPayable, assets, liabilities, capital,
+        aportes: rClosed.aportes + rOpen.aportes, retiros: rClosed.retiros + rOpen.retiros, otros: rClosed.otros + rOpen.otros,
+        prior: rClosed.result, current: rOpen.result, after, equity,
+        difference: Number((assets - liabilities - equity).toFixed(2))
       };
     }
 
@@ -7186,9 +7368,9 @@
         'Hazlo solo después de contar la caja y revisar el inventario y las deudas. Lo que hoy esté mal quedará dentro del capital inicial.',
         () => {
           state.accounting = null;
-          const s = computeStatement();
+          const s = computeStatement(todayISO());
           state.accounting = {
-            since: todayISO(), capitalInicial: Number(s.capital.toFixed(2)),
+            v: 2, since: todayISO(), capitalInicial: Number(s.capital.toFixed(2)),
             closedCount: (state.closedPeriods || []).length,
             log: [], lastDiff: 0, snap: statementSnapshot(s)
           };
@@ -7220,9 +7402,17 @@
       `<div class="flex justify-between gap-3 py-1 text-[13px] font-extrabold border-t ${grand ? 'border-slate-900 border-b-2' : 'border-slate-300'}"><span>${label}</span><span class="tabular-nums shrink-0">${money(value)}</span></div>`;
 
     function balanceHtml() {
-      const s = computeStatement();
-      const date = parseISO(todayISO()).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
-      return stHeader('Estado de Situación Financiera', `Al ${date}`) +
+      const range = reportPeriod === 'all' ? null : getRange(reportPeriod, 'report');
+      const s = computeStatement(null, range);
+      const today = todayISO();
+      const date = parseISO(today).toLocaleDateString('es-HN', { day: 'numeric', month: 'long', year: 'numeric' });
+      // El período no empieza antes de que se fijara el capital
+      const from = range ? (s.since && range.from < s.since ? s.since : range.from) : (s.fixed ? s.since : null);
+      const note = range
+        ? `Resultados del ${shortDate(from)} al ${shortDate(range.to)}${from !== range.from ? ` (el capital se fijó el ${shortDate(s.since)})` : ''}`
+        : (s.fixed ? `Resultados desde el ${shortDate(s.since)} (cuando se fijó el capital)` : '');
+      return stHeader('Estado de Situación Financiera', `Al ${date} · saldos de hoy`) +
+        (note ? `<div class="text-center text-[11px] text-slate-500 -mt-0.5 pb-1">${note}</div>` : '') +
         stTitle('Activo corriente') +
         stLine('Caja', s.cash) + stLine('Bancos', s.bank) +
         stLine('Cuentas por cobrar', s.receivable) + stLine('Inventarios', s.inventory) +
@@ -7231,12 +7421,13 @@
         stLine('Proveedores', s.payable) +
         stTotal('TOTAL PASIVO', s.liabilities) +
         stTitle('Patrimonio') +
-        stLine('Capital inicial', s.capital) +
+        stLine(range ? 'Capital al inicio del período' : 'Capital inicial', s.capital) +
         stLine('Aportes del dueño', s.aportes) +
         stLine('Retiros del dueño', -s.retiros) +
         (s.otros ? stLine('Otros ingresos registrados', s.otros) : '') +
         (s.prior ? stLine('Resultados acumulados', s.prior) : '') +
         stLine('Resultado del periodo', s.current) +
+        (Math.abs(s.after) >= 0.005 ? stLine(`Movimientos después del ${shortDate(range.to)}`, s.after) : '') +
         stTotal('TOTAL PATRIMONIO', s.equity) +
         `<div class="pt-2">${stTotal('TOTAL PASIVO + PATRIMONIO', s.liabilities + s.equity, true)}</div>` +
         `<div class="flex justify-between gap-3 mt-2 px-3 py-2 rounded-lg text-xs font-extrabold border ${Math.abs(s.difference) < 0.05 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}">
@@ -7541,6 +7732,7 @@
       renderFiados();
       renderSuppliers();
       renderReports();
+      if (currentView === 'analysis') renderAnalysis();
       updateSavedTicketsUI();
       updateSoundButtonsUI();
       lucide.createIcons();
