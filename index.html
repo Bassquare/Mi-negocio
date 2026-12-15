@@ -375,6 +375,15 @@
                     <option value="">Consumidor Final</option>
                   </select>
                   </div>
+                  <div class="col-span-2 space-y-1.5">
+                    <label class="block text-[11px] font-bold uppercase text-slate-500">Documento</label>
+                    <select id="pos-doc-type" onchange="refreshFiscalUI()" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+                      <option value="ticket">Ticket simple (sin valor fiscal)</option>
+                      <option value="factura">Factura con CAI (SAR)</option>
+                    </select>
+                    <input type="text" inputmode="numeric" id="pos-rtn" placeholder="RTN del cliente (14 dígitos, opcional)" class="hidden w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold" />
+                    <div id="pos-fiscal-status" class="text-[11px] font-semibold"></div>
+                  </div>
                   <div class="col-span-2">
                     <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Descuento (L)</label>
                     <input type="number" id="pos-discount" min="0" step="0.01" value="0" oninput="updatePOSTotals()" class="w-full text-right px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -869,6 +878,14 @@
             <input type="number" id="prod-price" step="0.01" min="0" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums" />
           </div>
         </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Impuesto (ISV incluido en el precio)</label>
+          <select id="prod-tax" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+            <option value="15">ISV 15%</option>
+            <option value="18">ISV 18%</option>
+            <option value="0">Exento</option>
+          </select>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Stock Actual</label>
@@ -1096,7 +1113,8 @@
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <h3 class="font-extrabold text-lg text-slate-900">Historial de Tickets Emitidos</h3>
-          <p class="text-xs text-slate-500">Reabre, reimprime o comparte comprobantes anteriores</p>
+          <p class="text-xs text-slate-500">Reabre, reimprime, comparte o anula ventas</p>
+          <button type="button" onclick="closeModal('modal-tickets-history'); openLibroModal()" class="mt-1 text-xs font-bold text-amber-700 underline">Abrir Libro de Ventas</button>
         </div>
         <button onclick="closeModal('modal-tickets-history')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
@@ -1255,6 +1273,10 @@
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Dirección / Barrio</label>
           <input type="text" id="client-address" placeholder="Ej. Barrio El Centro, frente a..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">RTN (para facturas, opcional)</label>
+          <input type="text" inputmode="numeric" id="client-rtn" maxlength="14" placeholder="14 dígitos" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
         </div>
         <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-3 space-y-1">
           <label class="block text-xs font-bold text-amber-950">Saldo Inicial Pendiente (L)</label>
@@ -1536,6 +1558,49 @@
     </div>
   </div>
 
+  <!-- Modal Configuración Fiscal -->
+  <div id="modal-fiscal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">Configuración fiscal (SAR)</h3>
+        <button onclick="closeModal('modal-fiscal')" class="text-slate-400">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-500">Datos del negocio (compartidos). El rango y el CAI son de ESTA caja: cada caja debe tener su propio punto de emisión (001, 002...).</p>
+      <form onsubmit="saveFiscal(event)" class="space-y-2.5">
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">RTN del negocio</label><input id="fis-rtn" inputmode="numeric" maxlength="14" required placeholder="14 dígitos" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">Nombre / razón social fiscal</label><input id="fis-razon" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Establecimiento</label><input id="fis-est" maxlength="3" placeholder="000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Punto de emisión (esta caja)</label><input id="fis-pe" maxlength="3" placeholder="001" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+        </div>
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">CAI</label><input id="fis-cai" required placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX-XX" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Rango desde (número)</label><input id="fis-from" type="number" min="1" required placeholder="1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Rango hasta (número)</label><input id="fis-to" type="number" min="1" required placeholder="500" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Fecha límite de emisión</label><input id="fis-limit" type="date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Siguiente número</label><input id="fis-next" type="number" min="1" placeholder="(= desde)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl text-sm font-extrabold bg-amber-500 text-slate-950">Guardar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Libro de Ventas -->
+  <div id="modal-libro" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl max-h-[92vh] flex flex-col gap-3">
+      <div class="flex items-center justify-between"><h3 class="font-extrabold text-lg text-slate-900">Libro de Ventas</h3><button onclick="closeModal('modal-libro')" class="text-slate-400">✕</button></div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="month" id="libro-month" onchange="renderLibro()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        <select id="libro-tipo" onchange="renderLibro()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"><option value="">Todas</option><option value="factura">Solo facturas</option><option value="ticket">Solo tickets</option></select>
+      </div>
+      <div id="libro-summary" class="grid grid-cols-2 gap-2 text-xs"></div>
+      <div class="overflow-auto flex-1 border border-slate-100 rounded-xl"><table class="w-full text-[11px] whitespace-nowrap"><thead class="bg-slate-50 text-slate-500"><tr><th class="p-2 text-left">Fecha</th><th class="p-2 text-left">Número</th><th class="p-2 text-left">Cliente</th><th class="p-2 text-right">Gravado</th><th class="p-2 text-right">ISV</th><th class="p-2 text-right">Exento</th><th class="p-2 text-right">Total</th><th class="p-2">Estado</th></tr></thead><tbody id="libro-body"></tbody></table></div>
+      <button onclick="exportLibro()" class="w-full py-3 rounded-xl text-sm font-extrabold bg-emerald-600 text-white">Exportar a Excel (CSV)</button>
+    </div>
+  </div>
+
   <!-- Modal Datos del Negocio y Saldos Iniciales -->
   <div id="modal-capital" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -1565,6 +1630,7 @@
           <label class="block text-xs font-bold text-slate-600 mb-1">Mensaje final del ticket</label>
           <input type="text" id="cap-message" placeholder="¡Gracias por su preferencia!" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
         </div>
+        <button type="button" onclick="closeModal('modal-capital'); openFiscalModal()" class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white">Configuración fiscal (RTN y CAI del SAR)</button>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Efectivo Inicial en Caja (L)</label>
           <input type="number" id="cap-cash" step="0.01" min="0" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm tabular-nums font-bold" />
@@ -1889,7 +1955,7 @@
           ...p
         })),
         clients: (parsed.clients || []).map(c => ({
-          address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c
+          rtn: '', address: '', notes: '', limit: 1000, initialDebt: 0, history: [], ...c
         })),
         suppliers: (parsed.suppliers || []).map(s => ({
           address: '', notes: '', initialDebt: 0, history: [], ...s
@@ -1901,6 +1967,7 @@
         closedPeriods: parsed.closedPeriods || [],
         accounting: parsed.accounting || null,
         ticketInfo: parsed.ticketInfo || {},
+        fiscal: parsed.fiscal || {},
         devices: parsed.devices || {},
         lastPush: parsed.lastPush || {}   // última subida de cada equipo
       };
@@ -2292,7 +2359,7 @@
       const usedMov = new Set();
       const usedHist = new Set();
       groups.forEach(list => {
-        if (list.length < 2) return;
+        if (list.length < 2 || list[0].fiscal) return;
         list.sort((x, y) => (baseIds.has(y.id) - baseIds.has(x.id)) || (stamp(x) - stamp(y)));
         list.slice(1).forEach(t => {
           if (baseIds.has(t.id)) return;   // los tickets viejos no se tocan
@@ -3967,7 +4034,7 @@
       const box = document.getElementById('pos-favorites');
       if (!box) return;
       const sold = {};
-      (state.tickets || []).slice(-300).forEach(t => (t.items || []).forEach(i => { sold[i.id] = (sold[i.id] || 0) + (Number(i.qty) || 0); }));
+      (state.tickets || []).slice(-300).forEach(t => t.void ? 0 : (t.items || []).forEach(i => { sold[i.id] = (sold[i.id] || 0) + (Number(i.qty) || 0); }));
       const favs = Object.keys(sold).sort((a, b) => sold[b] - sold[a])
         .map(id => state.products.find(p => p.id === id)).filter(p => p && Number(p.stock) > 0).slice(0, 6);
       if (!favs.length) { box.className = 'hidden'; box.innerHTML = ''; return; }
@@ -5010,6 +5077,23 @@
         }
       }
 
+      const docSel = document.getElementById('pos-doc-type');
+      let fiscalInfo = null;
+      if (docSel && docSel.value === 'factura') {
+        const st = fiscalStatus();
+        const rtn = (document.getElementById('pos-rtn').value || '').replace(/\D/g, '');
+        if (!st.ok || (rtn && rtn.length !== 14)) {
+          playSound('error');
+          showToast(!st.ok ? st.msg : 'El RTN del cliente debe tener 14 dígitos', 'error');
+          return;
+        }
+        const d = fiscalDev();
+        const n = Number(d.next) || Number(d.from);
+        fiscalInfo = { number: fiscalNumber(d, n), n, cai: d.cai, from: fiscalNumber(d, d.from), to: fiscalNumber(d, d.to),
+          limit: d.limit, rtnEmisor: state.fiscal.rtn, razon: state.fiscal.razon || state.businessName,
+          rtnCliente: rtn, ...computeIsv(cart, discount) };
+      }
+
       cart.forEach(item => {
         const prod = state.products.find(p => p.id === item.id);
         if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
@@ -5022,14 +5106,16 @@
         return `${i.qty}x ${i.name}${modText}`;
       }).join(', ');
       const ticketNum = state.ticketCounter || 1;
-      const folio = 'T-' + deviceLetter() + String(ticketNum).padStart(4, '0');
-      state.ticketCounter = ticketNum + 1;
+      const tkId = 'tk_' + Date.now();
+      const folio = fiscalInfo ? fiscalInfo.number : 'T-' + deviceLetter() + String(ticketNum).padStart(4, '0');
+      if (fiscalInfo) fiscalDev().next = fiscalInfo.n + 1; else state.ticketCounter = ticketNum + 1;
 
       state.movements.push({ by: deviceName(),
         id: 'm_' + Date.now(),
         date: dateStr,
         type: 'Ingreso',
         subtype: method === 'Fiado' ? 'Venta Fiado' : 'Venta Contado',
+        ticketId: tkId,
         concept: method === 'Fiado'
           ? `Venta Fiado ${folio} - ${client.name}`
           : `Venta POS ${folio} (${client ? client.name : 'Consumidor Final'})`,
@@ -5054,9 +5140,10 @@
       }
 
       const ticketObj = {
-        id: 'tk_' + Date.now(),
+        id: tkId,
         by: deviceName(),
         folio,
+        ...(fiscalInfo ? { fiscal: fiscalInfo } : {}),
         date: dateStr,
         time: nowTime(),
         clientId: client ? client.id : '',
@@ -5122,12 +5209,19 @@
       const row = (left, right = '', bold = false, small = false) => rows.push({ type: 'row', left, right, bold, small });
       const sep = () => rows.push({ type: 'sep' });
 
+      if (data.fiscal) {
+        center(data.fiscal.razon || '');
+        center(`RTN: ${data.fiscal.rtnEmisor}`);
+      }
       if (info.address) center(info.address);
       if (info.phone) center(`Tel. ${info.phone}`);
-      center(isAbono ? 'COMPROBANTE DE ABONO' : `Ticket ${data.folio}`);
+      if (data.void) center('*** VENTA ANULADA ***');
+      if (data.fiscal) { center('FACTURA'); center(`No. ${data.folio}`); }
+      else center(isAbono ? 'COMPROBANTE DE ABONO' : `Ticket ${data.folio}${data.void ? ' (ANULADO)' : ''}`);
       center(`${data.date}${time ? ` • ${time}` : ''}`);
       sep();
       row(`Cliente: ${data.clientName}`);
+      if (data.fiscal) row(`RTN cliente: ${data.fiscal.rtnCliente || 'Consumidor Final'}`, '', false, true);
       if (data.by) row(`Atendió: ${data.by}`, '', false, true);
       row(`Pago: ${data.method === 'Fiado' ? 'Crédito' : data.method}`);
       sep();
@@ -5148,6 +5242,16 @@
         row('Subtotal', formatL(data.subtotal));
         if (data.discount > 0) row('Descuento', `-${formatL(data.discount)}`);
         row('TOTAL', formatL(data.total), true);
+        if (data.fiscal) {
+          const f = data.fiscal;
+          sep();
+          row('Importe exento', formatL(f.ex), false, true);
+          row('Importe gravado 15%', formatL(f.b15), false, true);
+          row('Importe gravado 18%', formatL(f.b18), false, true);
+          row('ISV 15%', formatL(f.i15), false, true);
+          row('ISV 18%', formatL(f.i18), false, true);
+          row('Total ISV', formatL(f.isv), true, true);
+        }
         if (data.method === 'Efectivo') {
           row('Recibido', formatL(data.received ?? data.total));
           row('Cambio', formatL(Math.max(0, (data.received ?? data.total) - data.total)));
@@ -5158,6 +5262,15 @@
           row('Esta compra', formatL(data.total));
           row('Nuevo saldo', formatL(data.clientPendingAfter), true);
         }
+      }
+      if (data.fiscal && !isAbono) {
+        const f = data.fiscal;
+        sep();
+        center(`CAI: ${f.cai}`);
+        center(`Rango: ${f.from} al ${f.to}`);
+        center(`Fecha límite de emisión: ${f.limit}`);
+        center('ORIGINAL: Cliente / COPIA: Emisor');
+        center('La factura es beneficio de todos, exíjala');
       }
       sep();
       center(info.message || '¡Gracias por su preferencia!');
@@ -5338,7 +5451,7 @@
           return `
             <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
               <div class="min-w-0">
-                <div class="font-extrabold text-slate-900">${t.folio} <span class="text-slate-400 font-normal">• ${t.date}</span></div>
+                <div class="font-extrabold text-slate-900">${t.folio}${t.void ? ' <span class="text-rose-600 text-[10px] font-bold">ANULADO</span>' : ''} <span class="text-slate-400 font-normal">• ${t.date}</span></div>
                 <div class="text-slate-600 truncate">${t.clientName} (${t.method})${t.by ? ' • ' + escapeHtml(t.by) : ''}</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -5703,6 +5816,7 @@
           document.getElementById('prod-category').value = p.category;
           document.getElementById('prod-cost').value = p.cost;
           document.getElementById('prod-price').value = p.price;
+          document.getElementById('prod-tax').value = String(p.tax ?? '15');
           document.getElementById('prod-stock').value = p.stock;
           document.getElementById('prod-min-stock').value = p.minStock;
           document.getElementById('prod-mod-name').value = p.linkedModName || '';
@@ -5750,7 +5864,8 @@
         stock: parseInt(document.getElementById('prod-stock').value, 10) || 0,
         minStock: parseInt(document.getElementById('prod-min-stock').value, 10) || 0,
         linkedModName,
-        linkedModPrice
+        linkedModPrice,
+        tax: document.getElementById('prod-tax').value
       };
 
       if (id) {
@@ -6358,6 +6473,7 @@
           document.getElementById('client-name').value = c.name || '';
           document.getElementById('client-phone').value = c.phone || '';
           document.getElementById('client-address').value = c.address || '';
+          document.getElementById('client-rtn').value = c.rtn || '';
           document.getElementById('client-limit').value = c.limit ?? 1000;
           document.getElementById('client-initial-debt').value = c.initialDebt ?? 0;
           document.getElementById('client-notes').value = c.notes || '';
@@ -6367,6 +6483,7 @@
         document.getElementById('client-name').value = '';
         document.getElementById('client-phone').value = '';
         document.getElementById('client-address').value = '';
+        document.getElementById('client-rtn').value = '';
         document.getElementById('client-limit').value = 1000;
         document.getElementById('client-initial-debt').value = 0;
         document.getElementById('client-notes').value = '';
@@ -6383,7 +6500,8 @@
         address: document.getElementById('client-address').value.trim(),
         limit: Number(document.getElementById('client-limit').value) || 0,
         initialDebt: Math.max(0, Number(document.getElementById('client-initial-debt').value) || 0),
-        notes: document.getElementById('client-notes').value.trim()
+        notes: document.getElementById('client-notes').value.trim(),
+        rtn: document.getElementById('client-rtn').value.replace(/\D/g, '')
       };
 
       if (id) {
@@ -7737,6 +7855,174 @@
     // =========================================================================
     // MODALES Y ARRANQUE
     // =========================================================================
+    // =========================================================================
+    // FACTURACIÓN FISCAL (CAI / SAR), ANULACIONES Y LIBRO DE VENTAS
+    // =========================================================================
+    const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+    const pad3 = v => String(v || '').replace(/\D/g, '').padStart(3, '0').slice(-3);
+
+    function fiscalDev() {
+      const d = ((state.fiscal || {}).devs || {})[deviceInfo().id];
+      return d || null;
+    }
+    function fiscalNumber(d, n) {
+      return `${pad3((state.fiscal || {}).est || '000')}-${pad3(d.pe || '001')}-01-${String(n).padStart(8, '0')}`;
+    }
+    function fiscalStatus() {
+      const f = state.fiscal || {}, d = fiscalDev();
+      if (!f.rtn || !d || !d.cai) return { ok: false, msg: 'Falta configurar RTN y CAI (Datos del Negocio → Configuración fiscal)' };
+      const next = Number(d.next) || Number(d.from);
+      if (d.limit && todayISO() > d.limit) return { ok: false, msg: `CAI vencido el ${d.limit}. Solicita uno nuevo al SAR` };
+      if (next > Number(d.to)) return { ok: false, msg: 'Se agotó el rango autorizado de facturas' };
+      const left = Number(d.to) - next + 1;
+      const days = d.limit ? Math.ceil((new Date(d.limit + 'T23:59:59') - new Date()) / 864e5) : 999;
+      const warn = [];
+      if (left <= 50) warn.push(`Quedan ${left} facturas`);
+      if (days <= 30) warn.push(`el CAI vence en ${days} día${days === 1 ? '' : 's'}`);
+      return { ok: true, warn: warn.join(' · '), msg: `Próxima factura: ${fiscalNumber(d, next)}` };
+    }
+
+    // Los precios incluyen ISV; el descuento se reparte proporcional entre las líneas
+    function computeIsv(items, discount) {
+      const lines = items.map(i => {
+        const p = state.products.find(x => x.id === i.id);
+        return { tax: String((p && p.tax) ?? '15'), amt: getCartItemLineTotal(i) };
+      });
+      const sub = lines.reduce((s, l) => s + l.amt, 0) || 1;
+      const k = 1 - (Number(discount) || 0) / sub;
+      const g = { '15': 0, '18': 0, '0': 0 };
+      lines.forEach(l => { g[l.tax in g ? l.tax : '0'] += l.amt * k; });
+      const b15 = r2(g['15'] / 1.15), b18 = r2(g['18'] / 1.18), ex = r2(g['0']);
+      const i15 = r2(g['15'] - b15), i18 = r2(g['18'] - b18);
+      return { b15, i15, b18, i18, ex, isv: r2(i15 + i18) };
+    }
+
+    function refreshFiscalUI() {
+      const sel = document.getElementById('pos-doc-type');
+      if (!sel) return;
+      const st = fiscalStatus();
+      if (!sel.dataset.init) { sel.value = st.ok ? 'factura' : 'ticket'; sel.dataset.init = '1'; }
+      const fac = sel.value === 'factura';
+      document.getElementById('pos-rtn').classList.toggle('hidden', !fac);
+      const box = document.getElementById('pos-fiscal-status');
+      if (!fac) { box.textContent = ''; return; }
+      box.className = 'text-[11px] font-semibold ' + (!st.ok ? 'text-rose-600' : st.warn ? 'text-amber-600' : 'text-emerald-700');
+      box.textContent = st.ok ? st.msg + (st.warn ? ` — Aviso: ${st.warn}` : '') : st.msg;
+    }
+    {
+      const _upt = updatePOSTotals;
+      updatePOSTotals = function () { _upt.apply(this, arguments); refreshFiscalUI(); };
+      const _hpc = handlePOSClientChange;
+      handlePOSClientChange = function () {
+        _hpc.apply(this, arguments);
+        const c = state.clients.find(x => x.id === document.getElementById('pos-client-select').value);
+        const r = document.getElementById('pos-rtn'); if (r) r.value = (c && c.rtn) || '';
+      };
+      const _cc = clearCart;
+      clearCart = function () { _cc.apply(this, arguments); const r = document.getElementById('pos-rtn'); if (r) r.value = ''; refreshFiscalUI(); };
+      const _stm = showTicketModal;
+      showTicketModal = function (data, fresh) { _stm.apply(this, arguments); injectVoidBtn(data); };
+    }
+
+    function openFiscalModal() {
+      const f = state.fiscal || {}, d = fiscalDev() || {};
+      const set = (k, v) => { document.getElementById('fis-' + k).value = v ?? ''; };
+      set('rtn', f.rtn); set('razon', f.razon || state.businessName); set('est', f.est || '000');
+      set('pe', d.pe || '001'); set('cai', d.cai); set('from', d.from); set('to', d.to); set('limit', d.limit); set('next', d.next);
+      openModal('modal-fiscal');
+    }
+    function saveFiscal(e) {
+      e.preventDefault();
+      const v = k => document.getElementById('fis-' + k).value.trim();
+      const rtn = v('rtn').replace(/\D/g, '');
+      const from = Number(v('from')), to = Number(v('to'));
+      if (rtn.length !== 14) return showToast('El RTN debe tener 14 dígitos', 'error');
+      if (!from || !to || from > to) return showToast('Revisa el rango autorizado', 'error');
+      const next = Number(v('next')) || from;
+      if (next < from || next > to + 1) return showToast('El siguiente número está fuera del rango', 'error');
+      state.fiscal = state.fiscal || {};
+      state.fiscal.devs = state.fiscal.devs || {};
+      Object.assign(state.fiscal, { rtn, razon: v('razon'), est: pad3(v('est')) });
+      state.fiscal.devs[deviceInfo().id] = { pe: pad3(v('pe')), cai: v('cai').toUpperCase(), from, to, limit: v('limit'), next };
+      saveState(); closeModal('modal-fiscal'); refreshFiscalUI();
+      showToast('Configuración fiscal guardada');
+    }
+
+    // ---- Anulación: la venta no se borra; se marca y se revierte solo lo que movió ----
+    function injectVoidBtn(data) {
+      let b = document.getElementById('btn-receipt-void');
+      if (!b) {
+        b = document.createElement('button');
+        b.id = 'btn-receipt-void'; b.type = 'button';
+        b.className = 'w-full py-2.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200';
+        document.getElementById('btn-receipt-done').before(b);
+      }
+      const real = data && data.kind !== 'abono' && !data.void && (state.tickets || []).some(t => t.id === data.id);
+      b.classList.toggle('hidden', !real);
+      b.textContent = 'Anular esta venta (hecha por error)';
+      b.onclick = () => voidTicket(data.id);
+    }
+    function voidTicket(id) {
+      const t = (state.tickets || []).find(x => x.id === id);
+      if (!t || t.void) return;
+      const mv = state.movements.find(m => m.ticketId === t.id || (String(m.concept || '').includes(t.folio) && Number(m.amount) === Number(t.total)));
+      if (!mv) return showToast('No se puede anular: la venta ya pertenece a un período cerrado', 'error');
+      const reason = (prompt(`Motivo de la anulación de ${t.folio}:`) || '').trim();
+      if (!reason) return showToast('Anulación cancelada (falta el motivo)', 'warning');
+      askConfirm('Anular venta', `Se anulará ${t.folio} por ${formatL(t.total)}, se devolverá el inventario y se corregirá la caja${t.method === 'Fiado' ? ' y la deuda del cliente' : ''}. No se puede deshacer.`, () => {
+        (t.items || []).forEach(i => { const p = state.products.find(x => x.id === i.id); if (p) p.stock = (Number(p.stock) || 0) + (Number(i.qty) || 0); });
+        state.movements = state.movements.filter(m => m.id !== mv.id);
+        const cl = state.clients.find(c => c.id === t.clientId);
+        const h = cl && (cl.history || []).find(x => x.type === 'Fiado' && String(x.detail || '').startsWith(t.folio + ':'));
+        if (h) { h.type = 'Anulada'; h.detail = '[ANULADA] ' + h.detail; }
+        t.void = { date: todayISO(), time: nowTime(), by: deviceName(), reason };
+        saveState(); closeModal('modal-receipt'); renderAll();
+        showToast(`Venta ${t.folio} anulada`);
+      });
+    }
+
+    // ---- Libro de ventas ----
+    function libroRows() {
+      const month = document.getElementById('libro-month').value;
+      const tipo = document.getElementById('libro-tipo').value;
+      return (state.tickets || []).filter(t => t.kind !== 'abono' && String(t.date).startsWith(month) &&
+        (!tipo || (tipo === 'factura') === !!t.fiscal)).sort((a, b) => String(a.date + a.time).localeCompare(b.date + b.time));
+    }
+    function renderLibro() {
+      const rows = libroRows();
+      const ok = rows.filter(t => !t.void);
+      const sum = f => r2(ok.reduce((s, t) => s + (t.fiscal ? Number(t.fiscal[f]) || 0 : 0), 0));
+      const fact = ok.filter(t => t.fiscal), tick = ok.filter(t => !t.fiscal);
+      const card = (a, b) => `<div class="bg-slate-50 rounded-xl p-2"><div class="text-slate-500">${a}</div><div class="font-extrabold tabular-nums">${b}</div></div>`;
+      document.getElementById('libro-summary').innerHTML =
+        card(`Facturado (${fact.length})`, formatL(r2(fact.reduce((s, t) => s + t.total, 0)))) +
+        card(`Tickets (${tick.length})`, formatL(r2(tick.reduce((s, t) => s + t.total, 0)))) +
+        card('ISV 15% / 18%', `${formatL(sum('i15'))} / ${formatL(sum('i18'))}`) +
+        card(`Anuladas`, String(rows.length - ok.length));
+      document.getElementById('libro-body').innerHTML = rows.map(t => {
+        const f = t.fiscal;
+        return `<tr class="border-t border-slate-100 ${t.void ? 'text-slate-400 line-through' : ''}"><td class="p-2">${t.date}</td><td class="p-2">${t.folio}</td><td class="p-2">${escapeHtml(t.clientName || '')}</td>
+          <td class="p-2 text-right">${f ? formatL(f.b15 + f.b18) : '-'}</td><td class="p-2 text-right">${f ? formatL(f.isv) : '-'}</td><td class="p-2 text-right">${f ? formatL(f.ex) : '-'}</td>
+          <td class="p-2 text-right font-bold">${formatL(t.total)}</td><td class="p-2 text-center">${t.void ? 'ANULADA' : f ? 'Factura' : 'Ticket'}</td></tr>`;
+      }).join('') || '<tr><td colspan="8" class="p-4 text-center text-slate-400">Sin ventas en este período</td></tr>';
+    }
+    function openLibroModal() {
+      const m = document.getElementById('libro-month');
+      if (!m.value) m.value = todayISO().slice(0, 7);
+      renderLibro(); openModal('modal-libro');
+    }
+    function exportLibro() {
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const head = ['Fecha', 'Tipo', 'Número', 'CAI', 'Cliente', 'RTN cliente', 'Gravado 15%', 'ISV 15%', 'Gravado 18%', 'ISV 18%', 'Exento', 'Total', 'Estado', 'Motivo anulación'];
+      const lines = libroRows().map(t => { const f = t.fiscal || {}; return [t.date, t.fiscal ? 'Factura' : 'Ticket', t.folio, f.cai || '', t.clientName, f.rtnCliente || '',
+        f.b15 ?? '', f.i15 ?? '', f.b18 ?? '', f.i18 ?? '', f.ex ?? '', t.total, t.void ? 'ANULADA' : 'Emitida', t.void ? t.void.reason : ''].map(q).join(','); });
+      const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `libro-ventas-${document.getElementById('libro-month').value}.csv`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
     function openModal(id) {
       if (id === 'modal-backup') {
         photosRetryAt = 0; // abrir Respaldo vuelve a intentar
