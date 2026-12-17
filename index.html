@@ -417,6 +417,14 @@
 
                 <div id="pos-credit-info" class="hidden"></div>
 
+                <div id="pos-split-box" class="hidden rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-sky-900">Pagar solo una parte ahora (L):</span>
+                    <input type="number" id="pos-paid-now" min="0" step="1" placeholder="Pago completo" oninput="updatePOSTotals()" class="w-28 text-right px-2 py-1 bg-white border border-sky-300 rounded-lg text-sm font-bold" />
+                  </div>
+                  <div id="pos-split-info" class="text-[11px] font-bold text-sky-900"></div>
+                </div>
+
                 <!-- Calculadora de efectivo con atajos de billetes de Honduras -->
                 <div id="pos-cash-calculator" class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -4962,7 +4970,9 @@
       if (value === 'clear') {
         input.value = '';
       } else if (value === 'exact') {
-        input.value = total > 0 ? total.toFixed(2) : '0.00';
+        const sp = (document.getElementById('pos-split-box') && !document.getElementById('pos-split-box').classList.contains('hidden')) ? Number(document.getElementById('pos-paid-now').value) : 0;
+        const due = (sp > 0 && sp < total) ? sp : total;
+        input.value = due > 0 ? due.toFixed(2) : '0.00';
       } else {
         input.value = Number(value).toFixed(2);
       }
@@ -5193,6 +5203,24 @@
         }
       }
 
+      const rawPaid = (document.getElementById('pos-paid-now').value || '').trim();
+      let split = null;
+      if (client && method !== 'Fiado' && rawPaid !== '') {
+        const paidNow = r2(Number(rawPaid) || 0);
+        if (paidNow <= 0) {
+          playSound('error');
+          showToast('Escribe cuánto paga ahora (mayor a 0) o elige Crédito', 'error');
+          return;
+        }
+        if (paidNow < total) {
+          split = { paid: paidNow, credit: r2(total - paidNow) };
+          const st2 = getClientStats(client);
+          if (st2.pending + split.credit > client.limit) {
+            showToast(`Aviso: excede el límite de crédito de ${client.name} (${formatL(client.limit)})`, 'warning');
+          }
+        }
+      }
+
       const docSel = document.getElementById('pos-doc-type');
       let fiscalInfo = null;
       if (docSel && docSel.value === 'factura') {
@@ -5226,7 +5254,17 @@
       const folio = fiscalInfo ? fiscalInfo.number : 'T-' + deviceLetter() + String(ticketNum).padStart(4, '0');
       if (fiscalInfo) fiscalDev().next = fiscalInfo.n + 1; else state.ticketCounter = ticketNum + 1;
 
-      state.movements.push({ by: deviceName(),
+      if (split) {
+        const costCredit = r2(totalCost * split.credit / (total || 1));
+        const base = { by: deviceName(), date: dateStr, type: 'Ingreso', category: 'Ventas', ticketId: tkId };
+        state.movements.push({ ...base, id: 'm_' + Date.now(), subtype: 'Venta Contado',
+          concept: `Venta POS ${folio} (${client.name}) - pago parcial`, method, amount: split.paid,
+          cost: r2(totalCost - costCredit), items: JSON.parse(JSON.stringify(cart)) });
+        state.movements.push({ ...base, id: 'm_' + (Date.now() + 1), subtype: 'Venta Fiado',
+          concept: `Venta Fiado ${folio} - ${client.name} (saldo a crédito)`, method: 'Fiado', amount: split.credit,
+          cost: costCredit, items: [] });
+      }
+      if (!split) state.movements.push({ by: deviceName(),
         id: 'm_' + Date.now(),
         date: dateStr,
         type: 'Ingreso',
@@ -5243,14 +5281,14 @@
       });
 
       let clientPendingAfter = null;
-      if (method === 'Fiado' && client) {
+      if ((method === 'Fiado' || split) && client) {
         client.history = client.history || [];
         client.history.push({
           id: 'h_' + Date.now(),
           date: dateStr,
           type: 'Fiado',
           detail: `${folio}: ${itemsSummary}`,
-          amount: total
+          amount: split ? split.credit : total
         });
         clientPendingAfter = getClientStats(client).pending;
       }
@@ -5270,7 +5308,8 @@
         subtotal,
         discount,
         total,
-        received: Number(document.getElementById('pos-cash-received').value) || total,
+        received: Number(document.getElementById('pos-cash-received').value) || (split ? split.paid : total),
+        ...(split ? { paidNow: split.paid, creditAmount: split.credit } : {}),
         clientPendingAfter
       };
 
@@ -5339,7 +5378,7 @@
       row(`Cliente: ${data.clientName}`);
       if (data.fiscal) row(`RTN cliente: ${data.fiscal.rtnCliente || 'Consumidor Final'}`, '', false, true);
       if (data.by) row(`Atendió: ${data.by}`, '', false, true);
-      row(`Pago: ${data.method === 'Fiado' ? 'Crédito' : data.method}`);
+      row(`Pago: ${data.method === 'Fiado' ? 'Crédito' : data.method}${data.creditAmount && data.method !== 'Fiado' ? ' + Crédito' : ''}`);
       sep();
 
       if (isAbono) {
@@ -5368,14 +5407,20 @@
           row('ISV 18%', formatL(f.i18), false, true);
           row('Total ISV', formatL(f.isv), true, true);
         }
-        if (data.method === 'Efectivo') {
-          row('Recibido', formatL(data.received ?? data.total));
-          row('Cambio', formatL(Math.max(0, (data.received ?? data.total) - data.total)));
+        const dueNow = data.paidNow ?? data.total;
+        if (data.creditAmount && data.method !== 'Fiado') {
+          row(`Pagado (${data.method})`, formatL(data.paidNow));
+          row('A crédito', formatL(data.creditAmount), true);
         }
-        if (data.method === 'Fiado' && data.clientPendingAfter != null) {
+        if (data.method === 'Efectivo') {
+          row('Recibido', formatL(data.received ?? dueNow));
+          row('Cambio', formatL(Math.max(0, (data.received ?? dueNow) - dueNow)));
+        }
+        if ((data.method === 'Fiado' || data.creditAmount) && data.clientPendingAfter != null) {
+          const cr = data.method === 'Fiado' ? data.total : data.creditAmount;
           sep();
-          row('Saldo anterior', formatL(Math.max(0, data.clientPendingAfter - data.total)));
-          row('Esta compra', formatL(data.total));
+          row('Saldo anterior', formatL(Math.max(0, data.clientPendingAfter - cr)));
+          row('Esta compra a crédito', formatL(cr));
           row('Nuevo saldo', formatL(data.clientPendingAfter), true);
         }
       }
@@ -8013,6 +8058,39 @@
       return { b15, i15, b18, i18, ex, isv: r2(i15 + i18) };
     }
 
+    // ---- Pago mixto: una parte ahora y el resto a crédito ----
+    function posTotalNow() {
+      const disc = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
+      return Math.max(0, getCartSubtotal() - disc);
+    }
+    function refreshSplitUI() {
+      const box = document.getElementById('pos-split-box');
+      if (!box) return;
+      const method = document.getElementById('pos-payment-method').value;
+      const client = state.clients.find(c => c.id === document.getElementById('pos-client-select').value);
+      const show = method !== 'Fiado' && !!client && cart.length > 0;
+      box.classList.toggle('hidden', !show);
+      if (!show) return;
+      const info = document.getElementById('pos-split-info');
+      const total = posTotalNow();
+      const raw = document.getElementById('pos-paid-now').value;
+      info.className = 'text-[11px] font-bold text-sky-900';
+      if (raw === '') { info.textContent = 'Vacío = paga todo. Escribe cuánto paga y el resto queda a crédito.'; return; }
+      const paid = r2(Number(raw) || 0);
+      if (paid <= 0) { info.className = 'text-[11px] font-bold text-rose-700'; info.textContent = 'Escribe un monto mayor a 0 (o elige Crédito si no paga nada)'; return; }
+      if (paid >= total) { info.textContent = 'Paga el total: no queda nada a crédito'; return; }
+      const credit = r2(total - paid);
+      const debt = getClientStats(client).pending;
+      const limit = Number(client.limit) || 0;
+      const over = debt + credit > limit;
+      if (over) info.className = 'text-[11px] font-bold text-rose-700';
+      info.textContent = `Paga ${formatL(paid)} · A crédito ${formatL(credit)} · Su deuda quedaría en ${formatL(debt + credit)} (límite ${formatL(limit)})`;
+      if (method === 'Efectivo') {
+        const received = Number(document.getElementById('pos-cash-received').value) || 0;
+        document.getElementById('pos-change-due').textContent = formatL(Math.max(0, received - paid));
+      }
+    }
+
     function refreshFiscalUI() {
       const sel = document.getElementById('pos-doc-type');
       if (!sel) return;
@@ -8027,7 +8105,7 @@
     }
     {
       const _upt = updatePOSTotals;
-      updatePOSTotals = function () { _upt.apply(this, arguments); refreshFiscalUI(); };
+      updatePOSTotals = function () { _upt.apply(this, arguments); refreshSplitUI(); refreshFiscalUI(); };
       const _hpc = handlePOSClientChange;
       handlePOSClientChange = function () {
         _hpc.apply(this, arguments);
@@ -8035,7 +8113,7 @@
         const r = document.getElementById('pos-rtn'); if (r) r.value = (c && c.rtn) || '';
       };
       const _cc = clearCart;
-      clearCart = function () { _cc.apply(this, arguments); const r = document.getElementById('pos-rtn'); if (r) r.value = ''; refreshFiscalUI(); };
+      clearCart = function () { _cc.apply(this, arguments); const r = document.getElementById('pos-rtn'); if (r) r.value = ''; const pn = document.getElementById('pos-paid-now'); if (pn) pn.value = ''; refreshSplitUI(); refreshFiscalUI(); };
       const _stm = showTicketModal;
       showTicketModal = function (data, fresh) { _stm.apply(this, arguments); injectVoidBtn(data); };
     }
@@ -8085,9 +8163,9 @@
       if (!mv) return showToast('No se puede anular: la venta ya pertenece a un período cerrado', 'error');
       const reason = (prompt(`Motivo de la anulación de ${t.folio}:`) || '').trim();
       if (!reason) return showToast('Anulación cancelada (falta el motivo)', 'warning');
-      askConfirm('Anular venta', `Se anulará ${t.folio} por ${formatL(t.total)}, se devolverá el inventario y se corregirá la caja${t.method === 'Fiado' ? ' y la deuda del cliente' : ''}. No se puede deshacer.`, () => {
+      askConfirm('Anular venta', `Se anulará ${t.folio} por ${formatL(t.total)}, se devolverá el inventario y se corregirá la caja${t.method === 'Fiado' || t.creditAmount ? ' y la deuda del cliente' : ''}. No se puede deshacer.`, () => {
         (t.items || []).forEach(i => { const p = state.products.find(x => x.id === i.id); if (p) p.stock = (Number(p.stock) || 0) + (Number(i.qty) || 0); });
-        state.movements = state.movements.filter(m => m.id !== mv.id);
+        state.movements = state.movements.filter(m => m.id !== mv.id && m.ticketId !== t.id);
         const cl = state.clients.find(c => c.id === t.clientId);
         const h = cl && (cl.history || []).find(x => x.type === 'Fiado' && String(x.detail || '').startsWith(t.folio + ':'));
         if (h) { h.type = 'Anulada'; h.detail = '[ANULADA] ' + h.detail; }
