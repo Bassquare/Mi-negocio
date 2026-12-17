@@ -425,6 +425,17 @@
                   <div id="pos-split-info" class="text-[11px] font-bold text-sky-900"></div>
                 </div>
 
+                <div id="pos-points-box" class="hidden rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-violet-900">Usar puntos:</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="usePointsMax()" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[11px] font-bold">Máx.</button>
+                      <input type="number" id="pos-points-use" min="0" step="1" placeholder="0" oninput="updatePOSTotals()" class="w-20 text-right px-2 py-1 bg-white border border-violet-300 rounded-lg text-sm font-bold" />
+                    </div>
+                  </div>
+                  <div id="pos-points-info" class="text-[11px] font-bold text-violet-900"></div>
+                </div>
+
                 <!-- Calculadora de efectivo con atajos de billetes de Honduras -->
                 <div id="pos-cash-calculator" class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -1567,6 +1578,28 @@
     </div>
   </div>
 
+  <!-- Modal Puntos de Lealtad -->
+  <div id="modal-loyalty" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between"><h3 class="font-extrabold text-lg text-slate-900">Puntos de Lealtad</h3><button onclick="closeModal('modal-loyalty')" class="text-slate-400">✕</button></div>
+      <form onsubmit="saveLoyalty(event)" class="space-y-2.5">
+        <label class="flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" id="lo-on" class="w-4 h-4" /> Programa de puntos activo</label>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Se gana (% de lo pagado)</label><input id="lo-earn" type="number" step="0.1" min="0" max="100" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Valor de 1 punto (L)</label><input id="lo-value" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Mínimo para canjear (L)</label><input id="lo-min" type="number" step="1" min="0" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Máx. pagable con puntos (%)</label><input id="lo-max" type="number" step="1" min="1" max="100" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+        </div>
+        <p class="text-[11px] text-slate-500">Los puntos se ganan sobre lo que el cliente realmente paga. En compras a crédito se ganan al abonar. El consumidor final no acumula.</p>
+        <button type="submit" class="w-full py-3 rounded-xl text-sm font-extrabold bg-violet-600 text-white">Guardar</button>
+      </form>
+      <div>
+        <div class="text-xs font-bold text-slate-600 mb-1">Clientes con puntos</div>
+        <div id="lo-list" class="space-y-1 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Configuración Fiscal -->
   <div id="modal-fiscal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
@@ -2052,6 +2085,7 @@
         accounting: parsed.accounting || null,
         ticketInfo: parsed.ticketInfo || {},
         fiscal: parsed.fiscal || {},
+        loyalty: parsed.loyalty || {},
         devices: parsed.devices || {},
         lastPush: parsed.lastPush || {}   // última subida de cada equipo
       };
@@ -2347,7 +2381,7 @@
     const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const isPlainObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
     // Listas cuyos elementos se identifican por "id" y se fusionan uno por uno
-    const MERGE_ID_LISTS = /^(products|clients|suppliers|movements|cashCounts|tickets|savedTickets|closedPeriods)$|^(clients|suppliers)\.\*\.history$/;
+    const MERGE_ID_LISTS = /^(products|clients|suppliers|movements|cashCounts|tickets|savedTickets|closedPeriods)$|^(clients|suppliers)\.\*\.history$|^clients\.\*\.loyalty$/;
 
     function merge3(base, local, cloud, path) {
       // El inventario se calcula por diferencias, aunque los dos equipos hayan llegado al mismo número
@@ -3676,7 +3710,8 @@
 
     // Accesos que abren una ventana (no una vista)
     const NAV_ACTIONS = [
-      { id: 'libro', label: 'Libro de Ventas', icon: 'book-open-check', action: 'openLibroModal()' }
+      { id: 'libro', label: 'Libro de Ventas', icon: 'book-open-check', action: 'openLibroModal()' },
+      { id: 'puntos', label: 'Puntos de Lealtad', icon: 'gift', action: 'openLoyaltyModal()' }
     ];
 
     function initNavigation() {
@@ -4965,7 +5000,7 @@
 
       const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount')?.value) || 0);
-      const total = Math.max(0, subtotal - discount);
+      const total = Math.max(0, subtotal - discount - posPointsValue());
 
       if (value === 'clear') {
         input.value = '';
@@ -5028,7 +5063,7 @@
     function updatePOSTotals() {
       const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
-      const total = Math.max(0, subtotal - discount);
+      const total = Math.max(0, subtotal - discount - posPointsValue());
 
       document.getElementById('pos-subtotal').textContent = formatL(subtotal);
       document.getElementById('pos-total').textContent = formatL(total);
@@ -5192,7 +5227,14 @@
 
       const subtotal = getCartSubtotal();
       const discount = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
-      const total = Math.max(0, subtotal - discount);
+      const ptsPlan = posPointsPlan();
+      if (ptsPlan.err) {
+        playSound('error');
+        showToast(ptsPlan.err, 'error');
+        return;
+      }
+      const pointsDiscount = ptsPlan.value;
+      const total = Math.max(0, subtotal - discount - pointsDiscount);
       const totalCost = cart.reduce((sum, i) => sum + (i.cost * i.qty), 0);
       const client = state.clients.find(c => c.id === clientId);
 
@@ -5235,7 +5277,7 @@
         const n = Number(d.next) || Number(d.from);
         fiscalInfo = { number: fiscalNumber(d, n), n, cai: d.cai, from: fiscalNumber(d, d.from), to: fiscalNumber(d, d.to),
           limit: d.limit, rtnEmisor: state.fiscal.rtn, razon: state.fiscal.razon || state.businessName,
-          rtnCliente: rtn, ...computeIsv(cart, discount) };
+          rtnCliente: rtn, ...computeIsv(cart, discount + pointsDiscount) };
       }
 
       cart.forEach(item => {
@@ -5293,6 +5335,17 @@
         clientPendingAfter = getClientStats(client).pending;
       }
 
+      let pointsEarned = 0, pointsBalanceAfter = null;
+      if (client && loy().on) {
+        const L = loy();
+        client.loyalty = client.loyalty || [];
+        if (ptsPlan.pts > 0) client.loyalty.push({ id: 'p_' + Date.now() + 'u', date: dateStr, kind: 'canje', pts: -ptsPlan.pts, ref: tkId, detail: `Canje en ${folio}` });
+        const paidAmt = method === 'Fiado' ? 0 : (split ? split.paid : total);
+        pointsEarned = r2(paidAmt * L.earnPct / 100 / L.pointValue);
+        if (pointsEarned > 0) client.loyalty.push({ id: 'p_' + Date.now() + 'g', date: dateStr, kind: 'gana', pts: pointsEarned, ref: tkId, detail: `Compra ${folio}` });
+        pointsBalanceAfter = ptsBalance(client);
+      }
+
       const ticketObj = {
         id: tkId,
         by: deviceName(),
@@ -5310,6 +5363,7 @@
         total,
         received: Number(document.getElementById('pos-cash-received').value) || (split ? split.paid : total),
         ...(split ? { paidNow: split.paid, creditAmount: split.credit } : {}),
+        ...((ptsPlan.pts > 0 || pointsEarned > 0) ? { pointsUsed: ptsPlan.pts, pointsDiscount, pointsEarned, pointsBalanceAfter } : {}),
         clientPendingAfter
       };
 
@@ -5396,6 +5450,7 @@
         sep();
         row('Subtotal', formatL(data.subtotal));
         if (data.discount > 0) row('Descuento', `-${formatL(data.discount)}`);
+        if (data.pointsDiscount > 0) row(`Puntos canjeados (${data.pointsUsed})`, `-${formatL(data.pointsDiscount)}`);
         row('TOTAL', formatL(data.total), true);
         if (data.fiscal) {
           const f = data.fiscal;
@@ -5422,6 +5477,12 @@
           row('Saldo anterior', formatL(Math.max(0, data.clientPendingAfter - cr)));
           row('Esta compra a crédito', formatL(cr));
           row('Nuevo saldo', formatL(data.clientPendingAfter), true);
+        }
+        if (data.pointsBalanceAfter != null && (data.pointsEarned || data.pointsUsed)) {
+          sep();
+          if (data.pointsUsed) row('Puntos usados', String(data.pointsUsed), false, true);
+          if (data.pointsEarned) row('Puntos ganados', String(data.pointsEarned), false, true);
+          row('Saldo de puntos', String(data.pointsBalanceAfter), true, true);
         }
       }
       if (data.fiscal && !isAbono) {
@@ -6557,7 +6618,7 @@
         return `
           <div class="bg-white rounded-2xl border ${open ? 'border-amber-500' : 'border-slate-200/80'} shadow-sm overflow-hidden">
             <button type="button" onclick="toggleClientRow('${c.id}')" aria-expanded="${open}" class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left">
-              <span class="font-extrabold text-sm text-slate-900 truncate">${c.name}</span>
+              <span class="font-extrabold text-sm text-slate-900 truncate">${c.name}${ptsBadge(c)}</span>
               <span class="flex items-center gap-2 shrink-0">
                 <span class="font-extrabold text-sm tabular-nums ${debt ? 'text-orange-600' : 'text-emerald-700'}">${debt ? formatL(st.pending) : 'Al día'}</span>
                 <i data-lucide="${open ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
@@ -6584,6 +6645,7 @@
         <div class="px-4 pb-4 pt-3 border-t border-slate-100 space-y-3">
           <div class="text-xs text-slate-500">
             <span class="block">${c.phone || 'Sin teléfono'}${c.address ? ` • ${c.address}` : ''}</span>
+            ${ptsDetail(c)}
             ${c.notes ? `<span class="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded mt-1 inline-block">${c.notes}</span>` : ''}
           </div>
 
@@ -6737,6 +6799,10 @@
         amount,
         receipt: { time: nowTime(), method, before, after: Math.max(0, before - amount) }
       });
+      if (loy().on) {
+        const L = loy(), g = r2(amount * L.earnPct / 100 / L.pointValue);
+        if (g > 0) { client.loyalty = client.loyalty || []; client.loyalty.push({ id: 'p_' + Date.now() + 'a', date: dateStr, kind: 'gana', pts: g, ref: historyId, detail: 'Abono de crédito' }); }
+      }
 
       state.movements.push({ by: deviceName(),
         id: 'm_' + Date.now(),
@@ -8058,10 +8124,67 @@
       return { b15, i15, b18, i18, ex, isv: r2(i15 + i18) };
     }
 
+    // ---- Puntos de lealtad ----
+    function loy() { return Object.assign({ on: true, earnPct: 1, pointValue: 1, minRedeem: 10, maxPct: 70 }, state.loyalty || {}); }
+    function ptsBalance(c) { return r2(((c && c.loyalty) || []).reduce((s, e) => s + (Number(e.pts) || 0), 0)); }
+    function ptsBadge(c) {
+      const b = ptsBalance(c);
+      return loy().on && b > 0 ? ` <span class="ml-1 text-[10px] font-bold text-violet-700 bg-violet-100 px-1.5 py-0.5 rounded-full">★ ${b} pts</span>` : '';
+    }
+    function ptsDetail(c) {
+      const b = ptsBalance(c), L = loy();
+      return L.on && b > 0 ? `<span class="block mt-1 text-[11px] font-bold text-violet-700">Puntos: ${b} (valen ${formatL(b * L.pointValue)})</span>` : '';
+    }
+    function posPointsPlan() {
+      const L = loy(), out = { pts: 0, value: 0, bal: 0, max: 0, err: '' };
+      const client = state.clients.find(c => c.id === document.getElementById('pos-client-select').value);
+      if (!L.on || !client) return out;
+      out.bal = ptsBalance(client);
+      const base = Math.max(0, getCartSubtotal() - (Math.max(0, Number(document.getElementById('pos-discount').value) || 0)));
+      out.max = Math.max(0, Math.floor(Math.min(out.bal, base * L.maxPct / 100 / L.pointValue) * 100) / 100);
+      const raw = document.getElementById('pos-points-use').value;
+      if (raw === '') return out;
+      const want = r2(Number(raw) || 0);
+      if (want <= 0) out.err = 'Escribe cuántos puntos usar';
+      else if (want * L.pointValue < L.minRedeem) out.err = `El mínimo para canjear es ${formatL(L.minRedeem)}`;
+      else if (want > out.bal) out.err = `El cliente solo tiene ${out.bal} puntos`;
+      else if (want > out.max) out.err = `Máximo ${out.max} puntos (${L.maxPct}% de la compra)`;
+      else { out.pts = want; out.value = r2(want * L.pointValue); }
+      return out;
+    }
+    function posPointsValue() { return posPointsPlan().value; }
+    function usePointsMax() {
+      const pl = posPointsPlan();
+      const L = loy();
+      document.getElementById('pos-points-use').value = pl.max * L.pointValue >= L.minRedeem ? pl.max : '';
+      if (!document.getElementById('pos-points-use').value) showToast(`Aún no alcanza el mínimo de canje (${formatL(L.minRedeem)})`, 'warning');
+      updatePOSTotals();
+    }
+    function refreshPointsUI() {
+      const box = document.getElementById('pos-points-box');
+      if (!box) return;
+      const L = loy();
+      const client = state.clients.find(c => c.id === document.getElementById('pos-client-select').value);
+      const show = L.on && !!client && cart.length > 0;
+      box.classList.toggle('hidden', !show);
+      if (!show) return;
+      const pl = posPointsPlan(), info = document.getElementById('pos-points-info');
+      const total = posTotalNow();
+      const method = document.getElementById('pos-payment-method').value;
+      const rawPaid = Number(document.getElementById('pos-paid-now').value) || 0;
+      const paidAmt = method === 'Fiado' ? 0 : (rawPaid > 0 && rawPaid < total ? rawPaid : total);
+      const earn = r2(paidAmt * L.earnPct / 100 / L.pointValue);
+      info.className = 'text-[11px] font-bold ' + (pl.err ? 'text-rose-700' : 'text-violet-900');
+      info.textContent = pl.err ? pl.err :
+        `Tiene ${pl.bal} pts (${formatL(pl.bal * L.pointValue)})` +
+        (pl.value > 0 ? ` · Descuento por puntos: -${formatL(pl.value)}` : '') +
+        (earn > 0 ? ` · Esta compra gana ${earn} pts` : '');
+    }
+
     // ---- Pago mixto: una parte ahora y el resto a crédito ----
     function posTotalNow() {
       const disc = Math.max(0, Number(document.getElementById('pos-discount').value) || 0);
-      return Math.max(0, getCartSubtotal() - disc);
+      return Math.max(0, getCartSubtotal() - disc - posPointsValue());
     }
     function refreshSplitUI() {
       const box = document.getElementById('pos-split-box');
@@ -8091,6 +8214,27 @@
       }
     }
 
+    function openLoyaltyModal() {
+      const L = loy();
+      document.getElementById('lo-on').checked = !!L.on;
+      document.getElementById('lo-earn').value = L.earnPct;
+      document.getElementById('lo-value').value = L.pointValue;
+      document.getElementById('lo-min').value = L.minRedeem;
+      document.getElementById('lo-max').value = L.maxPct;
+      const rows = state.clients.map(c => ({ c, b: ptsBalance(c) })).filter(x => x.b > 0).sort((a, b) => b.b - a.b).slice(0, 15);
+      document.getElementById('lo-list').innerHTML = rows.map(x => `<div class="flex justify-between bg-slate-50 rounded-lg px-3 py-1.5"><span class="font-semibold truncate">${escapeHtml(x.c.name)}</span><span class="font-extrabold text-violet-700">${x.b} pts</span></div>`).join('') || '<div class="text-slate-400">Aún no hay clientes con puntos</div>';
+      openModal('modal-loyalty');
+    }
+    function saveLoyalty(e) {
+      e.preventDefault();
+      const g = id => Number(document.getElementById(id).value);
+      const cfg = { on: document.getElementById('lo-on').checked, earnPct: g('lo-earn'), pointValue: g('lo-value'), minRedeem: g('lo-min'), maxPct: g('lo-max') };
+      if (!(cfg.pointValue > 0) || cfg.earnPct < 0 || cfg.earnPct > 100 || cfg.minRedeem < 0 || cfg.maxPct < 1 || cfg.maxPct > 100) return showToast('Revisa los valores', 'error');
+      state.loyalty = cfg;
+      saveState(); closeModal('modal-loyalty'); updatePOSTotals(); renderAll();
+      showToast('Puntos de lealtad guardados');
+    }
+
     function refreshFiscalUI() {
       const sel = document.getElementById('pos-doc-type');
       if (!sel) return;
@@ -8105,15 +8249,16 @@
     }
     {
       const _upt = updatePOSTotals;
-      updatePOSTotals = function () { _upt.apply(this, arguments); refreshSplitUI(); refreshFiscalUI(); };
+      updatePOSTotals = function () { _upt.apply(this, arguments); refreshSplitUI(); refreshPointsUI(); refreshFiscalUI(); };
       const _hpc = handlePOSClientChange;
       handlePOSClientChange = function () {
         _hpc.apply(this, arguments);
+        const pu0 = document.getElementById('pos-points-use'); if (pu0) pu0.value = '';
         const c = state.clients.find(x => x.id === document.getElementById('pos-client-select').value);
         const r = document.getElementById('pos-rtn'); if (r) r.value = (c && c.rtn) || '';
       };
       const _cc = clearCart;
-      clearCart = function () { _cc.apply(this, arguments); const r = document.getElementById('pos-rtn'); if (r) r.value = ''; const pn = document.getElementById('pos-paid-now'); if (pn) pn.value = ''; refreshSplitUI(); refreshFiscalUI(); };
+      clearCart = function () { _cc.apply(this, arguments); const r = document.getElementById('pos-rtn'); if (r) r.value = ''; const pn = document.getElementById('pos-paid-now'); if (pn) pn.value = ''; const pu = document.getElementById('pos-points-use'); if (pu) pu.value = ''; refreshSplitUI(); refreshFiscalUI(); };
       const _stm = showTicketModal;
       showTicketModal = function (data, fresh) { _stm.apply(this, arguments); injectVoidBtn(data); };
     }
@@ -8169,6 +8314,11 @@
         const cl = state.clients.find(c => c.id === t.clientId);
         const h = cl && (cl.history || []).find(x => x.type === 'Fiado' && String(x.detail || '').startsWith(t.folio + ':'));
         if (h) { h.type = 'Anulada'; h.detail = '[ANULADA] ' + h.detail; }
+        if (cl && (t.pointsUsed || t.pointsEarned)) {
+          cl.loyalty = cl.loyalty || [];
+          if (t.pointsEarned) cl.loyalty.push({ id: 'p_' + Date.now() + 'x', date: todayISO(), kind: 'anula', pts: -t.pointsEarned, ref: t.id, detail: `Anulación ${t.folio}` });
+          if (t.pointsUsed) cl.loyalty.push({ id: 'p_' + Date.now() + 'y', date: todayISO(), kind: 'anula', pts: t.pointsUsed, ref: t.id, detail: `Anulación ${t.folio}` });
+        }
         t.void = { date: todayISO(), time: nowTime(), by: deviceName(), reason };
         saveState(); closeModal('modal-receipt'); renderAll();
         showToast(`Venta ${t.folio} anulada`);
