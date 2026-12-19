@@ -3012,7 +3012,11 @@
         return;
       }
       list.innerHTML = devs.map(([id, d]) => {
-        const mine = (state.tickets || []).filter(t => t.date === today && new RegExp('^T-' + d.letter + '\\d').test(t.folio || ''));
+        const fdev = ((state.fiscal || {}).devs || {})[id];
+        const belongs = t => t.deviceId ? t.deviceId === id
+          : t.fiscal ? !!fdev && String(t.folio).split('-')[1] === fdev.pe
+          : new RegExp('^T-' + d.letter + '\\d').test(t.folio || '');
+        const mine = (state.tickets || []).filter(t => t.date === today && !t.void && belongs(t));
         const total = mine.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
         return `
           <div class="flex items-center justify-between gap-2 text-xs bg-slate-50 rounded-lg px-2.5 py-2">
@@ -5396,6 +5400,7 @@
       const ticketObj = {
         id: tkId,
         by: deviceName(),
+        deviceId: deviceInfo().id,
         folio,
         ...(fiscalInfo ? { fiscal: fiscalInfo } : {}),
         date: dateStr,
