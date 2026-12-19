@@ -436,6 +436,11 @@
                   <div id="pos-points-info" class="text-[11px] font-bold text-violet-900"></div>
                 </div>
 
+                <div class="space-y-1">
+                  <input type="text" id="pos-note" maxlength="140" placeholder="Nota de la venta (opcional)" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+                  <label class="flex items-center gap-1.5 text-[11px] text-slate-500"><input type="checkbox" id="pos-note-print" class="w-3.5 h-3.5" /> Imprimir la nota en el comprobante</label>
+                </div>
+
                 <!-- Calculadora de efectivo con atajos de billetes de Honduras -->
                 <div id="pos-cash-calculator" class="bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -1578,6 +1583,45 @@
     </div>
   </div>
 
+  <!-- Modal Lista de Compras -->
+  <div id="modal-shopping" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl max-h-[92vh] flex flex-col gap-3">
+      <div class="flex items-center justify-between"><h3 class="font-extrabold text-lg text-slate-900">Lista de Compras</h3><button onclick="closeModal('modal-shopping')" class="text-slate-400">✕</button></div>
+      <form onsubmit="shopSubmit(event)" class="grid grid-cols-5 gap-2">
+        <input id="shop-name" list="shop-products" required placeholder="Producto" class="col-span-3 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        <input id="shop-qty" type="number" min="1" step="1" value="1" class="col-span-1 px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-center" />
+        <button type="submit" class="col-span-1 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">+</button>
+        <input id="shop-note" placeholder="Nota (opcional)" class="col-span-5 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+        <datalist id="shop-products"></datalist>
+      </form>
+      <div class="grid grid-cols-3 gap-2 text-[11px] font-bold">
+        <button onclick="shopAddLow()" class="py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">Agregar stock bajo</button>
+        <button onclick="shopShare()" class="py-2 rounded-xl bg-emerald-600 text-white">Enviar WhatsApp</button>
+        <button onclick="shopClearDone()" class="py-2 rounded-xl bg-slate-100 text-slate-600">Limpiar comprados</button>
+      </div>
+      <div id="shop-list" class="overflow-y-auto flex-1 space-y-1.5"></div>
+    </div>
+  </div>
+
+  <!-- Modal Compras del Cliente -->
+  <div id="modal-cpurchases" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl max-h-[92vh] flex flex-col gap-3">
+      <div class="flex items-center justify-between"><h3 id="cp-title" class="font-extrabold text-lg text-slate-900">Compras</h3><button onclick="closeModal('modal-cpurchases')" class="text-slate-400">✕</button></div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="cp-period" onchange="renderClientPurchases()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+          <option value="30">Últimos 30 días</option><option value="month">Este mes</option><option value="90">Últimos 3 meses</option>
+          <option value="365">Últimos 12 meses</option><option value="all">Todo</option><option value="custom">Fechas…</option>
+        </select>
+        <input id="cp-search" oninput="renderClientPurchases()" placeholder="Buscar producto" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        <input id="cp-from" type="date" onchange="renderClientPurchases()" class="hidden px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+        <input id="cp-to" type="date" onchange="renderClientPurchases()" class="hidden px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+      </div>
+      <div id="cp-summary" class="grid grid-cols-2 gap-2 text-xs"></div>
+      <div id="cp-list" class="overflow-y-auto flex-1 space-y-1 text-xs"></div>
+      <p class="text-[10px] text-slate-400">Los montos por producto son antes de descuentos.</p>
+    </div>
+  </div>
+
   <!-- Modal Puntos de Lealtad -->
   <div id="modal-loyalty" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
@@ -2086,6 +2130,8 @@
         ticketInfo: parsed.ticketInfo || {},
         fiscal: parsed.fiscal || {},
         loyalty: parsed.loyalty || {},
+        shopping: parsed.shopping || [],
+        salesArchive: parsed.salesArchive || [],
         devices: parsed.devices || {},
         lastPush: parsed.lastPush || {}   // última subida de cada equipo
       };
@@ -2381,7 +2427,7 @@
     const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const isPlainObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
     // Listas cuyos elementos se identifican por "id" y se fusionan uno por uno
-    const MERGE_ID_LISTS = /^(products|clients|suppliers|movements|cashCounts|tickets|savedTickets|closedPeriods)$|^(clients|suppliers)\.\*\.history$|^clients\.\*\.loyalty$/;
+    const MERGE_ID_LISTS = /^(products|clients|suppliers|movements|cashCounts|tickets|savedTickets|closedPeriods|shopping|salesArchive)$|^(clients|suppliers)\.\*\.history$|^clients\.\*\.loyalty$/;
 
     function merge3(base, local, cloud, path) {
       // El inventario se calcula por diferencias, aunque los dos equipos hayan llegado al mismo número
@@ -3711,7 +3757,8 @@
     // Accesos que abren una ventana (no una vista)
     const NAV_ACTIONS = [
       { id: 'libro', label: 'Libro de Ventas', icon: 'book-open-check', action: 'openLibroModal()' },
-      { id: 'puntos', label: 'Puntos de Lealtad', icon: 'gift', action: 'openLoyaltyModal()' }
+      { id: 'puntos', label: 'Puntos de Lealtad', icon: 'gift', action: 'openLoyaltyModal()' },
+      { id: 'compras', label: 'Lista de Compras', icon: 'shopping-basket', action: 'openShoppingModal()' }
     ];
 
     function initNavigation() {
@@ -5363,6 +5410,7 @@
         total,
         received: Number(document.getElementById('pos-cash-received').value) || (split ? split.paid : total),
         ...(split ? { paidNow: split.paid, creditAmount: split.credit } : {}),
+        ...(((document.getElementById('pos-note').value || '').trim()) ? { note: document.getElementById('pos-note').value.trim(), notePrint: document.getElementById('pos-note-print').checked } : {}),
         ...((ptsPlan.pts > 0 || pointsEarned > 0) ? { pointsUsed: ptsPlan.pts, pointsDiscount, pointsEarned, pointsBalanceAfter } : {}),
         clientPendingAfter
       };
@@ -5485,6 +5533,7 @@
           row('Saldo de puntos', String(data.pointsBalanceAfter), true, true);
         }
       }
+      if (data.note && data.notePrint) { sep(); row(`Nota: ${data.note}`); }
       if (data.fiscal && !isAbono) {
         const f = data.fiscal;
         sep();
@@ -5675,6 +5724,7 @@
               <div class="min-w-0">
                 <div class="font-extrabold text-slate-900">${t.folio}${t.void ? ' <span class="text-rose-600 text-[10px] font-bold">ANULADO</span>' : ''} <span class="text-slate-400 font-normal">• ${t.date}</span></div>
                 <div class="text-slate-600 truncate">${t.clientName} (${t.method})${t.by ? ' • ' + escapeHtml(t.by) : ''}</div>
+                ${t.note ? `<div class="text-[11px] italic text-slate-500 truncate">📝 ${escapeHtml(t.note)}</div>` : ''}
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="font-extrabold tabular-nums text-slate-900">${formatL(t.total)}</span>
@@ -6005,6 +6055,9 @@
             <td class="py-3 px-3 text-right tabular-nums font-semibold text-slate-700">${formatL(p.stock * p.cost)}</td>
             <td class="py-3 px-4 text-right">
               <div class="inline-flex items-center gap-1">
+                <button onclick="shopAdd('${p.id}')" title="Agregar a la lista de compras" class="p-1.5 text-slate-500 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition">
+                  <i data-lucide="shopping-basket" class="w-4 h-4"></i>
+                </button>
                 <button onclick="openProductModal('${p.id}')" title="Editar" class="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
@@ -6646,6 +6699,7 @@
           <div class="text-xs text-slate-500">
             <span class="block">${c.phone || 'Sin teléfono'}${c.address ? ` • ${c.address}` : ''}</span>
             ${ptsDetail(c)}
+            <button type="button" onclick="openClientPurchases('${c.id}')" class="mt-2 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Ver compras</button>
             ${c.notes ? `<span class="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded mt-1 inline-block">${c.notes}</span>` : ''}
           </div>
 
@@ -7966,6 +8020,17 @@
         s.history = [];
       });
 
+      // Guarda un resumen de las compras por cliente antes de vaciar los tickets
+      state.salesArchive = state.salesArchive || [];
+      (state.tickets || []).forEach(t => {
+        if (t.void || t.kind === 'abono' || !t.clientId) return;
+        state.salesArchive.push({ id: t.id, d: t.date, c: t.clientId, t: Number(t.total) || 0,
+          i: (t.items || []).map(i => [i.id, i.name, Number(i.qty) || 0, r2(getCartItemLineTotal(i))]) });
+      });
+      const cut = new Date(); cut.setMonth(cut.getMonth() - 24);
+      const cutISO = cut.toLocaleDateString('en-CA');
+      state.salesArchive = state.salesArchive.filter(a => a.d >= cutISO);
+
       state.movements = [];
       state.cashCounts = [];
       state.tickets = [];
@@ -8124,6 +8189,106 @@
       return { b15, i15, b18, i18, ex, isv: r2(i15 + i18) };
     }
 
+    // ---- Lista de compras ----
+    function shopPending(prodId) { return (state.shopping || []).some(x => !x.done && x.prodId === prodId); }
+    function pushShop(o) {
+      state.shopping = state.shopping || [];
+      state.shopping.push({ id: 'sl_' + Date.now() + Math.random().toString(36).slice(2, 6), name: o.name, prodId: o.prodId || '', qty: o.qty || 1, note: o.note || '', done: false, date: todayISO() });
+    }
+    function suggestedQty(p) { return Math.max(1, Math.ceil((Number(p.minStock) || 0) * 2 - (Number(p.stock) || 0))); }
+    function shopAdd(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      if (!p) return;
+      if (shopPending(p.id)) return showToast('Ya está en la lista de compras', 'warning');
+      pushShop({ name: p.name, prodId: p.id, qty: p.stock <= p.minStock ? suggestedQty(p) : 1 });
+      saveState(); showToast(`"${p.name}" agregado a la lista de compras`);
+    }
+    function shopAddLow() {
+      let n = 0;
+      state.products.filter(p => p.stock <= p.minStock && !shopPending(p.id)).forEach(p => { pushShop({ name: p.name, prodId: p.id, qty: suggestedQty(p), note: 'Stock bajo' }); n++; });
+      saveState(); renderShopping();
+      showToast(n ? `${n} producto${n === 1 ? '' : 's'} agregado${n === 1 ? '' : 's'}` : 'No hay productos con stock bajo pendientes', n ? undefined : 'warning');
+    }
+    function shopSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('shop-name').value.trim();
+      if (!name) return;
+      const prod = state.products.find(p => normalizeSearch(p.name) === normalizeSearch(name));
+      pushShop({ name: prod ? prod.name : name, prodId: prod ? prod.id : '', qty: Math.max(1, Number(document.getElementById('shop-qty').value) || 1), note: document.getElementById('shop-note').value.trim() });
+      ['shop-name', 'shop-note'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('shop-qty').value = 1;
+      saveState(); renderShopping();
+    }
+    function shopToggle(id) { const it = (state.shopping || []).find(x => x.id === id); if (it) { it.done = !it.done; saveState(); renderShopping(); } }
+    function shopDel(id) { state.shopping = (state.shopping || []).filter(x => x.id !== id); saveState(); renderShopping(); }
+    function shopClearDone() { state.shopping = (state.shopping || []).filter(x => !x.done); saveState(); renderShopping(); }
+    function shopShare() {
+      const pend = (state.shopping || []).filter(x => !x.done);
+      if (!pend.length) return showToast('No hay nada pendiente en la lista', 'warning');
+      const txt = `🛒 *Lista de compras* - ${state.businessName || 'Mi negocio'}\n` + pend.map(x => `• ${x.name} x${x.qty}${x.note ? ` (${x.note})` : ''}`).join('\n');
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    }
+    function renderShopping() {
+      const all = state.shopping || [];
+      const row = x => `<div class="flex items-center gap-2 p-2.5 rounded-xl border ${x.done ? 'bg-slate-50 border-slate-100 text-slate-400' : 'bg-white border-slate-200'}">
+        <input type="checkbox" ${x.done ? 'checked' : ''} onchange="shopToggle('${x.id}')" class="w-4 h-4 shrink-0" />
+        <div class="min-w-0 flex-1 text-sm ${x.done ? 'line-through' : 'font-semibold text-slate-800'}">${escapeHtml(x.name)} <span class="font-extrabold">x${x.qty}</span>${x.note ? `<div class="text-[11px] font-normal text-slate-500">${escapeHtml(x.note)}</div>` : ''}</div>
+        <button onclick="shopDel('${x.id}')" class="text-slate-400 hover:text-rose-600 px-1">✕</button></div>`;
+      const pend = all.filter(x => !x.done), done = all.filter(x => x.done);
+      document.getElementById('shop-list').innerHTML =
+        (pend.map(row).join('') || '<div class="text-center text-slate-400 text-sm py-6">Lista vacía. Agrega lo que debas comprar.</div>') +
+        (done.length ? `<div class="text-[11px] font-bold text-slate-400 uppercase pt-2">Comprados</div>` + done.map(row).join('') : '');
+      document.getElementById('shop-products').innerHTML = state.products.map(p => `<option value="${escapeHtml(p.name)}"></option>`).join('');
+    }
+    function openShoppingModal() { renderShopping(); openModal('modal-shopping'); }
+
+    // ---- Compras por cliente ----
+    let cpClientId = null;
+    function openClientPurchases(id) {
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      cpClientId = id;
+      document.getElementById('cp-title').textContent = 'Compras de ' + c.name;
+      document.getElementById('cp-period').value = '30';
+      document.getElementById('cp-search').value = '';
+      renderClientPurchases(); openModal('modal-cpurchases');
+    }
+    function cpRecords() {
+      const line = i => [i.id, i.name, Number(i.qty) || 0, r2(getCartItemLineTotal(i))];
+      const out = (state.salesArchive || []).filter(a => a.c === cpClientId).map(a => ({ id: a.id, d: a.d, t: a.t, i: a.i }));
+      const seen = new Set(out.map(a => a.id));
+      (state.tickets || []).forEach(t => {
+        if (t.void || t.kind === 'abono' || t.clientId !== cpClientId || seen.has(t.id)) return;
+        out.push({ id: t.id, d: t.date, t: Number(t.total) || 0, i: (t.items || []).map(line) });
+      });
+      return out;
+    }
+    function renderClientPurchases() {
+      const v = document.getElementById('cp-period').value;
+      const iso = d => d.toLocaleDateString('en-CA');
+      let from = '0000-00-00', to = '9999-12-31';
+      const d = new Date();
+      if (v === '30' || v === '90' || v === '365') { d.setDate(d.getDate() - Number(v)); from = iso(d); }
+      else if (v === 'month') from = todayISO().slice(0, 7) + '-01';
+      else if (v === 'custom') { from = document.getElementById('cp-from').value || from; to = document.getElementById('cp-to').value || to; }
+      ['cp-from', 'cp-to'].forEach(id => document.getElementById(id).classList.toggle('hidden', v !== 'custom'));
+      const recs = cpRecords().filter(a => a.d >= from && a.d <= to).sort((a, b) => b.d.localeCompare(a.d));
+      const total = r2(recs.reduce((s, a) => s + a.t, 0));
+      const card = (a, b) => `<div class="bg-slate-50 rounded-xl p-2"><div class="text-slate-500">${a}</div><div class="font-extrabold tabular-nums">${b}</div></div>`;
+      document.getElementById('cp-summary').innerHTML =
+        card('Total gastado', formatL(total)) + card('Compras', String(recs.length)) +
+        card('Promedio por compra', recs.length ? formatL(r2(total / recs.length)) : '-') + card('Última compra', recs.length ? recs[0].d : '-');
+      const agg = new Map();
+      recs.forEach(a => a.i.forEach(([pid, name, qty, amt]) => {
+        const k = pid || name; const o = agg.get(k) || { name, qty: 0, amt: 0 };
+        o.qty += qty; o.amt += amt; agg.set(k, o);
+      }));
+      const q = normalizeSearch(document.getElementById('cp-search').value);
+      const rows = [...agg.values()].filter(o => normalizeSearch(o.name).includes(q)).sort((a, b) => b.amt - a.amt);
+      document.getElementById('cp-list').innerHTML = rows.map(o => `<div class="flex justify-between gap-2 bg-slate-50 rounded-lg px-3 py-2"><span class="font-semibold truncate">${escapeHtml(o.name)}</span><span class="shrink-0 tabular-nums"><b>${r2(o.qty)}</b> uds · ${formatL(r2(o.amt))}</span></div>`).join('')
+        || '<div class="text-center text-slate-400 py-6">Sin compras en este período</div>';
+    }
+
     // ---- Puntos de lealtad ----
     function loy() { return Object.assign({ on: true, earnPct: 1, pointValue: 1, minRedeem: 10, maxPct: 70 }, state.loyalty || {}); }
     function ptsBalance(c) { return r2(((c && c.loyalty) || []).reduce((s, e) => s + (Number(e.pts) || 0), 0)); }
@@ -8258,7 +8423,7 @@
         const r = document.getElementById('pos-rtn'); if (r) r.value = (c && c.rtn) || '';
       };
       const _cc = clearCart;
-      clearCart = function () { _cc.apply(this, arguments); const r = document.getElementById('pos-rtn'); if (r) r.value = ''; const pn = document.getElementById('pos-paid-now'); if (pn) pn.value = ''; const pu = document.getElementById('pos-points-use'); if (pu) pu.value = ''; refreshSplitUI(); refreshFiscalUI(); };
+      clearCart = function () { _cc.apply(this, arguments); const r = document.getElementById('pos-rtn'); if (r) r.value = ''; const pn = document.getElementById('pos-paid-now'); if (pn) pn.value = ''; const pu = document.getElementById('pos-points-use'); if (pu) pu.value = ''; const pnt = document.getElementById('pos-note'); if (pnt) pnt.value = ''; const pnp = document.getElementById('pos-note-print'); if (pnp) pnp.checked = false; refreshSplitUI(); refreshFiscalUI(); };
       const _stm = showTicketModal;
       showTicketModal = function (data, fresh) { _stm.apply(this, arguments); injectVoidBtn(data); };
     }
@@ -8357,9 +8522,9 @@
     }
     function exportLibro() {
       const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const head = ['Fecha', 'Tipo', 'Número', 'CAI', 'Cliente', 'RTN cliente', 'Gravado 15%', 'ISV 15%', 'Gravado 18%', 'ISV 18%', 'Exento', 'Total', 'Estado', 'Motivo anulación'];
+      const head = ['Fecha', 'Tipo', 'Número', 'CAI', 'Cliente', 'RTN cliente', 'Gravado 15%', 'ISV 15%', 'Gravado 18%', 'ISV 18%', 'Exento', 'Total', 'Estado', 'Motivo anulación', 'Nota'];
       const lines = libroRows().map(t => { const f = t.fiscal || {}; return [t.date, t.fiscal ? 'Factura' : 'Ticket', t.folio, f.cai || '', t.clientName, f.rtnCliente || '',
-        f.b15 ?? '', f.i15 ?? '', f.b18 ?? '', f.i18 ?? '', f.ex ?? '', t.total, t.void ? 'ANULADA' : 'Emitida', t.void ? t.void.reason : ''].map(q).join(','); });
+        f.b15 ?? '', f.i15 ?? '', f.b18 ?? '', f.i18 ?? '', f.ex ?? '', t.total, t.void ? 'ANULADA' : 'Emitida', t.void ? t.void.reason : '', t.note || ''].map(q).join(','); });
       const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
